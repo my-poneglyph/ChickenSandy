@@ -2,10 +2,11 @@
    Also owns the little particle pool used for sparks and spatter, and the
    soft steam and smoke puffs.
 
-   The look is a storybook castle kitchen: sandstone flags underfoot, pale
+   The look is a storybook cottage kitchen: sandstone flags underfoot, pale
    dressed-stone walls, honey-oak cabinets with limestone tops, stone stoves
-   with iron skillets over glowing coals, royal-blue banners, copper pans on
-   the wall and an arched window onto a castle on the hill. */
+   with iron skillets over glowing coals, pennants in the island's colours, copper pans
+   on the wall and an arched window onto wherever the kitchen has landed
+   (dressFor() has the island's part in it).                              */
 window.CS = window.CS || {};
 (function (CS) {
   'use strict';
@@ -21,6 +22,21 @@ window.CS = window.CS || {};
   var COPPER = { color: 0xc8744a, rough: 0.32, metal: 0.85 };
   var ROYAL = { color: 0x2f4f96, rough: 0.8 };
   var CREAM = { color: 0xf4ead6, rough: 0.8 };
+
+  /* Every island dresses the kitchen in its own colours. The option objects
+     above are read each time something is built, so changing them here, at the
+     top of a build, is all it takes. */
+  var PORCH = { color: 0x3c4a7a, rough: 1 };
+  function dressFor(look) {
+    OAK.color = look.wood;
+    LIME.color = look.top;
+    STONE.color = look.coping;
+    ROYAL.color = look.accent;
+    CREAM.color = look.cream;
+    PORCH.color = look.clear;
+    STONE_TINTS = look.stones;
+    MORTAR_TINT = look.mortar; PLINTH_TINT = look.plinth; COPING_TINT = look.coping;
+  }
 
   function glow(color) { return CS.mat({ color: color, basic: true }); }
   function put(parent, mesh) { parent.add(mesh); return mesh; }
@@ -415,10 +431,9 @@ window.CS = window.CS || {};
     var porch = CS.box(w + 3.0, 0.08, 4.0, { color: 0xffffff, tex: 'diningFloor' }, x, -0.05, z - 2.2);
     porch.receiveShadow = true;
     scene.add(porch);
-    var DUSK = { color: 0x3c4a7a, rough: 1 };
-    scene.add(CS.box(w + 4.4, 3.4, 0.4, DUSK, x, 1.7, z - 4.3));
-    scene.add(CS.box(0.4, 3.4, 4.4, DUSK, x - (w + 4.0) / 2, 1.7, z - 2.2));
-    scene.add(CS.box(0.4, 3.4, 4.4, DUSK, x + (w + 4.0) / 2, 1.7, z - 2.2));
+    scene.add(CS.box(w + 4.4, 3.4, 0.4, PORCH, x, 1.7, z - 4.3));
+    scene.add(CS.box(0.4, 3.4, 4.4, PORCH, x - (w + 4.0) / 2, 1.7, z - 2.2));
+    scene.add(CS.box(0.4, 3.4, 4.4, PORCH, x + (w + 4.0) / 2, 1.7, z - 2.2));
 
     lantern(scene, x - (w / 2 + 0.75), 2.15, z - 0.55);
   }
@@ -468,7 +483,7 @@ window.CS = window.CS || {};
     scene.add(g);
   }
 
-  /* Arched window onto the castle on the hill. */
+  /* Arched window onto the island. */
   function kitchenWindow(scene, x, y, z, w, h) {
     var g = new THREE.Group();
     g.position.set(x, y, z);
@@ -503,7 +518,7 @@ window.CS = window.CS || {};
     scene.add(f);
   }
 
-  /* A royal-blue pennant on a little brass rod. */
+  /* A pennant in the island's colours, on a little brass rod. */
   function banner(scene, x, y, z, w) {
     var b = CS.models.banner(w || 1.1);
     b.position.set(x, y, z + 0.04);
@@ -640,6 +655,7 @@ window.CS = window.CS || {};
     build: function (parent, opts) {
       opts = opts || {};
       var lowSpec = !!opts.lowSpec;
+      dressFor(CS.here().look);
       var stations = [];
       var solids = [];
       var scene = new THREE.Group();
@@ -663,7 +679,7 @@ window.CS = window.CS || {};
       var fw = bw * T, fh = bh * T;
       var fx = CS.OX + (B.c0 * T) + fw / 2, fz = CS.OZ + (B.r0 * T) + fh / 2;
       var floor = new THREE.Mesh(new THREE.PlaneGeometry(fw, fh),
-        CS.mat({ color: 0xffffff, tex: 'floor', rough: 0.2 }));
+        CS.mat({ color: CS.here().look.floor, tex: 'floor', rough: 0.2 }));
       floor.material = floor.material.clone();
       floor.material.map = CS.texRepeat('floor', bw / 2, bh / 2);
       floor.rotation.x = -Math.PI / 2;

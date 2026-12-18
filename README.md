@@ -1,19 +1,22 @@
 # Chicken Sandy — Sandwich Shift
 
 An Overcooked-inspired restaurant game built with **Three.js**. You are a round
-little yellow chick in chef's whites running the fry line of a castle kitchen: take
+little yellow chick in chef's whites running the fry line of a travelling kitchen: take
 the tickets, fry the chicken and the fries, stack the toppings and sauces, and get
 the plate through the window before the customer walks out.
 
-It plays as a **campaign of days**. Day 1 is plain sandwiches and a generous clock;
-each day after that adds exactly one new idea and squeezes the timings, and the
-pressure also builds *inside* each shift — tickets that arrive late in a day are
-fussier than the ones that opened it.
+It plays as a **storybook campaign across twelve islands**. A hungry spaceship has
+carried off **Princess Brioche**, the plumpest, loveliest, best-mannered hen in all
+the Twelve Isles, who once told Sandy that their chicken sandy was the best she had
+ever tasted. Sandy has not stopped sighing since. So the kitchen goes on the road:
+cook your way over every island, feed each island's boss, follow the golden feathers
+she leaves behind, and become a chef worthy of the rescue.
 
-The look is a storybook fantasy kitchen: a polished marble checker floor, castle
-walls of real dressed stone, honey-oak cabinets with blue-and-white tiled worktops,
-stone stoves with iron skillets over glowing coals, royal-blue banners and an arched
-window onto a castle on the hill. Everything is built in code from smooth primitives
+![Princess Brioche meets Sandy](Images\/worlds\/princess.jpg)
+
+The look is a storybook kitchen: a polished marble checker floor, walls of real dressed stone, honey-oak cabinets with blue-and-white tiled worktops,
+stone stoves with iron skillets over glowing coals, duckling banners and an arched
+window onto whichever island you are on. Everything is built in code from smooth primitives
 — rounded boxes, ellipsoids, cylinders — with painted procedural textures,
 physically-based materials and filmic tone mapping. There are no image assets, no
 build step, and no network calls at runtime.
@@ -35,7 +38,8 @@ A few touches worth knowing about:
 
 * **The shop keeps real time.** The kitchen follows your own clock: morning sun
   through the window, a golden sunset in the evening, and after dark a moonlit
-  kitchen lit by its lanterns, with stars and lit castle windows in the view.
+  kitchen lit by its lanterns, with stars in the view. (The underground city and
+  the galaxy keep their own hours.)
   Sunrise and sunset move with the calendar, so November evenings draw in early.
   The time shows under the shift clock (desktop) and on the start and pause cards.
   Add `?hour=21` to the URL to pin the clock for testing.
@@ -264,8 +268,8 @@ middle of the kitchen are where you park a plate while your wings are busy.
 3. **Chicken crate → Fryer** — raw chicken fries in about 7.5s, then you have ~7s
    before it burns. **Potato bin → Fryer** for fries: ~5.5s, then ~6s of grace.
    A floating bar above the fryer goes green while cooking, amber while it's sitting
-   in the oil, and red once it's ruined. The early days are kinder: on Day 1 food
-   sits twice as long before it burns, easing back to normal by Day 9.
+   in the oil, and red once it's ruined. The early days are kinder: on 1-1 food
+   sits twice as long before it burns, easing back to normal by 3-1.
 4. **Toppings** — lettuce, tomato, pickles (hold the plate, press `E` at the tray).
 5. **Sauces** — mayo, BBQ, hot sauce squeeze onto the sandwich. Ketchup is
    cup-only.
@@ -280,10 +284,12 @@ you can see the stack you've actually built.
 
 ### The customers
 
-The people you are cooking for are fantasy-RPG regulars on their lunch break — a
-moogle, a chocobo, a cactuar, a tonberry with its lantern, a bomb, a black mage, a
-white mage, Cait Sith in his crown and a mandragora — and they run the whole loop in
-the dining room, in view through the serving window:
+The people you are cooking for are the locals, and every island has its own: cows,
+pigs and bunnies on the farm, gummy folk and gingerbread in Candy Land, crabs and
+seals on the beach, moles under the city, penguins and yetis on the ice, little
+dragons, cloud lambs, robots and three-eyed aliens. There are seventy kinds, all
+original to this game. They run the whole loop in the dining room,
+in view through the serving window:
 
 1. **They arrive.** A customer appears on the porch outside, the shop bell rings, and
    they walk in through the front door in the back wall. The door sits directly
@@ -300,32 +306,25 @@ the dining room, in view through the serving window:
 Characters are dealt so that no two customers in the queue at once are the same
 (until the queue is longer than the roster), and the coloured square on each ticket
 is that character's colour, so you can tell at a glance whose order is whose. Each
-one is sized a touch differently off their seed, so two moogles are not twins.
+one is sized a touch differently off their seed, so two bunnies are not twins.
 
-The roster lives in `CS.CRITTERS` in `src/config.js`: a `look` that picks the costume
-in `CS.models.customer()`, body/belly/trim colours and a tail style. Body, arms and
-legs are the same rig for every character, which is what lets one walk cycle drive
-all of them — so adding a tenth is one entry in that array plus a `look` branch, as
-long as it keeps the `parts` names `orders.js` expects.
+The roster is `CS.CRITTERS` in `src\/folk.js`: one line per kind, with its colours and
+a handful of parts to pick from (ears, face, hat, horns, tail, shell, wings). Body,
+arms and legs are the same rig for every character, which is what lets one walk cycle
+drive all of them. Each world in `src\/worlds.js` lists the folk who live there.
 
-### The castle grounds
+### The islands outside
 
-The shop no longer floats in a void. Outside it is a lawn with a cobbled path
-running right round the building, hedges and lamp posts along the walls, benches,
-a fountain, market stalls, a well, trees, and the castle's curtain wall and keep in
-the distance. Off-duty customers stroll the path, stop to wave at the shop, and
-step round each other.
+Outside the shop is the island: a path running right round the building, trees,
+props and lamp posts that belong to the place, and one big landmark on the horizon (a
+red barn, a gingerbread house, a lighthouse, a smoking volcano...). Off-duty locals
+stroll the path, stop to wave at the shop, and step round each other.
 
-Land you have not bought yet is dressed too: a vegetable garden (with a scarecrow
-and a gardener) where the old Back Room went, a little orchard where the East Wing
-went, and a pumpkin patch in the corner.
-
-It all lives in `src/grounds.js` and is built once, outside the kitchen's rebuild,
-because it sits entirely outside the full map grid. It is cheap enough for a phone:
-the static scenery is merged into a handful of meshes, each stroller's limbs are
-baked into one mesh per limb (about 10 draw calls instead of 40), phones get fewer
-strollers, and everything is kept out of the floor reflection and the shadow pass.
-Together it adds roughly 60 draw calls.
+The scenery kits are in `src/scenery.js` and the placing is in `src/grounds.js`. The
+grounds are rebuilt only when the kitchen moves to another island. It is cheap enough
+for a phone: the static scenery is merged into a handful of meshes, each stroller's
+limbs are baked into one mesh per limb, phones get fewer strollers, and everything is
+kept out of the floor reflection and the shadow pass.
 
 ### Tips
 
@@ -344,7 +343,7 @@ are tipped, not what you are paid.
 
 #### Ideas still on the shelf
 
-* **Regulars.** A customer who was served well comes back tomorrow with a marker over
+* **Regulars.** A customer who was served well comes back next shift with a marker over
   them, tips more, and waits longer. One who walked out comes back impatient.
 * **Per-species quirks** — the frog always orders sauce cups, the bear always wants
   fries, the mouse is quick to anger but tips double. The species table already has
@@ -354,119 +353,93 @@ are tipped, not what you are paid.
 * **Streak feedback in the room itself** — animals at the tables clapping, the door
   chiming more often as word gets round, a fuller queue when happiness is high.
 
-### The days
+### The world map
 
-Each day has a length, a rent and a queue size. One to three stars depending on how
-far past your outgoings you land.
+![The Twelve Isles, with the last three still under cloud](Images/worlds/map.jpg)
 
-The rents are set against what the kitchen can physically produce, measured by
-playing it rather than guessed. One ticket is a long round trip — plates, buns, a
-counter, the chicken crate, a fryer, back to the counter, maybe the potato bin and
-the fryer again, then the window — and a scripted player who never overlaps anything
-takes **25 to 37 seconds** per order and gets **three** of them done in a 2:30 shift.
+Between shifts Sandy stands on the **world map**. There are twelve islands joined by
+bridges, with five plates on each: four shifts and a boss. Walk with the arrow keys
+or WASD, or tap a plate to stroll over to it, and press `E` (or the button) to cook.
 
-That is the floor the curve is built on, and day 3 at three orders has to come out
-positive, because someone having a bad time is exactly who must not be taxed into a
-corner. It clears about $5. Five orders clears about $20, eight about $42.
+* Serve **at least one customer** on a shift and the way to the next plate opens.
+* **Feed the boss** on the fifth plate and the clouds roll back from the next island.
+  Until then it is hidden: no name, no peeking.
+* **Every plate you have reached can be replayed** whenever you like, and keeps your
+  best star rating.
+* The side arrows hop a whole island at a time. `WHOLE MAP` zooms out to see all
+  twelve, and `STORY` replays the scenes you have seen.
 
-Everything that lifts you off the floor is a real decision: overlapping your trips
-(start a basket, fetch the plate while it cooks), a Vented Basket, or hiring Spud to
-take the whole fries loop off you.
+### The twelve islands
 
-**You never lose money you have already earned.** Whatever is left after rent and
-wages goes in the wallet; a day that does not cover them simply banks nothing and
-never reaches into the wallet to take what is already there. At closing you choose:
-carry on to tomorrow, or run the same day again to bank a bit more first. Neither is
-a punishment, and the shop is never taken off you — `NEW SHOP` on the title screen is
-the only thing that starts over, and only when you ask for it.
+Each island has its own ground, light, sky, landmark, kitchen colours, customers and
+key of music, and bends the kitchen in one small way.
 
-(This used to be pass-or-fail, and it was a trap: miss the rent and the whole day's
-takings evaporated, so the player who most needed an upgrade was exactly the one who
-could never bank enough to buy one.)
-
-The menu grows **one ingredient at a time**, so the first days are about learning to
-cook, not surviving. Day 1 is one customer at a time with two minutes of patience;
-each later day adds a single new thing, and the day card shows a one-line *How to*
-for it. A level's `tops`, `sauces` and `cups` lists say which ingredients a ticket
-may ask for, and `grace` stretches the burn timer while you are new.
-
-| Day | Name | Length | Rent | Tickets | What's new |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Opening Day | 2:30 | $4 | 1 | Plain chicken sandwiches |
-| 2 | Finding Your Feet | 2:30 | $6 | 2 | A second ticket |
-| 3 | Fries Are Up | 2:40 | $8 | 2 | French fries |
-| 4 | Garden Fresh | 2:40 | $10 | 2 | Lettuce |
-| 5 | Salad Days | 2:45 | $12 | 3 | Tomato, pickles |
-| 6 | Sauce Boss | 2:50 | $14 | 3 | Mayo, BBQ sauce |
-| 7 | Turn Up the Heat | 2:50 | $16 | 3 | Hot sauce |
-| 8 | Sides Please | 2:55 | $18 | 3 | Ketchup cups |
-| 9 | Dip Into It | 3:00 | $21 | 3 | BBQ and hot sauce cups |
-| **10** | **Castle boss: Grumbold** | 3:30 | none | 3 | See *The castle bosses* below |
-
-Within a single day the spawn interval and customer patience interpolate from the
-day's `spawn[0]`/`limit[0]` to `spawn[1]`/`limit[1]`, and ticket complexity ramps
-with them — so the last minute of a day is a very different shift from the first.
-
-### Chapters
-
-After the nine learning days the campaign runs in **chapters of ten**: nine ordinary
-days, then a castle boss on every tenth (Day 10, 20, 30…). Inside a chapter the
-difficulty and the rent **hold still**. You get nine days at one level of pressure
-to bank money, hire and train the crew and kit out the kitchen, so you walk into
-the boss stronger than you walked out of the last one. The difficulty only steps up
-once the boss is fed. The first day of each chapter lists what got harder, and every
-day card counts down to the next boss.
-
-| Days | Chapter | Rent | Tickets | Tougher because |
+| # | Island | What is different | Boss | Trophy |
 | --- | --- | --- | --- | --- |
-| 11–19 | Market Season I–IX | $25 | 4 | A fourth ticket, shorter tempers |
-| 21–29 | Tournament Season | $30 | 4 | Fully loaded sandwiches, faster arrivals |
-| 31+ | Harvest Festival, The Long Winter… | +$8 a chapter | 4–5 | Faster arrivals, shorter tempers, a fifth ticket from Day 41 |
+| 1 | **Buttercup Farm** | Home. Learn the ropes | **The Henhouse Herd**, Big Bertha and her flock | The Golden Egg: customers wait 5% longer |
+| 2 | **Candy Land** | Tips 10% bigger | **King Gobstopper**: splats a station with caramel | The Everlasting Lolly: tips 5% bigger |
+| 3 | **Sunny Shell Beach** | Customers wait 10% longer | **Stella Maris**, the starfish diva: four courses at once | The Singing Shell: food sits 8% longer |
+| 4 | **Swampy Valley** | Food sits 15% longer | **Old Mirebelly**, the bog beast: buries a station in mud | The Lucky Lily: customers wait 5% longer |
+| 5 | **Moonmoss Forest** | You fall more gently | **Count Cockatrix**, the Shadow Rooster: turns a station to stone | The Golden Comb: 10% more patience, food sits 10% longer |
+| 6 | **Chicken Sandwich City** (underground) | Tips 15% bigger, 5% less patience | **Mayor Clubb**, a triple-decker: fully loaded orders | The Key to the City: one more customer in the queue |
+| 7 | **The Drowsy Dunes** | Cooks 8% faster, burns 10% sooner | **Queen Nefertitbit**, the sphinx: long, exact orders | The Sun Hourglass: food sits 10% longer |
+| 8 | **Frostbite Isle** | Cooks 8% slower, burns 20% later | **Sir Scoops-a-Lot**, the ice cream cone: freezes a station | The Never-Melt Cherry: customers wait 6% longer |
+| 9 | **Thunder Mountain** | Dash recharges a third faster | **Billy Voltage**, the electric goat: four at once, short fuses | Lightning in a Bottle: fryers 5% faster |
+| 10 | **The Ember Realm** | Cooks 15% faster, burns 20% sooner | **Ignatia**, the dragon: hot sauce on everything | An Ember Scale: fryers 8% faster |
+| 11 | **Fairywisp Heights** | Floaty jumps, tips 10% bigger | **Madame Gossamer**, the fairy: turns a station into sparkles | The Wishing Wand: tips 10% bigger |
+| 12 | **The Gravy Way** (galaxy) | Every hop is a moonwalk | **Emperor Zorp**, the alien: beams a station away | The Best Chef in the Universe: a bit of everything |
 
-All of it is `CS.CHAPTERS` and `CS.levelFor()` in `src/config.js`.
+Everything about an island is one entry in `CS.WORLDS` in `src/worlds.js`.
 
-### The castle bosses
+### The shifts
 
-Every tenth day one of the castle's residents comes down to the shop to be fed.
-There are no ordinary customers that day. The boss lands in the dining room, and
-its **courses** go onto the rail a few at a time as gold tickets. Each one you serve
-flies over the counter into its mouth and fills its **hunger meter**. Let a course go
-cold and it roars, shakes the kitchen, and gets hungrier: the meter drops by one.
+Each shift has a length, a rent and a queue size, and earns one to three stars
+depending on how far past your outgoings you land.
 
-* **Fill the meter before closing** and it celebrates, pays a **bounty** on top of
-  the day's takings, and the first time round leaves a **trophy**: a permanent
-  perk, like a piece of equipment. Then the next chapter opens.
-* **Run out of time** and it is still hungry. You keep every penny you took (there
-  is no rent on a boss day), and go back to the shop to get stronger and try again.
-  The way past a boss is to feed it.
+The menu grows **one idea at a time**. The first nine ordinary shifts (the farm,
+Candy Land and 3-1) are the learning ones: plain sandwiches, a second ticket, fries,
+lettuce, more toppings, sauces, hot sauce, then cups. From 3-2 one smooth curve runs
+all the way to the galaxy: rent climbs from $22 to $68, tickets arrive faster and
+tempers shorten. Sandwiches can come fully loaded from 5-1, and a fifth ticket joins
+the rail at 9-1. Within a single shift the pace also ramps up, so the last minute is a
+very different thing from the first.
 
-From the play camera the boss stands behind the kitchen's tall back wall, so the
-hunger panel (bottom right; under the rail on a phone) carries a live **boss cam**:
-a second camera that sees only the boss, drawn into the HUD the same way as the
-plate inspector. Its head turns to follow Sandy round the kitchen.
+**You never lose money you have already earned.** A shift that does not cover its rent
+and wages simply banks nothing. You can cook any shift again to save up, and the only
+thing that starts over is `NEW STORY` on the title screen, when you ask for it.
 
-| Day | Boss | Twist | Courses | Bounty | Trophy |
-| --- | --- | --- | --- | --- | --- |
-| 10 | **Grumbold**, the Gatehouse Ogre | *Big Appetite*: plain food, fries with everything, three at once | 8 | $120 | The Gatehouse Key: customers wait 8% longer |
-| 20 | **Ignatia**, the Ember Wyrm of the Keep | *Dragonfire*: fryers 30% faster but burn 40% sooner; hot sauce on every sandwich | 10 | $200 | An Ember Scale: fryers 8% faster |
-| 30 | **Lord Morrowgast**, the Lantern Lich | *Exacting Taste*: fully loaded with side cups; patient, but his chill slows the fryers 20% | 10 | $300 | The Lich's Hourglass: food sits 15% longer |
-| 40 | **The Brass Colossus** | *Clockwork*: four on the rail at once, short fuses | 12 | $400 | The Clockwork Heart: one more customer in the queue |
-| 50 | **Count Cockatrix**, the Shadow Rooster | *Stone Glare*: turns a station to stone for a few seconds; fully loaded, four at once | 14 | $600 | The Golden Comb: customers wait 10% longer, food sits 10% longer |
+Saves from before the islands are carried over: your wallet, crew, kitchen, chef level
+and trophies are kept, and Sandy starts on the map about as far along as before.
 
-Each has a backstory on its day card. Grumbold has waited three hundred years for a
-hot lunch. Morrowgast was the royal chef before you. Cockatrix is Sandy's uncle, the
-black sheep of the family. After Day 50 they come round again **Ascended**: three more
-courses a lap, shorter fuses and a bigger bounty.
+### The bosses
 
-Every boss is built in code like everything else (`src/bosses.js`) and baked to a
-few dozen draw calls. Each one wears a napkin. They arrive in their own way: the ogre
-and the Colossus drop from the sky with a thud, the dragon flies in, and the lich
-rises out of the floor. A reveal camera swings round to watch the boss land while
-you read its card, and again when it is full. The music adds timpani and brass for
-the day. A station under the Shadow Rooster's glare refuses the chef and the helpers
-alike until the stone cracks, and the glare never picks a fryer with food in it.
+![Sir Scoops-a-Lot of Frostbite Isle](Images/worlds/boss.jpg)
 
-The bosses, their numbers and their lines are all in `CS.BOSSES` in `src/config.js`.
+On the fifth plate of every island somebody enormous comes to be fed. There are no
+ordinary customers. The boss's **courses** go onto the rail a few at a time as gold
+tickets. Each one you serve flies over the counter into its mouth and fills its
+**hunger meter**. Let a course go cold and it roars, shakes the kitchen, and gets
+hungrier: the meter drops by one.
+
+* **Fill the meter before closing** and it pays a **bounty**, tells Sandy what it saw
+  of the princess, and the first time leaves a **trophy**: a permanent perk.
+* **Run out of time** and it is still hungry. You keep every penny you took (there is
+  no rent on a boss plate) and can try again or go and get stronger.
+
+Because the boss stands behind the kitchen's tall back wall, the hunger panel carries
+a live **boss cam**. A station that has been caramelled, frozen, buried or beamed up
+refuses the chef and the helpers alike for a few seconds, and it is never a fryer with
+food in it.
+
+The shared behaviour is in `src/bosses.js`, most of the models are in
+`src/bossmodels.js`, and the numbers and lines are in `src/worlds.js`.
+
+### The story
+
+`src/story.js` draws the scenes: a prologue, a few words on arriving at each island, a
+clue from each boss, and the rescue. They are played by the same models as the game,
+can be skipped, and play once; the map's `STORY` button plays them again. After the
+rescue the princess walks the map with Sandy.
 
 ---
 
@@ -520,7 +493,7 @@ Between days you are in the shop, spending the profit. Here's what you can buy:
 
 Everything is saved to `localStorage` under `chickenSandy.shop.v1` the moment it
 changes, so the shop is still there when you come back. Telegram webviews can clear
-storage, so treat it as durable rather than permanent. `NEW SHOP` on the title screen
+storage, so treat it as durable rather than permanent. `NEW STORY` on the title screen
 wipes it.
 
 ### The compact kitchen
@@ -541,7 +514,7 @@ counters) goes in the tray to place yourself.
 
 The shop grows out front instead. Every piece of decor has **happiness** points
 (the ♥ in the shop). Each point makes every customer wait 1% longer and tip 2% more,
-and every castle boss trophy you have won adds one more.
+and every boss trophy you have won adds one more.
 
 | Upgrade | ♥ | What it does |
 | --- | --- | --- |
@@ -554,8 +527,8 @@ and every castle boss trophy you have won adds one more.
 | Floors | 1–3 | Oak parquet, royal carpet or polished marble |
 | Wallpaper | 1–3 | Blue damask, harvest stripe or rose garden |
 | Slushie Bar | 3 | Three swirling slushie tanks by the back wall |
-| Pom the Slushie Server | 2 | A moogle who walks free slushies out to the queue |
-| Golden Chocobo Statue | 4 | A gleaming golden bird on a marble plinth |
+| Pom the Slushie Server | 2 | A bunny who walks free slushies out to the queue |
+| Golden Princess Statue | 4 | Princess Brioche in gleaming gold on a marble plinth |
 
 **Pom** picks whoever in the queue is closest to giving up and hands them a slushie.
 That customer gets back over a fifth of their patience, holds the slushie while they
@@ -679,6 +652,9 @@ src/
   config.js                   base map, recipes, timings, prices, shop catalogue
   season.js                   the November Thanksgiving menu, relabelling the same kitchen
   daylight.js                 real-world time of day: sun, sunset, moonlight, lanterns
+  worlds.js                   the twelve islands: looks, perks, shifts, bosses, trophies
+  folk.js                     the customers: every species and the rig that builds them
+  scenery.js                  trees, props and landmarks for each island
   layout.js                   the live editable grid: bounds, expansion, validation
   economy.js                  wallet, daily ledger, upgrade modifiers, the save file
   textures.js                 procedural painted textures (stone, oak, oil, breading…)
@@ -689,9 +665,13 @@ src/
   interact.js                 item data + resolve(): the single "what does E do" rule
   orders.js                   customer lifecycle, tickets, order matching, tips
   staff.js                    assistant pathfinding and the job board
-  bosses.js                   the castle bosses: models, reactions, hunger meter, boss cam
+  bosses.js                   the bosses: reactions, tricks, hunger meter, boss cam
+  bossmodels.js               the boss models
+  story.js                    the story scenes, and Princess Brioche herself
+  worldmap.js                 the world map: islands, plates, bridges and clouds
+  grounds.js                  the island outside the shop, and its strollers
   ui.js                       ticket rail, held-item card, hint line, screens
-  shop.js                     the between-days buy screen
+  shop.js                     the between-shifts buy screen
   editor.js                   the drag-and-drop kitchen grid
   audio.js                    WebAudio SFX plus the four-voice music engine
   game.js                     renderer, camera, player, main loop, the till
@@ -704,10 +684,9 @@ index.prototype-backup.html   your earlier prototype page, kept just in case
 
 Nearly everything worth changing lives in `src/config.js`:
 
-* `CS.LEVELS` — the whole campaign, one object per day: length, target, queue size,
-  spawn and patience ramps, and which ingredients are allowed to appear. Add a day,
-  reorder them, or change what unlocks when, all in one place. `CS.levelFor(day)`
-  generates the endless Overtime days past the end of the list.
+* `CS.LEVELS` — the nine learning shifts: length, rent, queue size, spawn and patience
+  ramps, and which ingredients may appear. `CS.levelFor(n)` in `src/worlds.js` turns a
+  level number (1 to 60) into a shift, and generates everything after those nine.
 * `CS.MAP` — the kitchen layout as ASCII art. Each character is one tile; the legend
   is in the comment right above it. Move a fryer, add a counter, widen the room —
   the world, collision, station labels and camera framing all derive from this.
@@ -722,8 +701,8 @@ airborne and flapping.
 ### The music
 
 `src/audio.js` synthesises everything; there are no audio files. The music is
-**Castle Town**, an original eight-bar piece written in the style of a 16-bit
-fantasy RPG town theme. The tune is new; only the style is borrowed:
+an original eight-bar piece in the style of a 16-bit storybook town theme, and each
+island plays it in a key of its own:
 
 * a **harp** running rising arpeggios across two octaves, each half-bar starting a
   chord tone higher so the bar climbs rather than repeats;
@@ -745,25 +724,13 @@ fired one at a time from `setInterval`, which is what keeps the timing steady �
 the queue is 1.4s deep so a backgrounded tab, where timers are throttled to roughly
 one tick a second, does not punch holes in the loop.
 
-### The castle grounds' sound
+### The sound outside
 
-Under the music, on its own quiet bus, the grounds have an ambience: the **fountain**
-trickling (looped, band-limited noise that slowly breathes), the odd **droplet**, and
-**birdsong**, phrases of two to five chirps every few seconds.
+Under the music, on its own quiet bus, the grounds have an ambience: trickling water,
+the odd droplet, and birdsong every few seconds. Thunder Mountain rumbles.
 
-Every kind of customer has a **voice**:
-
-| Character | Call |
-| --- | --- |
-| Chocobo | "kweh!" |
-| Moogle | "kupo" |
-| Cactuar | a "pew pew" |
-| Tonberry | the glint of a knife |
-| Bomb | a fizzing fuse |
-| Black Mage | a crackle of fire magic |
-| White Mage | a gentle healing chime |
-| Cait Sith | a meow |
-| Mandragora | a squeak |
+Every kind of customer has a **voice**: a moo, a bleat, a ribbit, a gummy boing, a
+penguin's honk, a robot's beeps, an alien's warble and so on.
 
 A stroller calls out when they stop to wave at the shop, quieter the further they
 are from the camera. A served customer calls out happily as they leave. Calls are
@@ -817,4 +784,5 @@ washed the reds and oranges out to pastel. If you turn `renderer.outputEncoding`
 on, expect to re-tune every colour and light in the project.
 
 `CS.game.teleport(col, row)` is available from the browser console as a debug helper
-for jumping straight to a station while testing.
+for jumping straight to a station while testing. `CS.game.jump(n)` opens level `n`
+(1 to 60, every fifth one a boss) and `CS.game.openMap()` opens the map.

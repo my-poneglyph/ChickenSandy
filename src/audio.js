@@ -77,12 +77,12 @@ window.CS = window.CS || {};
   }
 
   /* ======================================================== music =========
-     "Castle Town" -- an original eight-bar piece in the manner of a 16-bit
-     fantasy RPG town theme. The ingredients are the genre's, the tune is our
-     own:
+     "Sandy's Kitchen" -- an original eight-bar piece in the manner of a
+     storybook adventure. The ingredients are the genre's, the tune is our own,
+     and every island plays it in a key of its own:
 
        * a harp running rising arpeggios across two octaves, the texture
-         every crystal-and-castle soundtrack opens with;
+         every once-upon-a-time opens with;
        * a breathy flute carrying the melody, with a touch of vibrato;
        * pizzicato bass and a soft string pad underneath;
        * a progression that leans on the major-seventh and the Lydian colour
@@ -108,7 +108,8 @@ window.CS = window.CS || {};
   var stepIndex = 0, nextStepTime = 0, loopCount = 0;
   var mood = 'calm';
 
-  function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  var keyShift = 0;               // semitones, set per island
+  function mtof(m) { return 440 * Math.pow(2, (m + keyShift - 69) / 12); }
 
   // bass root, then the chord the pad and harp draw from (MIDI notes)
   var PROG = [
@@ -288,7 +289,7 @@ window.CS = window.CS || {};
   }
 
   /* ===================================================== the grounds ======
-     Out in the castle grounds: a fountain that never stops trickling, the
+     Out in the grounds: a fountain that never stops trickling, the
      odd droplet, and birds in the trees. All of it on its own quiet bus
      under the music, started on the first tap (browsers will not make a
      sound before one) and silenced with everything else by the mute. */
@@ -344,8 +345,8 @@ window.CS = window.CS || {};
   }
 
   /* -------------------------------------------------------- the voices
-     Each kind of customer has a little call: a chocobo's "kweh!", a
-     moogle's "kupo", a black mage's crackle of fire... `vol` is 0..1, so the
+     Each kind of customer has a little call: a lamb's baa, a frog's
+     ribbit, a robot's three beeps... `vol` is 0..1, so the
      grounds can make far-off strollers quieter than the queue. */
   function at(dt, fn) { setTimeout(fn, dt); }
 
@@ -375,45 +376,31 @@ window.CS = window.CS || {};
   }
 
   var VOICES = {
-    chocobo: function (v) {
-      call('sawtooth', 520, 980, 0.11, 0.10 * v, 1300);
-      at(110, function () { call('sawtooth', 980, 560, 0.17, 0.10 * v, 1200); });
+    squeak: function (v) {
+      call('triangle', 1250, 1750, 0.07, 0.12 * v);
+      at(95, function () { call('triangle', 1500, 1150, 0.09, 0.11 * v); });
     },
-    moogle: function (v) {
-      call('triangle', 980, 900, 0.08, 0.16 * v);
-      at(115, function () { call('triangle', 760, 620, 0.14, 0.15 * v); });
+    baa: function (v) {
+      [0, 90, 180].forEach(function (d, i) { at(d, function () { call('sawtooth', 430 - i * 18, 390 - i * 18, 0.1, 0.09 * v, 1000); }); });
     },
-    cactuar: function (v) {
-      call('square', 1500, 500, 0.08, 0.05 * v);
-      at(100, function () { call('square', 1500, 500, 0.08, 0.05 * v); });
-    },
-    tonberry: function (v) {
-      hiss(0.16, 6500, 0.05 * v);
-      call('sine', 2600, 2500, 0.3, 0.035 * v);
-    },
-    bomb: function (v) {
-      hiss(0.45, 3200, 0.07 * v);
-      call('sawtooth', 160, 90, 0.3, 0.05 * v, 500);
-    },
-    blackmage: function (v) {
-      [0, 60, 120].forEach(function (d, i) {
-        at(d, function () { call('sine', 880 * (1 + i * 0.26), 1760 * (1 + i * 0.26), 0.12, 0.06 * v); });
-      });
-      at(150, function () { hiss(0.35, 900, 0.08 * v); });
-    },
-    whitemage: function (v) {
-      [1568, 1319, 1175, 1568].forEach(function (f, i) {
-        at(i * 90, function () { call('sine', f, f, 0.5, 0.05 * v); });
-      });
-    },
-    caitsith: function (v) {
-      call('sine', 640, 980, 0.12, 0.09 * v);
-      at(110, function () { call('sine', 980, 560, 0.22, 0.09 * v); });
-    },
-    mandragora: function (v) {
-      call('square', 1300, 1900, 0.07, 0.05 * v);
-      at(80, function () { call('square', 1700, 1250, 0.09, 0.045 * v); });
-    }
+    moo: function (v) { call('sawtooth', 150, 205, 0.22, 0.12 * v, 520); at(200, function () { call('sawtooth', 205, 130, 0.36, 0.11 * v, 480); }); },
+    oink: function (v) { hiss(0.07, 900, 0.09 * v); call('sawtooth', 300, 190, 0.09, 0.1 * v, 800); at(130, function () { hiss(0.07, 1000, 0.08 * v); call('sawtooth', 330, 200, 0.1, 0.1 * v, 800); }); },
+    quack: function (v) { [0, 140].forEach(function (d) { at(d, function () { call('sawtooth', 620, 400, 0.1, 0.1 * v, 1300); }); }); },
+    meow: function (v) { call('sine', 640, 980, 0.12, 0.09 * v); at(110, function () { call('sine', 980, 560, 0.22, 0.09 * v); }); },
+    woof: function (v) { [0, 170].forEach(function (d) { at(d, function () { call('sawtooth', 320, 150, 0.1, 0.13 * v, 700); hiss(0.05, 1200, 0.04 * v); }); }); },
+    arf: function (v) { [0, 150].forEach(function (d) { at(d, function () { call('sawtooth', 420, 300, 0.11, 0.12 * v, 900); }); }); },
+    yip: function (v) { call('triangle', 700, 1300, 0.08, 0.12 * v); at(120, function () { call('triangle', 900, 1500, 0.07, 0.1 * v); }); },
+    ribbit: function (v) { [0, 45, 90, 190, 235].forEach(function (d, i) { at(d, function () { call('square', i < 3 ? 210 : 300, i < 3 ? 240 : 340, 0.035, 0.09 * v, 900); }); }); },
+    hoot: function (v) { call('sine', 420, 390, 0.14, 0.13 * v); at(200, function () { call('sine', 400, 350, 0.28, 0.13 * v); }); },
+    chirp: function (v) { [0, 70, 140].forEach(function (d, i) { at(d, function () { call('sine', 1900 + i * 180, 2700, 0.05, 0.07 * v); }); }); },
+    growl: function (v) { call('sawtooth', 130, 95, 0.3, 0.12 * v, 420); hiss(0.25, 300, 0.05 * v); },
+    blub: function (v) { [0, 100, 190].forEach(function (d, i) { at(d, function () { call('sine', 240 + i * 60, 520 + i * 90, 0.08, 0.13 * v); }); }); },
+    boing: function (v) { call('sine', 260, 720, 0.12, 0.13 * v); at(110, function () { call('sine', 620, 380, 0.14, 0.09 * v); }); },
+    click: function (v) { [0, 70, 170, 240].forEach(function (d) { at(d, function () { hiss(0.025, 3800, 0.12 * v); }); }); },
+    chime: function (v) { [1568, 1976, 2349].forEach(function (f, i) { at(i * 80, function () { call('sine', f, f, 0.45, 0.05 * v); }); }); },
+    crackle: function (v) { [0, 60, 150].forEach(function (d) { at(d, function () { hiss(0.05, 2400 + Math.random() * 1800, 0.1 * v); }); }); call('sawtooth', 240, 340, 0.2, 0.05 * v, 700); },
+    zap: function (v) { call('square', 1800, 220, 0.1, 0.05 * v); at(90, function () { call('square', 1500, 320, 0.08, 0.04 * v); }); },
+    beep: function (v) { [988, 1319, 880].forEach(function (f, i) { at(i * 85, function () { call('square', f, f, 0.06, 0.045 * v); }); }); }
   };
 
   CS.audio = {
@@ -452,6 +439,10 @@ window.CS = window.CS || {};
       if (master) master.gain.value = m ? 0 : 0.45;
     },
     isMuted: function () { return muted; },
+
+    /* Each island plays the theme in its own key: up in the clouds, down in
+       the city. Takes effect from the next bar that is queued. */
+    setWorld: function (i) { keyShift = [0, 4, 2, -3, -2, -5, 1, 5, -4, -1, 7, 3][i] || 0; },
 
     /* Matches CS.game.debug(): hands the console the live nodes so the mix can
        be metered with an AnalyserNode rather than judged by ear. */
@@ -533,7 +524,7 @@ window.CS = window.CS || {};
     },
 
     /* The end-of-day victory fanfare: a quick climb, a held chord, then the
-       bVII - I turn home that every RPG battle win ends on. */
+       bVII - I turn home that sounds like a win in any language. */
     victory: function () {
       function chord(fs, dur, vol) {
         fs.forEach(function (f) { tone(f, dur, 'square', vol); tone(f, dur, 'triangle', vol * 0.8); });
@@ -556,20 +547,26 @@ window.CS = window.CS || {};
       }, 360);
     },
 
-    /* ---- the castle bosses ----
+    /* ---- the bosses ----
        A roar is a sawtooth growl through a lowpass that opens and closes,
        with a rough tremolo and a bed of noise under it. Each boss pitches
-       and colours it differently: the ogre bellows, the dragon shrieks, the
-       lich howls like wind in a crypt, the Colossus blasts a steam whistle,
-       and Cockatrix crows. */
+       and colours it differently: the dragon shrieks, the goat
+       crackles, the fairy trills, and the hens and Cockatrix crow. */
     bossRoar: function (look) {
       if (muted || !ensure()) return;
       var R = {
-        ogre:     { f0: 110, f1: 70,  dur: 1.2, cut: 900,  nz: 500,  nv: 0.20, type: 'sawtooth' },
         dragon:   { f0: 260, f1: 120, dur: 1.3, cut: 2400, nz: 1800, nv: 0.26, type: 'sawtooth' },
-        lich:     { f0: 330, f1: 180, dur: 1.6, cut: 1200, nz: 900,  nv: 0.16, type: 'triangle' },
-        colossus: { f0: 180, f1: 175, dur: 1.2, cut: 2600, nz: 3200, nv: 0.22, type: 'square' },
-        rooster:  { f0: 520, f1: 820, dur: 0.9, cut: 3000, nz: 2200, nv: 0.12, type: 'sawtooth' }
+        rooster:  { f0: 520, f1: 820, dur: 0.9, cut: 3000, nz: 2200, nv: 0.12, type: 'sawtooth' },
+        herd:     { f0: 480, f1: 700,  dur: 0.8, cut: 2800, nz: 2600, nv: 0.14, type: 'sawtooth' },
+        candy:    { f0: 220, f1: 330,  dur: 1.0, cut: 1800, nz: 900,  nv: 0.12, type: 'square' },
+        starfish: { f0: 440, f1: 880,  dur: 1.5, cut: 2600, nz: 700,  nv: 0.06, type: 'triangle' },
+        swamp:    { f0: 90,  f1: 55,   dur: 1.4, cut: 700,  nz: 300,  nv: 0.26, type: 'sawtooth' },
+        mayor:    { f0: 170, f1: 130,  dur: 1.1, cut: 1400, nz: 600,  nv: 0.14, type: 'square' },
+        sphinx:   { f0: 200, f1: 110,  dur: 1.5, cut: 1600, nz: 1200, nv: 0.20, type: 'sawtooth' },
+        cone:     { f0: 300, f1: 190,  dur: 1.1, cut: 2000, nz: 4200, nv: 0.16, type: 'triangle' },
+        goat:     { f0: 380, f1: 320,  dur: 1.2, cut: 2600, nz: 3600, nv: 0.22, type: 'sawtooth' },
+        fairy:    { f0: 700, f1: 1150, dur: 1.2, cut: 4000, nz: 5200, nv: 0.08, type: 'triangle' },
+        alien:    { f0: 150, f1: 620,  dur: 1.4, cut: 2400, nz: 1500, nv: 0.14, type: 'square' }
       }[look] || { f0: 140, f1: 80, dur: 1.2, cut: 1000, nz: 600, nv: 0.2, type: 'sawtooth' };
       var t = ctx.currentTime;
       var o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
@@ -582,12 +579,12 @@ window.CS = window.CS || {};
       lp.frequency.linearRampToValueAtTime(R.cut * 0.25, t + R.dur);
       shape(g, t, 0.24, 0.06, R.dur * 0.55, R.dur * 0.45);
       var trem = ctx.createOscillator(), ta = ctx.createGain();
-      trem.frequency.value = look === 'lich' ? 5 : 23; ta.gain.value = 0.08;
+      trem.frequency.value = { starfish: 6, fairy: 8, alien: 9, goat: 15 }[look] || 23; ta.gain.value = 0.08;
       trem.connect(ta); ta.connect(g.gain);
       o.connect(lp); lp.connect(g); g.connect(master);
       o.start(t); o.stop(t + R.dur + 0.1); trem.start(t); trem.stop(t + R.dur + 0.1);
       noise(R.dur, R.nz, R.nv, 0.6);
-      if (look === 'rooster') {     // cock-a-doodle: two more rising whoops
+      if (look === 'rooster' || look === 'herd') {     // cock-a-doodle: two more rising whoops
         setTimeout(function () { tone(620, 0.22, 'sawtooth', 0.09, 940); }, 260);
         setTimeout(function () { tone(700, 0.45, 'sawtooth', 0.09, 520); }, 520);
       }
@@ -608,6 +605,20 @@ window.CS = window.CS || {};
       tone(450, 0.6, 'triangle', 0.08, 2700);
       setTimeout(function () { noise(0.4, 300, 0.25, 0.6); }, 500);
     },
+    thunder: function () {
+      noise(0.12, 2400, 0.16, 0.5);
+      setTimeout(function () { noise(1.6, 110, 0.5, 0.5); noise(1.1, 240, 0.2, 0.5); }, 90);
+    },
+    /* A heart skipping: the swoon. */
+    heart: function () {
+      [784, 988, 1175, 1568].forEach(function (f, i) { setTimeout(function () { tone(f, 0.4, 'sine', 0.09); }, i * 90); });
+    },
+    /* Clouds parting over an island on the map. */
+    reveal: function () {
+      noise(1.2, 700, 0.16, 0.5);
+      [523, 659, 784, 1046, 1319, 1568].forEach(function (f, i) { setTimeout(function () { tone(f, 0.6, 'triangle', 0.1); }, 250 + i * 90); });
+    },
+    page: function () { noise(0.12, 2600, 0.12, 0.8); },
     stoneCrack: function () {
       noise(0.08, 2600, 0.25, 2.0);
       setTimeout(function () { noise(0.25, 500, 0.22, 0.8); }, 70);

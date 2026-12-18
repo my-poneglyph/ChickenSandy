@@ -178,17 +178,17 @@ window.CS = window.CS || {};
       (state.ok ? '' : ' disabled') + '>' + label + '</button></div>';
   }
 
-  /* What the castle bosses have left you, and who is next. */
+  /* What the bosses have left you, and who is next. */
   function trophyHTML() {
-    var day = CS.econ.state.day;
-    var bossDay = Math.ceil(day / CS.CHAPTER_LEN) * CS.CHAPTER_LEN, nb = CS.bossFor(bossDay);
-    var left = bossDay - day;
-    var out = '<div class="buyrow"><div class="buyname">&#9819; ' +
-      (left ? 'Next castle boss in ' + left + ' day' + (left > 1 ? 's' : '') : 'The castle boss is TODAY') +
-      ' &#183; ' + nb.fullName + '<span>' + nb.title + '. ' + nb.quirk.name + ': ' + nb.quirk.text + '</span></div></div>';
+    var next = CS.WORLDS.filter(function (w) { return !CS.econ.done(w.last); })[0], out = '';
+    if (next) {
+      var nb = next.boss;
+      out = '<div class="buyrow"><div class="buyname">&#9819; Next boss &#183; ' + nb.name +
+        '<span>' + nb.title + ', at the end of ' + next.name + '. ' + nb.quirk.name + ': ' + nb.quirk.text + '</span></div></div>';
+    }
     var won = CS.econ.trophies();
     if (!won.length) {
-      out += '<div class="buyrow dim"><div class="buyname">No trophies yet<span>Feed a castle boss to win one. Each one helps you for good.</span></div></div>';
+      out += '<div class="buyrow dim"><div class="buyname">No trophies yet<span>Feed a boss to win one. Each one helps you for good.</span></div></div>';
     }
     won.forEach(function (t) {
       out += '<div class="buyrow"><div class="buyname">&#127942; ' + t.name + '<span>' + t.blurb + '</span></div></div>';
@@ -198,13 +198,13 @@ window.CS = window.CS || {};
 
   function headerHTML() {
     var w = CS.econ.state.wallet;
-    var lv = CS.levelFor(CS.econ.state.day);
+    var lv = CS.levelFor(CS.econ.state.at);
     var wage = CS.econ.wageRange().max > 0
       ? CS.money(CS.econ.wageRange().min) + '+'
       : CS.money(0);
     return '<div class="walletbar">' +
       '<div><span>WALLET</span><b>' + CS.money(w) + '</b></div>' +
-      '<div><span>DAY ' + CS.econ.state.day + ' RENT</span><b>' + CS.money(lv.rent) + '</b></div>' +
+      '<div><span>' + lv.code + ' RENT</span><b>' + CS.money(lv.rent) + '</b></div>' +
       '<div><span>WAGES</span><b>' + wage + '</b></div>' +
       '</div>';
   }
@@ -264,7 +264,7 @@ window.CS = window.CS || {};
   }
 
   CS.shop = {
-    /* `open` starts the shift, `edit` hands over to the kitchen editor and
+    /* `open` goes back to the map, `edit` hands over to the kitchen editor and
        comes back here afterwards. */
     show: function (openDay, editKitchen) {
       onOpen = openDay; onEdit = editKitchen;
@@ -279,11 +279,11 @@ window.CS = window.CS || {};
         '<h3>Kit &#183; buy it, then place it in the kitchen</h3><div id="sParts"></div>' +
         '<h3>The Dining Room &#183; make the customers happy</h3><div id="sDining"></div>' +
         '<h3>The Kitchen</h3><div id="sLand"></div>' +
-        '<h3>Trophy Hall &#183; the castle bosses</h3><div id="sTrophy"></div>' +
+        '<h3>Trophy Hall &#183; what the bosses left you</h3><div id="sTrophy"></div>' +
         '</div>' +
         '<div class="krow">' +
         '<button class="btn" id="sEdit">KITCHEN</button>' +
-        '<button class="big" id="sOpen">OPEN UP &#9656;</button>' +
+        '<button class="big" id="sOpen">TO THE MAP &#9656;</button>' +
         '</div>', 'wide');
 
       card.querySelector('#sOpen').onclick = function () { card = null; onOpen(); };

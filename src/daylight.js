@@ -2,7 +2,7 @@
 
    The shop keeps the player's own clock. In the morning sun pours in through
    the window; towards evening the light turns gold and the window shows a
-   sunset; after dark the sky is navy and starry, the castle windows are lit,
+   sunset; after dark the sky is navy and starry, the windows are lit,
    the sun becomes a cool moonlight and the lanterns do the work. Sunrise and
    sunset move with the calendar, so a November evening draws in early and a
    June one lingers.
@@ -29,7 +29,7 @@ window.CS = window.CS || {};
   }
 
   /* Day length over the year at a temperate latitude: about 9h20m at the
-     winter solstice, 15h at midsummer. Good enough for a castle kitchen. */
+     winter solstice, 15h at midsummer. Good enough for a storybook kitchen. */
   function sunTimes(d) {
     var start = new Date(d.getFullYear(), 0, 0);
     var doy = Math.floor((d - start) / 86400000);
@@ -80,24 +80,33 @@ window.CS = window.CS || {};
     var day = s.sun, dusk = s.dusk * (1 - Math.abs(day - 0.5) * 0.8);
     // sky fill: warm cream by day, a cool blue at night
     var sky = mix(0x8090c8, 0xffe9cc, day).lerp(new THREE.Color(0xffb58a), dusk * 0.5);
+    var look = CS.here().look, T = look.tint;
+    // every island lends the light some of its own colour; down in the city and
+    // out among the stars, where no sun gets in, it is nearly all of it
+    sky.lerp(new THREE.Color(look.sky), T);
     rig.hemi.color.copy(sky).convertSRGBToLinear();
     rig.hemi.groundColor.copy(mix(0x2a2440, 0x6a4e3a, day)).convertSRGBToLinear();
     rig.hemi.intensity = CS.lerp(0.34, 0.55, day);
     // the key light through the window: sun, then sunset gold, then moon
     var key = mix(0x9fb2ff, 0xffdcb0, day).lerp(new THREE.Color(0xff9a55), dusk * 0.8);
+    key.lerp(new THREE.Color(look.key), T);
     rig.sun.color.copy(key).convertSRGBToLinear();
     rig.sun.intensity = CS.lerp(0.42, 1.25, day);
     // the lanterns come up as the light goes
     rig.lamps.forEach(function (l, i) { l.intensity = rig.lampBase[i] * CS.lerp(1.9, 1.0, day); });
-    if (CS.daylight.renderer) CS.daylight.renderer.setClearColor(mix(0x0b0d1e, 0x2a2638, day));
+    if (CS.daylight.renderer) {
+      var clear = new THREE.Color(look.clear);
+      if (!look.cave && !look.space) clear.lerp(new THREE.Color(0x0b0d1e), (1 - day) * 0.8).lerp(new THREE.Color(0xc87a5a), dusk * 0.25);
+      CS.daylight.renderer.setClearColor(CS.linear(clear.getHex()));
+    }
   }
 
   function paintSkies(phase) {
     if (!rig) return;
     rig.skies.forEach(function (p) {
       var u = p.userData.sky;
-      if (!u || u.mode === phase) return;
-      u.mode = phase;
+      if (!u || u.mode === phase + CS.here().id) return;
+      u.mode = phase + CS.here().id;
       p.material.map = CS.models.skyTexture(u.worldW, u.worldH, phase);
       p.material.needsUpdate = true;
     });
@@ -124,8 +133,8 @@ window.CS = window.CS || {};
       var s = sample();
       var hi = s.part === 'morning' ? 'Good morning' : s.part === 'afternoon' ? 'Good afternoon'
         : s.part === 'evening' ? 'Good evening' : 'Burning the midnight oil';
-      var what = s.phase === 'day' ? 'The sun is up over the castle.'
-        : s.phase === 'dusk' ? (s.hour < 12 ? 'Dawn is breaking over the keep.' : 'The sun is setting behind the keep.')
+      var what = s.phase === 'day' ? 'The sun is up over the isles.'
+        : s.phase === 'dusk' ? (s.hour < 12 ? 'Dawn is breaking over the isles.' : 'The sun is setting behind the hills.')
         : 'The lanterns are lit and the stars are out.';
       return '&#' + (s.phase === 'night' ? '127769' : s.phase === 'dusk' ? '127751' : '9728') + '; ' +
         hi + ', chef. It is ' + clockText(s.hour) + '. ' + what;
@@ -158,7 +167,7 @@ window.CS = window.CS || {};
       if (lastPhase && s.phase !== lastPhase && CS.ui && CS.game && CS.game.state && CS.game.state.phase === 'play') {
         CS.ui.toast(s.phase === 'night' ? 'Night has fallen. Lanterns lit!'
           : s.phase === 'day' ? 'The sun is up!'
-          : (s.hour < 12 ? 'Dawn over the castle' : 'The sun is setting'), 'info');
+          : (s.hour < 12 ? 'Dawn over the isles' : 'The sun is setting'), 'info');
       }
       lastPhase = s.phase;
     }

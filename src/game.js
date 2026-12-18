@@ -19,7 +19,7 @@ window.CS = window.CS || {};
   var touchX = 0, touchY = 0;      // on-screen thumbstick, -1..1
 
   /* ---------------------------------------------------------- abilities */
-  var GRAVITY = 24;
+  var BASE_GRAVITY = 24, GRAVITY = BASE_GRAVITY;
   var JUMP_V = 7.0;         // ~1.0 units of hop, enough to clear a counter
   var FLAP_V = 5.2;
   var MAX_FLAPS = 2;      // raised by the Extra Flap skill, see applySkills()
@@ -37,7 +37,8 @@ window.CS = window.CS || {};
   function applySkills() {
     var E = CS.econ;
     SPEED = BASE_SPEED * (1 + E.skill('feet'));
-    DASH_CD = BASE_DASH_CD / (1 + E.skill('dash'));
+    DASH_CD = BASE_DASH_CD / (1 + E.skill('dash')) * CS.perk('dash');
+    GRAVITY = BASE_GRAVITY * CS.perk('gravity');      // some islands are lighter than others
     MAX_FLAPS = 2 + E.skill('flap');
     REACH = BASE_REACH + E.skill('reach');
   }
@@ -91,8 +92,8 @@ window.CS = window.CS || {};
   var camDist = 36, fitDist = 36, camYaw = 0;
 
   var S = {
-    phase: 'menu',          // menu | shop | editor | intro | play | pause | over
-    day: 1, level: null,
+    phase: 'menu',          // menu | story | map | shop | editor | intro | play | pause | over
+    n: 1, level: null,
     time: 120,
     combo: 1, bestCombo: 1,
     held: null, target: null
@@ -432,7 +433,7 @@ window.CS = window.CS || {};
     if (left > T.minLeft && Math.random() < (left - T.minLeft) / (1 - T.minLeft) * T.chance) {
       // happy dining rooms and complimentary slushies both sweeten the tip
       var tip = Math.round(o.price * T.share * left * S.combo * (1 + CS.econ.skill('tips')) *
-        CS.econ.mod('tips') * (o.slushie ? CS.SLUSHIE.tip : 1) * 100) / 100;
+        CS.econ.mod('tips') * CS.perk('tips') * (o.slushie ? CS.SLUSHIE.tip : 1) * 100) / 100;
       if (tip < 0.05) tip = 0.05;
       earnXP(CS.XP.perTip);
       var nCoins = tip >= T.bigTip ? 3 : (tip >= T.bigTip / 2 ? 2 : 1);
@@ -826,6 +827,13 @@ window.CS = window.CS || {};
         else if (S.phase === 'pause') resume();
       }
       if (k === 'm') toggleMute();
+      if (k === ' ' || k === 'enter') {
+        // a focused button already answers to these by itself
+        var onButton = document.activeElement && document.activeElement.tagName === 'BUTTON';
+        if (!onButton && S.phase === 'story') { CS.story.next(); return; }
+        if (!onButton && S.phase === 'map') { CS.worldmap.cook(); return; }
+      }
+      if (S.phase === 'map' && k === 'e') { CS.worldmap.cook(); return; }
       if (k === 'p') setPixelStep(pixelStep % 3 + 1);
       if (k === 'c') cycleCam();
       if (S.phase === 'play') {
@@ -841,6 +849,11 @@ window.CS = window.CS || {};
     // Click-to-use is a mouse convenience; on touch the USE button owns it and
     // stray taps must not fire interactions.
     renderer.domElement.addEventListener('pointerdown', function (e) {
+      if (S.phase === 'map') {
+        var b = renderer.domElement.getBoundingClientRect();
+        CS.worldmap.tap(e.clientX - b.left, e.clientY - b.top, b.width, b.height);
+        return;
+      }
       if (S.phase !== 'play' || CS.platform.coarse || e.pointerType === 'touch') return;
       var r = renderer.domElement.getBoundingClientRect();
       mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1;
@@ -898,8 +911,9 @@ window.CS = window.CS || {};
 
   /* --------------------------------------------------------- game states */
   function reset() {
-    S.level = S.level || CS.levelFor(S.day);
+    S.level = S.level || CS.levelFor(S.n);
     S.time = S.level.seconds;
+    CS.orders.reset(S.level);      // first: the island's perks are read off the level
     applySkills();
     FR.t = 0; FR.cd = 0;
     CS.ui.setChef(CS.econ.state.chef);
@@ -912,7 +926,6 @@ window.CS = window.CS || {};
       if (st.bar) st.bar.visible = false;
     });
     CS.econ.open(S.level);
-    CS.orders.reset(S.level);
     S.victoryT = 0;
     CS.bosses.unstone();
     CS.staff.spawn();
@@ -938,13 +951,80 @@ window.CS = window.CS || {};
     onResize();                 // a renovated kitchen is a different size to frame
   }
 
+  /* Move the shop to island `i`: the sky, the sea, the grounds and the
+     stonework all belong to it, so they are put back up from scratch. */
+  function moveTo(i) {
+    if (CS.here().index === i) return;
+    CS.setHere(i);
+    CS.audio.setWorld(i);
+    CS.grounds.build(scene);
+    rebuildKitchen();
+  }
+
   /* ----------------------------------------------------- the campaign
-     A day is a day's trading. Clear the rent and the wages and you bank the
-     profit and move on; fall short and you retry the same day having lost
-     nothing but the time. Between days you are in the shop, spending it. */
-  function showIntro(day) {
-    S.day = day;
-    S.level = CS.levelFor(day);
+     Sandy walks the map, and stops on a plate to cook there. Serve somebody
+     and the next plate opens; feed the boss at the end of an island and the
+     clouds lift off the one after. Any plate already open can be cooked again
+     as often as you like, and the money from it is just as good. */
+  function openMap() {
+    S.phase = 'map';
+    CS.touch.release();
+    CS.bosses.clear();
+    CS.bosses.showcase(false);
+    CS.staff.clear();
+    CS.ui.hideScreen();
+    CS.ui.setHudVisible(false);
+    highlight.visible = false;
+    CS.audio.setWorld(CS.worldIndexOf(CS.econ.state.at));
+    CS.audio.startMusic('calm');
+    CS.worldmap.show({
+      cook: function (n) { leaveMap(); CS.econ.save(); moveTo(CS.worldIndexOf(n)); rebuildKitchen(); showIntro(n); },
+      shop: function () { leaveMap(); moveTo(CS.worldIndexOf(CS.econ.state.at)); openShop(); },
+      menu: function () { leaveMap(); CS.econ.save(); quitRun(); },
+      arrive: function (i) { leaveMap(); tell('arrive', i, openMap); },
+      // the story so far, from wherever Sandy is standing
+      story: function (i) {
+        leaveMap();
+        tell(i ? 'arrive' : 'prologue', i, function () {
+          if (CS.econ.done(CS.WORLDS[i].last)) tell('clue', i, i === 11 ? function () { tell('finale', i, openMap); } : openMap);
+          else openMap();
+        });
+      }
+    });
+  }
+  function leaveMap() { CS.worldmap.hide(); S.phase = 'story'; }
+
+  /* Play one of the story's scenes, then carry on with `next`. */
+  function tell(what, i, next) {
+    var w = CS.WORLDS[i], lines = what === 'prologue' ? CS.PROLOGUE : what === 'finale' ? CS.FINALE : w[what];
+    S.phase = 'story';
+    CS.audio.startMusic('calm');
+    CS.story.play(lines, {
+      world: w.id, boss: w.boss.look,
+      title: what === 'prologue' ? 'Once upon a lunchtime' : what === 'finale' ? 'Happily ever after' : w.name,
+      end: what === 'prologue' ? 'TO THE RESCUE! &#9656;' : 'ONWARD &#9656;'
+    }, next);
+  }
+
+  /* From the front page: the story first, if this shop has not heard it. */
+  function begin() {
+    if (CS.econ.state.seen.indexOf('p') >= 0) { openMap(); return; }
+    tell('prologue', 0, function () {
+      CS.econ.state.seen.push('p');
+      CS.econ.save();
+      openMap();
+    });
+  }
+  function freshStart() {
+    CS.econ.reset();
+    moveTo(0);
+    rebuildKitchen();
+    begin();
+  }
+
+  function showIntro(n) {
+    S.n = n;
+    S.level = CS.levelFor(n);
     S.phase = 'intro';
     CS.ui.setLevel(S.level);
     if (S.level.boss) {
@@ -953,11 +1033,11 @@ window.CS = window.CS || {};
       CS.bosses.spawn(S.level.boss);
       CS.bosses.showcase(true);
       CS.audio.startMusic('boss');
-      CS.ui.showBossIntro(S.level, function () { startDay(); });
+      CS.ui.showBossIntro(S.level, function () { startDay(); }, openMap);
       return;
     }
-    CS.audio.startMusic('calm');       // the town theme carries on under the day card
-    CS.ui.showLevelIntro(S.level, function () { startDay(); });
+    CS.audio.startMusic('calm');       // the tune carries on under the card
+    CS.ui.showLevelIntro(S.level, function () { startDay(); }, openMap);
   }
 
   function startDay() {
@@ -972,7 +1052,7 @@ window.CS = window.CS || {};
     if (boss && !CS.bosses.active()) CS.bosses.spawn(boss);     // a retry from the shop
     CS.audio.startMusic(boss ? 'boss' : 'shift');
     CS.ui.toast(boss ? 'FEED ' + boss.fullName.toUpperCase() + '!  ' + boss.courses + ' COURSES'
-      : 'DAY ' + S.day + ' -- ' + S.level.name, 'good');
+      : S.level.code + ' -- ' + S.level.name, 'good');
   }
 
   function pause() {
@@ -1006,29 +1086,40 @@ window.CS = window.CS || {};
       CS.bosses.unstone();
       var won = CS.bosses.full(), trophy = null;
       var ate = CS.bosses.fed(), need = CS.bosses.need();
-      if (won) { trophy = CS.econ.beatBoss(boss, S.day); earnXP(boss.xp); }
+      if (won) { trophy = CS.econ.beatBoss(boss); earnXP(boss.xp); }
       var BL = CS.econ.settle();
       CS.audio.startMusic('calm');
       CS.audio[won ? 'victory' : 'over']();
       // the boss stays in the dining room behind the card: delighted, or sulking
       CS.bosses.showcase(true);
       if (!won) CS.bosses.sulk();
-      CS.ui.showBossResult(S.level, BL, { won: won, trophy: trophy, ate: ate, need: need },
-        function () { CS.econ.advance(); openShop(); },   // on to the next chapter
-        function () { openShop(); });                     // back to the shop, then try again
+      var i = S.level.world.index, first = won && !CS.econ.done(S.n);
+      // three stars for a feast with nothing sent back cold, two for a slip or two
+      if (won) CS.econ.finish(S.n, BL.missed === 0 ? 3 : BL.missed <= 2 ? 2 : 1);
+      CS.ui.showBossResult(S.level, BL, { won: won, trophy: trophy, ate: ate, need: need, first: first },
+        function () {
+          if (!first) { openMap(); return; }
+          tell('clue', i, function () {
+            if (i < CS.WORLDS.length - 1) { openMap(); return; }
+            CS.econ.state.rescued = true;
+            CS.econ.save();
+            CS.audio.victory();
+            tell('finale', i, openMap);
+          });
+        }, again, openShop);
       return;
     }
 
     var L = CS.econ.settle();
+    var opened = L.served > 0 && CS.econ.finish(S.n, CS.econ.stars(L));
     CS.audio[L.passed ? 'victory' : 'over']();
-    CS.ui.showLevelResult(S.level, L,
-      function () { CS.econ.advance(); openShop(); },   // on to tomorrow
-      function () { openShop(); });                     // run today again
+    CS.ui.showLevelResult(S.level, L, opened, openMap, again, openShop);
   }
+  function again() { rebuildKitchen(); showIntro(S.n); }
 
   /* ------------------------------------------------------------ the shop
-     Everything between days happens here: spend the profit, then walk back
-     into the kitchen. The editor hands control straight back. */
+     Everything between shifts happens here: spend the profit, then walk back
+     out onto the map. The editor hands control straight back. */
   function openShop() {
     S.phase = 'shop';
     // back in the shop the town theme plays on, gently; the first tap on
@@ -1036,7 +1127,7 @@ window.CS = window.CS || {};
     CS.audio.startMusic('calm');
     rebuildKitchen();
     CS.shop.show(
-      function () { showIntro(CS.econ.state.day); },
+      openMap,
       function () {
         S.phase = 'editor';
         CS.editor.open(function () {
@@ -1051,11 +1142,7 @@ window.CS = window.CS || {};
     CS.audio.startMusic('calm');
     CS.staff.clear();
     CS.bosses.clear();
-    CS.ui.showQuit(openShop, function () {
-      CS.econ.reset();
-      rebuildKitchen();
-      openShop();
-    });
+    CS.ui.showQuit(openMap, freshStart);
   }
 
   /* ----------------------------------------------------------- the loop */
@@ -1306,6 +1393,13 @@ window.CS = window.CS || {};
   }
   var cineK = 0, lastCine = null, lookAtV = new THREE.Vector3();
 
+  /* The walking keys or the thumbstick, as a direction across the screen. */
+  function steer() {
+    var x = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0);
+    var y = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
+    return x || y ? [x, y] : [touchX, touchY];
+  }
+
   function loop() {
     requestAnimationFrame(loop);
     // Self-healing viewport: Telegram expands the webview after load, and a
@@ -1316,6 +1410,14 @@ window.CS = window.CS || {};
       renderer.setSize(vp.w, vp.h);
     }
     var dt = Math.min(0.05, clock.getDelta());
+    // a story card covers the screen, and the map is a scene of its own
+    if (S.phase === 'story') return;
+    if (S.phase === 'map') {
+      var m = steer();
+      CS.worldmap.update(dt, m[0], m[1], CS.platform.size());
+      if (S.phase === 'map') renderer.render(CS.worldmap.scene(), CS.worldmap.camera());
+      return;
+    }
     update(dt);
     if (inspect.obj) inspect.obj.rotation.y += dt * 0.7;
     CS.mirror.render(renderer, scene, camera);
@@ -1383,6 +1485,8 @@ window.CS = window.CS || {};
     // The save has to land before the world is built: it is what decides how
     // big the kitchen is and where everything in it stands.
     CS.econ.load();
+    CS.setHere(CS.worldIndexOf(CS.econ.state.at));
+    CS.audio.setWorld(CS.here().index);
 
     world = CS.world.build(scene, { lowSpec: lowSpec });
     stations = world.stations;
@@ -1394,7 +1498,7 @@ window.CS = window.CS || {};
     CS.orders.init(scene);
     CS.staff.init(scene);
     CS.bosses.init(scene, { lowSpec: lowSpec });
-    // the castle grounds outside: built once, never rebuilt with the kitchen
+    // the island outside: put up again only when the shop moves, see moveTo()
     CS.grounds.build(scene, { lowSpec: lowSpec });
 
     chef = CS.models.chef();
@@ -1428,17 +1532,14 @@ window.CS = window.CS || {};
     setCamMode(camMode);
     CS.touch.init();
     CS.platform.onResize(function () { syncCamModes(); onResize(); });
-    S.level = CS.levelFor(CS.econ.state.day);
+    S.n = CS.econ.state.at;
+    S.level = CS.levelFor(S.n);
     CS.ui.setLevel(S.level);
 
     CS.ui.hideLoading();
     // a shop worth carrying on is one that has actually traded
     var saved = CS.econ.state.career.days > 0 ? CS.econ.state : null;
-    CS.ui.showStart(openShop, function () {
-      CS.econ.reset();
-      rebuildKitchen();
-      openShop();
-    }, saved);
+    CS.ui.showStart(begin, freshStart, saved);
     loop();
   }
 
@@ -1475,6 +1576,9 @@ window.CS = window.CS || {};
        CS.game.debug exposes the three.js objects for poking from the console */
     teleport: placePlayer,
     rebuildKitchen: function () { rebuildKitchen(); },
+    openMap: function () { openMap(); },
+    /* straight to a level, for trying things out: CS.game.jump(37) */
+    jump: function (n) { CS.worldmap.hide(); moveTo(CS.worldIndexOf(n)); rebuildKitchen(); showIntro(n); },
     debug: function () { return { scene: scene, camera: camera, chef: chef, player: P, cams: CAMS }; }
   };
 
