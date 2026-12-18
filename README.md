@@ -5,7 +5,7 @@ little yellow chick in chef's whites running the fry line of a travelling kitche
 the tickets, fry the chicken and the fries, stack the toppings and sauces, and get
 the plate through the window before the customer walks out.
 
-It plays as a **storybook campaign across twelve islands**. A hungry spaceship has
+It plays as a **storybook campaign across twelve lands**. A hungry spaceship has
 carried off **Princess Brioche**, the plumpest, loveliest, best-mannered hen in all
 the Twelve Isles, who once told Sandy that their chicken sandy was the best she had
 ever tasted. Sandy has not stopped sighing since. So the kitchen goes on the road:
@@ -355,18 +355,18 @@ are tipped, not what you are paid.
 
 ### The world map
 
-![The Twelve Isles, with the last three still under cloud](Images/worlds/map.jpg)
+![The map](Images/worlds/map.jpg)
 
-Between shifts Sandy stands on the **world map**. There are twelve islands joined by
-bridges, with five plates on each: four shifts and a boss. Walk with the arrow keys
+Between shifts Sandy stands on the **world map**. There are twelve lands in one connected country, joined by
+roads, a boat, a rainbow and a rocket, with five plates on each: four shifts and a boss. Walk with the arrow keys
 or WASD, or tap a plate to stroll over to it, and press `E` (or the button) to cook.
 
 * Serve **at least one customer** on a shift and the way to the next plate opens.
-* **Feed the boss** on the fifth plate and the clouds roll back from the next island.
+* **Feed the boss** on the fifth plate and the fog blows away from the next land.
   Until then it is hidden: no name, no peeking.
 * **Every plate you have reached can be replayed** whenever you like, and keeps your
   best star rating.
-* The side arrows hop a whole island at a time. `WHOLE MAP` zooms out to see all
+* The side arrows hop a whole land at a time. `WHOLE MAP` zooms out to see all
   twelve, and `STORY` replays the scenes you have seen.
 
 ### The twelve islands

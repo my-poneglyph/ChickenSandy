@@ -24,7 +24,7 @@ window.CS = window.CS || {};
     var rep = o.rep ? (o.rep[0] + 'x' + o.rep[1]) : '-';
     var key = [o.color == null ? 0xffffff : o.color, o.tex || '-', rep, o.emissive || 0,
       o.opacity == null ? 1 : o.opacity, o.basic ? 1 : 0,
-      o.rough == null ? '-' : o.rough, o.metal || 0, o.side || 0, o.vc ? 1 : 0].join('|');
+      o.rough == null ? '-' : o.rough, o.metal || 0, o.side || 0, o.vc ? 1 : 0, o.surf ? 1 : 0].join('|');
     if (matCache[key]) return matCache[key];
     var params = {
       color: CS.linear(o.color == null ? 0xffffff : o.color),
@@ -43,6 +43,9 @@ window.CS = window.CS || {};
       params.roughness = o.rough == null ? 0.78 : o.rough;
       params.metalness = o.metal || 0;
       m = new THREE.MeshStandardMaterial(params);
+      // grain, mottling and (on soft things) a lit fringe of fuzz: see nature.js
+      m.envMapIntensity = params.metalness > 0.2 ? 1 : 0.34;
+      if (!params.transparent) CS.detail(m, o.surf ? { surf: true } : { fuzz: params.roughness >= 0.85 ? 0.22 : 0, plain: params.roughness < 0.35 });
     }
     matCache[key] = m;
     return m;
@@ -169,6 +172,7 @@ window.CS = window.CS || {};
      material made with `vc: true` to see the tints. */
   CS.merge = function (meshes, material) {
     var pos = [], nor = [], uv = [], col = [], idx = [], base = 0;
+    var surf = material && material.userData.surf ? [] : null;      // what each piece is made of, see nature.js
     var v = new THREE.Vector3(), n = new THREE.Vector3(), nm = new THREE.Matrix3();
     var white = new THREE.Color(1, 1, 1);
     meshes.forEach(function (m) {
@@ -177,6 +181,7 @@ window.CS = window.CS || {};
       var g = m.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
       var C = g.attributes.color;            // an already-merged piece keeps its tints
       var c = m.userData.tint || white;
+      var A = surf && g.attributes.aL, ls = m.userData.ls || m.scale, sw = m.userData.sw || 0, off = m.userData.off || 0, kind = m.userData.k || 0;
       for (var i = 0; i < P.count; i++) {
         v.fromBufferAttribute(P, i).applyMatrix4(m.matrix);
         n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
@@ -185,6 +190,11 @@ window.CS = window.CS || {};
         uv.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0);
         if (C) col.push(C.getX(i) * c.r, C.getY(i) * c.g, C.getZ(i) * c.b);
         else col.push(c.r, c.g, c.b);
+        if (A) surf.push(A.getX(i), A.getY(i), A.getZ(i), A.getW(i));
+        else if (surf) {
+          var lx = P.getX(i) * ls.x, ly = P.getY(i) * ls.y + off, lz = P.getZ(i) * ls.z;
+          if (sw === 1) surf.push(ly, lx, lz, kind); else if (sw === 2) surf.push(lx, lz, ly, kind); else surf.push(lx, ly, lz, kind);
+        }
       }
       if (g.index) {
         for (var j = 0; j < g.index.count; j++) idx.push(g.index.getX(j) + base);
@@ -198,6 +208,7 @@ window.CS = window.CS || {};
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    if (surf) geo.setAttribute('aL', new THREE.Float32BufferAttribute(surf, 4));
     geo.setIndex(idx);
     geo.computeBoundingSphere();
     return finishMesh(new THREE.Mesh(geo, material), 0, 0, 0);
@@ -219,7 +230,7 @@ window.CS = window.CS || {};
   function bakeKey(o) {
     var m = o.material;
     if (!o.isMesh || !m || Array.isArray(m) || m.isShaderMaterial || o.isInstancedMesh) return null;
-    if (!o.geometry.attributes.normal || o.userData.noBake) return null;
+    if (!o.geometry.attributes.normal || o.userData.noBake || m.userData.sway) return null;
     return m.uuid + '|' + (o.castShadow ? 1 : 0) + (o.receiveShadow ? 1 : 0) + '|' + o.layers.mask;
   }
 
@@ -481,6 +492,7 @@ window.CS = window.CS || {};
     parts.hands.position.set(0, 0.48, 0.56);
     body.add(parts.hands);
 
+    CS.plumage.dress(parts);      // feathers over the lot: see hens.js
     g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     CS.bake(g);                 // same look, a fraction of the draw calls
     return { group: g, parts: parts };

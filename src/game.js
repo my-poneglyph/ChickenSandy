@@ -339,7 +339,7 @@ window.CS = window.CS || {};
   var inspect = { scene: null, cam: null, obj: null, el: null };
 
   function initInspect() {
-    inspect.scene = new THREE.Scene();
+    inspect.scene = new THREE.Scene(); inspect.scene.environment = CS.nature.sky;
     inspect.cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
     inspect.cam.position.set(0, 1.35, 2.75);
     inspect.cam.lookAt(0, 0.52, 0);
@@ -1410,6 +1410,7 @@ window.CS = window.CS || {};
       renderer.setSize(vp.w, vp.h);
     }
     var dt = Math.min(0.05, clock.getDelta());
+    CS.nature.tick(dt);
     // a story card covers the screen, and the map is a scene of its own
     if (S.phase === 'story') return;
     if (S.phase === 'map') {
@@ -1478,6 +1479,7 @@ window.CS = window.CS || {};
     host.appendChild(renderer.domElement);
 
     scene = new THREE.Scene();
+    scene.environment = CS.nature.sky = CS.nature.env(renderer);   // a soft sky for metal, glass and water to mirror
     camera = new THREE.PerspectiveCamera(45, 1, 0.5, 140);
     camera.layers.enable(1);      // layer 1 is "seen, but not in the floor": see mirror.js
     clock = new THREE.Clock();

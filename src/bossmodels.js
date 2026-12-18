@@ -57,72 +57,37 @@ window.CS = window.CS || {};
 
   /* --------------------------------------------- 1. THE HENHOUSE HERD */
   function hen(p, x, y, z, s, hex, o) {
-    o = o || {};
-    var g = add(p, new THREE.Group()); g.position.set(x, y, z); g.scale.setScalar(s); g.rotation.y = o.ry || 0;
-    var F = { color: hex, tex: 'fluff', rough: 0.9 }, D = { color: CS.shade(hex, -24), tex: 'fluff', rough: 0.9 };
-    var COMB = { color: 0xe03a3a, rough: 0.5 }, BEAK = { color: 0xf0a02a, rough: 0.4 };
-    add(g, CS.ball(0.62, 0.56, 0.66, F, 0, 0.62, 0));
-    add(g, CS.ball(0.4, 0.4, 0.3, { color: CS.shade(hex, 18), tex: 'fluff', rough: 0.9 }, 0, 0.58, 0.42));
-    [-0.3, 0, 0.3].forEach(function (a) { var t = add(g, CS.ball(0.12, 0.42, 0.1, D, a * 0.7, 1.0, -0.62)); t.rotation.x = -0.6; t.rotation.z = -a; });
-    [-1, 1].forEach(function (k) {
-      add(g, CS.ball(0.14, 0.34, 0.42, D, k * 0.58, 0.64, -0.04)).rotation.z = k * 0.2;
-      add(g, CS.cyl(0.05, 0.05, 0.3, BEAK, k * 0.22, 0.1, 0.05, 8));
-      [-0.1, 0, 0.1].forEach(function (f) { add(g, CS.ball(0.04, 0.03, 0.15, BEAK, k * 0.22 + f, 0.02, 0.16)); });
-    });
-    var h = add(g, new THREE.Group()); h.position.set(0, 1.22, 0.3);
-    add(h, CS.ball(0.36, 0.36, 0.34, F, 0, 0, 0));
-    [-0.12, 0.02, 0.16].forEach(function (cz, i) { add(h, CS.ball(0.07, 0.13 + (i === 1 ? 0.05 : 0), 0.1, COMB, 0, 0.38, -cz)); });
-    add(h, CS.ball(0.07, 0.12, 0.05, COMB, 0, -0.2, 0.32));
-    var b = add(h, CS.cone(0.09, 0.24, BEAK, 0, -0.02, 0.42, 8)); b.rotation.x = Math.PI / 2;
-    [-1, 1].forEach(function (k) {
-      add(h, CS.ball(0.07, 0.09, 0.04, INK, k * 0.15, 0.07, 0.3)); add(h, CS.ball(0.025, 0.03, 0.02, WHITE, k * 0.15 - 0.02, 0.11, 0.335));
-      var br = add(h, CS.box(0.15, 0.035, 0.05, D, k * 0.15, 0.2, 0.31)); br.rotation.z = k * 0.4;
-    });
-    return { g: g, h: h };
+    var m = CS.models.hen({ hex: hex, pattern: o.pat || 0 }), g = add(p, new THREE.Group());
+    g.position.set(x, y, z); g.rotation.y = o.ry || 0;
+    m.group.scale.setScalar(1.5 * s); g.add(m.group);
+    return { g: g, m: m };
   }
   LOOKS.herd = function () {
     var R = rig(), g = R.g, P = R.P, flock = [];
-    var COL = 0xc8743a;
-    var F = { color: COL, tex: 'fluff', rough: 0.9 }, D = { color: 0x9a5226, tex: 'fluff', rough: 0.9 }, L = { color: 0xe8a060, tex: 'fluff', rough: 0.9 };
-    var COMB = { color: 0xe03a3a, rough: 0.5 }, BEAK = { color: 0xf0a02a, rough: 0.4 };
-    // Big Bertha
-    [-1, 1].forEach(function (s) {
-      add(g, CS.cyl(0.12, 0.14, 0.6, BEAK, s * 0.5, 0.3, 0.1, 10));
-      [-0.24, 0, 0.24].forEach(function (f) { add(g, CS.ball(0.09, 0.07, 0.34, BEAK, s * 0.5 + f, 0.06, 0.4)); });
-    });
-    var body = P.body = pivot(g, 0, 0.5, 0);
-    add(body, CS.ball(1.45, 1.3, 1.35, F, 0, 1.25, -0.05));
-    add(body, CS.ball(1.0, 1.0, 0.6, L, 0, 1.2, 0.85));
-    for (var i = 0; i < 7; i++) { var t = add(body, CS.ball(0.2, 0.85, 0.14, i % 2 ? D : F, (i - 3) * 0.22, 2.3, -1.25)); t.rotation.x = -0.55; t.rotation.z = -(i - 3) * 0.16; }
+    // Big Bertha: the same bird as the rest of them, and about four times the size
+    var big = CS.models.hen({ hex: 0xc46a30, neck: 0xe39a52, hex3: 0x6a3418, pattern: 1, neckPattern: 1, eyes: 'cross', fine: true, comb: 0.1, wattle: 0.95, plump: 1.16, head: 1.45, up: -0.07 });
+    big.group.scale.setScalar(3.9); add(g, big.group);
+    ['body', 'head', 'jaw', 'mouth', 'tail'].forEach(function (k) { P[k] = big.parts[k]; });
+    P.armL = big.parts.wingL; P.armR = big.parts.wingR;
     // an apron, because she runs the place
-    add(body, CS.ball(0.82, 0.72, 0.5, { color: 0xfff4e0, rough: 0.9 }, 0, 0.95, 1.05));
-    [0, 1, 2, 3, 4].forEach(function (k) { add(body, CS.ball(0.09, 0.09, 0.05, { color: 0xe8546a, rough: 0.7 }, (k - 2) * 0.28, 0.95 + (k % 2) * 0.28, 1.55 - Math.abs(k - 2) * 0.07)); });
-    ['armL', 'armR'].forEach(function (id, k) {
-      var s = k ? 1 : -1, a = P[id] = pivot(body, s * 1.28, 1.85, 0);
-      add(a, CS.ball(0.28, 0.8, 0.7, D, s * 0.05, -0.6, -0.05));
-      [0, 1, 2].forEach(function (f) { add(a, CS.ball(0.12, 0.4, 0.2, F, s * 0.06, -1.15, 0.3 - f * 0.3)); });
-    });
-    var head = P.head = pivot(body, 0, 2.95, 0.4);
-    add(body, CS.ball(0.75, 0.8, 0.7, F, 0, 2.3, 0.2));
-    add(head, CS.ball(0.74, 0.7, 0.7, F, 0, 0.1, 0));
-    [[-0.42, 0.2], [-0.16, 0.28], [0.12, 0.32], [0.38, 0.24]].forEach(function (c) { add(head, CS.ball(0.13, c[1], 0.19, COMB, 0, 0.84, c[0] * -1)); });
-    eyes(head, 0.3, 0.2, 0.52, 0.2, { brow: D });
-    var bk = add(head, CS.cone(0.24, 0.6, BEAK, 0, 0.0, 0.92, 10)); bk.rotation.x = Math.PI / 2;
-    var jaw = P.jaw = pivot(head, 0, -0.12, 0.5);
-    var lo = add(jaw, CS.cone(0.19, 0.46, { color: 0xd08418, rough: 0.4 }, 0, -0.02, 0.32, 10)); lo.rotation.x = Math.PI / 2;
-    [-1, 1].forEach(function (s) { add(head, CS.ball(0.12, 0.24, 0.1, COMB, s * 0.11, -0.4, 0.62)); });
-    P.mouth = pivot(head, 0, -0.06, 1.0);
+    var ap = add(P.body, new THREE.Group()); ap.position.set(0, 0.44, 0.06); ap.rotation.x = 0.12;
+    add(ap, CS.shell(0.318, 0.31, 0.31, { color: 0xfff6e4, rough: 0.9, side: true }, Math.PI / 2 - 0.85, 1.7, 1.0, 1.35));
+    add(ap, CS.shell(0.322, 0.314, 0.314, { color: 0xe8546a, rough: 0.9, side: true }, Math.PI / 2 - 0.87, 1.74, 2.28, 0.09));
+    for (var i = 0; i < 14; i++) {
+      var a = Math.PI / 2 + ((i % 5) - 2) * 0.32 + (Math.floor(i / 5) % 2) * 0.16, th = 1.25 + Math.floor(i / 5) * 0.36;
+      add(ap, CS.ball(0.017, 0.017, 0.007, { color: 0xe8546a, rough: 0.8 }, -0.321 * Math.cos(a) * Math.sin(th), 0.313 * Math.cos(th), 0.313 * Math.sin(a) * Math.sin(th))).rotation.y = Math.PI / 2 - a;
+    }
     // ...and the flock, round her feet and up on her back
-    [[-2.1, 0, 0.5, 1.0, 0xffffff, 0.2], [2.1, 0, 0.6, 0.95, 0x6a4a38, -0.2], [-2.6, 0, -0.8, 0.85, 0xe8b04a, 0.4], [2.7, 0, -0.7, 0.9, 0xf4e4c8, -0.4],
-     [-1.15, 0, 1.5, 0.72, 0xe8b04a, 0.1], [1.2, 0, 1.55, 0.68, 0xffffff, -0.1], [0.75, 3.3, -0.75, 0.55, 0xffe26a, 0.1], [-0.9, 3.1, -0.7, 0.6, 0x6a4a38, 0.3]]
-      .forEach(function (h) { flock.push(hen(g, h[0], h[1], h[2], h[3], h[4], { ry: h[5] })); });
+    [[-2.1, 0, 0.5, 1.0, 0xfbf8f0, 0.2], [2.1, 0, 0.6, 0.95, 0x5a4038, -0.2, 1], [-2.6, 0, -0.8, 0.85, 0xe0a848, 0.4, 1], [2.7, 0, -0.7, 0.9, 0xe8e4dc, -0.4, 2],
+     [-1.25, 0, 1.6, 0.72, 0xb8582a, 0.5, 3], [1.3, 0, 1.65, 0.68, 0xfffdf8, -0.5], [0.5, 2.5, -0.5, 0.5, 0xf0c460, 0.5], [-0.5, 2.5, -0.6, 0.52, 0x4a3a38, -0.5, 2]]
+      .forEach(function (h) { flock.push(hen(g, h[0], h[1], h[2], h[3], h[4], { ry: h[5], pat: h[6] || 0 })); });
     flock.forEach(function (f, n) { f.y = f.g.position.y; f.ph = n * 1.3; });
     return { group: g, parts: P, scale: 1.1, arrive: 'drop', lightColor: 0xffd08a, lightY: 3.2,
       anim: function (B, t, dt) {
         var hot = B.state === 'roar' || B.state === 'happy' || B.state === 'eat';
         flock.forEach(function (f) {
           f.g.position.y = f.y + Math.abs(Math.sin(t * (hot ? 9 : 2.2) + f.ph)) * (hot ? 0.35 : 0.05);
-          f.h.rotation.x = Math.max(0, Math.sin(t * 2.6 + f.ph)) * 0.45; f.h.rotation.y = Math.sin(t * 1.1 + f.ph) * 0.4;
+          f.m.act(hot ? 'flap' : 'peck', t + f.ph * 2.7, dt);
         });
       } };
   };

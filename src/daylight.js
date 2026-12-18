@@ -98,6 +98,12 @@ window.CS = window.CS || {};
       var clear = new THREE.Color(look.clear);
       if (!look.cave && !look.space) clear.lerp(new THREE.Color(0x0b0d1e), (1 - day) * 0.8).lerp(new THREE.Color(0xc87a5a), dusk * 0.25);
       CS.daylight.renderer.setClearColor(CS.linear(clear.getHex()));
+      var D = CS.nature.domeU, flash = CS.grounds ? CS.grounds.flash() : 0;
+      D.csLow.value.copy(CS.linear(clear.getHex())).lerp(CS.linear(look.space ? 0x3a2080 : 0xffffff), look.space ? 0.6 : 0.16 * day);
+      D.csTop.value.copy(CS.linear(clear.getHex())).multiplyScalar(look.space ? 0.5 : 0.62);
+      if (!look.space && !look.seaGlow) { D.csTop.value.r *= 0.6; D.csTop.value.g *= 0.86; D.csTop.value.b *= 1.2; }
+      D.csPuff.value.copy(CS.linear(look.space ? 0x7a3ac0 : look.storm ? 0x6a6c88 : look.seaGlow ? 0x7a3428 : 0xffffff)).multiplyScalar(look.space ? 0.5 : 0.22 + day * 0.85);
+      D.csAmt.value = look.space ? 0.6 : 0.9; D.csStar.value = look.space ? 1 : (1 - day) * 0.8;
     }
   }
 

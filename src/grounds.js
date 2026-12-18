@@ -29,7 +29,8 @@ window.CS = window.CS || {};
   var walkers = [];
   var pts = [], segs = [], loopLen = 0;
   var look = null, kit = null;      // the island being built
-  var storm = null, sky = [];       // what moves: lightning, and drifting bits
+  var storm = null, wild = [], hens = [], clock = 0;       // what moves: lightning, wildlife, the farm's hens
+  var N = CS.nature;
 
   /* The full grid -- owned or not -- and the dining room north of it. */
   var X1 = CS.OX + CS.MAP_W * T;          // the map is centred, so X0 = -X1
@@ -60,56 +61,75 @@ window.CS = window.CS || {};
   }
 
   /* ---------------------------------------------------- land and sea */
-  function plain(hex, o) {
-    var m = CS.mat({ color: hex, rough: 0.95, tex: o && o.tex, basic: o && o.basic }).clone();
-    return m;
-  }
-
-  function buildLand() {
-    // a slightly wobbly disc, with a lip so it reads as an island and not a rug
-    var N = 72, top = new THREE.Shape(), i, a, k;
+  function buildLand(lowSpec) {
+    // a wobbly coastline, with a lip so it reads as an island and not a rug
+    var top = new THREE.Shape(), i, id = look.id;
     function edge(a, grow) {
-      k = 1 + Math.sin(a * 5 + look.seed) * 0.03 + Math.sin(a * 3 + look.seed * 2) * 0.04;
-      return [Math.cos(a) * (RX + grow) * k, Math.sin(a) * (RZ + grow) * k];
+      var k = 1 + Math.sin(a * 5 + look.seed) * 0.03 + Math.sin(a * 3 + look.seed * 2) * 0.04 + Math.sin(a * 11 + look.seed) * 0.012;
+      return [Math.cos(a) * (RX + grow) * k, -Math.sin(a) * (RZ + grow) * k];
     }
-    for (i = 0; i < N; i++) { a = i / N * Math.PI * 2; var p = edge(a, 0); if (i) top.lineTo(p[0], p[1]); else top.moveTo(p[0], p[1]); }
+    for (i = 0; i < 84; i++) { var p = edge(i / 84 * Math.PI * 2, 0); if (i) top.lineTo(p[0], -p[1]); else top.moveTo(p[0], -p[1]); }
     var geo = new THREE.ShapeGeometry(top);
     geo.userData.baked = true;
-    var turf = { farm: 1, swamp: 1, forest: 1 }[look.id];
-    var m = plain(look.ground);
-    // ShapeGeometry's uvs are its x and y, in world units: one repeat per 6
-    m.map = (turf ? CS.texRepeat('grass', 1 / 6, 1 / 6) : CS.texRepeat('grain', 1 / 7, 1 / 7));
-    var land = new THREE.Mesh(geo, m);
+    var land = new THREE.Mesh(geo, N.ground(id, CS.scenery.turf(id), 1 / 7.5));
     land.rotation.x = -Math.PI / 2;
     land.position.set(0, -0.08, CZ);
     land.receiveShadow = true;
     root.add(land);
 
-    // the shore: a second ring, paler, dropping to the waterline
-    var pos = [], idx = [];
-    for (i = 0; i <= N; i++) {
-      a = i / N * Math.PI * 2;
-      var q = edge(a, 0), r = edge(a, 4.5);
-      pos.push(q[0], -0.08, -q[1], r[0], -2.2, -r[1]);
-      if (i < N) { k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
-    }
-    var sg = new THREE.BufferGeometry();
-    sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    sg.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(pos.length / 3 * 2).fill(0), 2));
-    sg.setIndex(idx); sg.computeVertexNormals();
-    sg.userData.baked = true;
-    var sm = plain(CS.shade(look.path, look.cave || look.space ? -20 : 14));
-    sm.side = THREE.DoubleSide;
-    var shore = new THREE.Mesh(sg, sm);
-    shore.position.z = CZ;
+    // the shore: sand (or bare rock) dropping to the waterline
+    var rocky = { city: 'city', fire: 'fire', thunder: 'thunder', galaxy: 'galaxy', clouds: 'clouds', candy: 'candy', ice: 'ice' }[id] || 'beach';
+    var shore = new THREE.Mesh(N.annulus(edge, -0.4, 4.5, -0.075, -2.2), N.ground(rocky, CS.scenery.turf(rocky), 1 / 6, { color: rocky === 'beach' ? 0xf0f0f0 : 0xb8b8b8, side: THREE.DoubleSide }));
+    shore.position.z = CZ; shore.receiveShadow = true;
     root.add(shore);
 
-    var seaGeo = new THREE.CircleGeometry(130, 40);
+    var seaGeo = new THREE.CircleGeometry(130, 40), sm;
     seaGeo.userData.baked = true;
-    var sea = new THREE.Mesh(seaGeo, plain(look.sea, { basic: look.seaGlow || look.space || look.cave }));
+    if (look.seaGlow) sm = N.lava(look.sea);
+    else if (look.space) sm = N.space(0x0a0620, 0x5a3ac0);
+    else { sm = N.sea({ foam: look.cave ? 0.1 : 0.55 }); sm.color.copy(CS.linear(look.sea)); }
+    var sea = new THREE.Mesh(seaGeo, sm);
     sea.rotation.x = -Math.PI / 2;
     sea.position.set(0, -2.0, CZ);
     root.add(sea);
+    if (!look.space && !look.seaGlow && !look.cave) {
+      var foam = new THREE.Mesh(N.annulus(edge, 3.7, 9, -1.93, -1.93), N.surf(id === 'candy' ? 0xfff0f8 : 0xffffff));
+      foam.material.side = THREE.DoubleSide; foam.position.z = CZ; foam.renderOrder = 2;
+      root.add(foam);
+    }
+    if (!look.cave) root.add(N.dome());
+
+    // mist where there ought to be some: a whole sea of it round the cloud isle
+    var M = { clouds: [90, 0xffffff, 0xb8b0e8, 1], swamp: [26, 0xe8f0c8, 0x8a9a70, 0.42], thunder: [34, 0xb0b4d0, 0x50527a, 0.8], forest: [18, 0xc0d8f0, 0x6a78a8, 0.34], ice: [18, 0xffffff, 0xb0c8e4, 0.4], fire: [22, 0x9a6a5a, 0x3a1c20, 0.6] }[id];
+    if (M) {
+      var list = [], n = lowSpec ? Math.round(M[0] * 0.45) : M[0];
+      for (i = 0; i < n; i++) { var a = i * 2.39996, d = id === 'clouds' ? 46 + hash(i) * 36 : 27 + hash(i) * 22; list.push([Math.sin(a) * d, id === 'clouds' ? -2.4 + hash(i * 3) * 1.6 : 0.5 + hash(i * 3) * 1.4, CZ + Math.cos(a) * d, id === 'clouds' ? 8 + hash(i * 5) * 7 : 5 + hash(i * 5) * 4, 0.9]); }
+      root.add(N.fog(list, { lit: M[1], dim: M[2], alpha: M[3], bolt: id === 'thunder' ? 1 : 0, seed: 3 }));
+    }
+    if (id === 'ice') { var au = N.aurora(90, 16, 0x50ffb0, 0x9a70ff); au.position.set(0, 14, CZ - 42); root.add(au); }
+  }
+
+  /* How far (x, z) is from the path, for keeping the grass off it. */
+  function offPath(x, z) {
+    var best = 99;
+    segs.forEach(function (g) {
+      var dx = g.b[0] - g.a[0], dz = g.b[1] - g.a[1], k = CS.clamp(((x - g.a[0]) * dx + (z - g.a[1]) * dz) / (g.len * g.len), 0, 1);
+      best = Math.min(best, Math.hypot(x - g.a[0] - dx * k, z - g.a[1] - dz * k));
+    });
+    return best;
+  }
+  function buildGrass(lowSpec) {
+    CS.scenery.meadow(B, look.id, lowSpec ? 700 : 3400, 1, function (i) {
+      var x, z;
+      if (i % 3) { var a = hash(i * 1.1) * 6.283, d = Math.sqrt(hash(i * 2.7)) * 41; x = Math.sin(a) * d; z = CZ + Math.cos(a) * d; }
+      else {            // thickest along the edge of the path
+        var s = pointAt(hash(i * 3.3) * loopLen, {}), e = (PATH_W / 2 + 0.12 + hash(i * 4.1) * hash(i * 5.9) * 2.6) * (i % 2 ? 1 : -1);
+        x = s.x + s.nx * e; z = s.z + s.nz * e;
+      }
+      if (Math.abs(x) < X1 + 0.7 && z > Z0 - 13 && z < Z1 + 0.6) return null;
+      if (offPath(x, z) < PATH_W / 2 + 0.1 || Math.hypot(x, z - PS - 6.5) < 2.9 || Math.abs(x - CS.DOOR_X) < 1.5 && z < Z0 && z > PN) return null;
+      return [x, -0.1, z];
+    });
   }
 
   /* ------------------------------------------------------- the plots
@@ -204,6 +224,7 @@ window.CS = window.CS || {};
       m.material.map = CS.tex('stone').clone();
       m.material.map.needsUpdate = true;
       m.material.map.repeat.set(L / 2.2, PATH_W / 2.2);
+      CS.detail(m.material);
       m.rotation.x = -Math.PI / 2;
       m.rotation.z = Math.atan2(g.b[1] - g.a[1], g.b[0] - g.a[0]) * -1;
       m.position.set((g.a[0] + g.b[0]) / 2, -0.03 - i * 0.002, (g.a[1] + g.b[1]) / 2);
@@ -354,40 +375,62 @@ window.CS = window.CS || {};
     }
   }
 
-  /* A little life in the air: motes that drift on their own and, on Thunder
-     Mountain, the sky going white now and then. */
+  /* A little life in the air: whatever drifts, falls, flies or flickers here
+     and, on Thunder Mountain, the sky going white now and then. */
+  var AIR = CS.AIR = {
+    farm: [['petal', 46, { vy: -0.35, colors: [0xffffff, 0xffc0d4], size: 0.2 }], ['mote', 40, { vy: 0.1, colors: [0xfff0b0], size: 0.1, blink: 2 }]],
+    candy: [['sprinkle', 70, { vy: -0.7, colors: [0xff4a7a, 0xffd02a, 0x5ad86a, 0x4ab0ff, 0xb070ff], size: 0.22, spin: 2 }]],
+    beach: [['mote', 40, { vy: 0.05, colors: [0xffffff, 0xfff0c0], size: 0.14, blink: 5, glow: true, wind: [1.2, 0.2] }]],
+    swamp: [['ember', 60, { vy: 0.08, colors: [0xd8ff6a, 0xb0ff8a], size: 0.3, blink: 3, glow: true, wobble: 1.4, wind: [0.1, 0] }], ['leaf', 20, { vy: -0.4, colors: [0x9aa04a, 0xb88a3a], size: 0.22 }]],
+    forest: [['ember', 70, { vy: 0.1, colors: [0x9af8ff, 0xe0a8ff, 0xb8ffc0], size: 0.32, blink: 3, glow: true, wobble: 1.3, wind: [0.1, 0] }], ['leaf', 34, { vy: -0.5, colors: [0x6a7ab8, 0x58a08a, 0x9a78c0], size: 0.24 }]],
+    city: [['ember', 46, { vy: 0.35, colors: [0xffb04a, 0xff7a4a], size: 0.18, blink: 2, glow: true }]],
+    desert: [['mote', 130, { vy: -0.05, colors: [0xffe0a0, 0xe8b868], size: 0.11, wind: [5, 0.7], wobble: 1 }]],
+    ice: [['flake', 190, { vy: -1.0, size: 0.2, wind: [0.7, 0.2], spin: 0.7 }]],
+    thunder: [],
+    fire: [['ember', 130, { vy: 1.5, colors: [0xffa03a, 0xff5a1a, 0xffd86a], size: 0.24, glow: true, gain: 1.6, wobble: 0.9 }], ['mote', 60, { vy: -0.35, colors: [0x6a5a5a], size: 0.13 }]],
+    clouds: [['star', 60, { vy: 0.15, colors: [0xfff0a0, 0xffc0e8, 0xc0e0ff], size: 0.28, blink: 4, glow: true, spin: 0.4 }], ['petal', 40, { vy: -0.3, colors: [0xffc0e0, 0xe0d0ff], size: 0.2 }]],
+    galaxy: [['star', 90, { vy: 0.1, colors: [0xffffff, 0x9affea, 0xffa8f0], size: 0.28, blink: 4, glow: true, spin: 0.3 }]]
+  };
   function buildWeather(lowSpec) {
-    sky = [];
-    var D = { ice: [0xffffff, 60, -1.1], fire: [0xff9a3a, 40, 0.9], clouds: [0xfff6c0, 34, 0.25], forest: [0xb8fff0, 34, 0.2],
-      swamp: [0xe8ff9a, 26, 0.15], galaxy: [0xffffff, 50, 0.1], candy: [0xff9ac8, 24, -0.4] }[look.id];
-    if (D) {
-      var n = lowSpec ? Math.round(D[1] / 2) : D[1], pos = new Float32Array(n * 3);
-      for (var i = 0; i < n; i++) { pos[i * 3] = (hash(i) - 0.5) * 60; pos[i * 3 + 1] = hash(i * 2.2) * 12; pos[i * 3 + 2] = CZ + (hash(i * 3.7) - 0.5) * 64; }
-      var g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      g.userData.baked = true;
-      var p = new THREE.Points(g, new THREE.PointsMaterial({ color: CS.linear(D[0]), size: 0.16, transparent: true, opacity: 0.8, depthWrite: false }));
-      p.frustumCulled = false;
-      root.add(p);
-      sky.push({ p: p, vy: D[2] });
-    }
+    var box = [-36, -0.2, CZ - 36, 72, 12, 72], hole = [-X1 - 0.3, X1 + 0.3, Z0 - 13, Z1 + 0.2];      // none of it indoors
+    (AIR[look.id] || []).forEach(function (a) { a[2].hole = hole; root.add(N.drift(a[0], Math.round(a[1] * (lowSpec ? 0.45 : 1.3)), box, a[2])); });
+    if (look.storm) root.add(N.rain(lowSpec ? 260 : 900, [-36, -0.2, CZ - 36, 72, 14, 72], hole));
+    wild = CS.life.add(root, look.id, [-27, 0.2, CZ - 28, 54, 10, 56], lowSpec ? 5 : 12, 1); wild.hole = hole;      // nor any birds over the stoves
     storm = look.storm ? { t: 4, on: 0 } : null;
+
+    // the farm's own hens, scratching about beside the path
+    hens = [];
+    if (look.id === 'farm') [[0xc8743a, 1], [0xf6f0e4, 1], [0x4a3a38, 0], [0xe0a050, 1], [0xffffff, 2]].slice(0, lowSpec ? 3 : 5).forEach(function (h, i) {
+      var m = CS.models.hen({ hex: h[0], pattern: h[1] });
+      m.group.scale.setScalar(0.95 + hash(i) * 0.2); root.add(m.group);
+      hens.push({ m: m, x: -9 + i * 4.3, z: PS + 3.2 + (i % 2) * 2, yaw: i * 2, tx: 0, tz: 0, t: i, go: 0, hx: -9 + i * 4.3, hz: PS + 3.4 + (i % 2) * 1.6 });
+    });
+  }
+
+  function updateHens(dt) {
+    hens.forEach(function (h) {
+      h.t -= dt;
+      if (h.t <= 0) { h.go = h.go ? 0 : 1; h.t = h.go ? 1.5 + Math.random() * 2 : 2 + Math.random() * 4; h.tx = h.hx + (Math.random() - 0.5) * 5; h.tz = h.hz + (Math.random() - 0.5) * 2.4; }
+      var dx = h.tx - h.x, dz = h.tz - h.z, d = Math.hypot(dx, dz), on = h.go && d > 0.15;
+      if (on) {
+        h.yaw += (((Math.atan2(dx, dz) - h.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, dt * 5);
+        h.x += Math.sin(h.yaw) * dt * 0.85; h.z += Math.cos(h.yaw) * dt * 0.85;
+      }
+      h.m.group.position.set(h.x, -0.06, h.z); h.m.group.rotation.y = h.yaw;
+      h.m.act(on ? 'walk' : 'peck', clock + h.hx, dt);
+    });
   }
 
   function updateWeather(dt) {
-    sky.forEach(function (s) {
-      var a = s.p.geometry.attributes.position;
-      for (var i = 0; i < a.count; i++) {
-        var y = a.getY(i) + s.vy * dt * (0.6 + hash(i) * 0.8);
-        if (y < 0) y += 12; else if (y > 12) y -= 12;
-        a.setY(i, y);
-      }
-      a.needsUpdate = true;
-    });
     if (storm) {
       storm.t -= dt; storm.on = Math.max(0, storm.on - dt * 2.6);
       if (storm.t <= 0) { storm.t = 5 + Math.random() * 9; storm.on = 1; if (CS.game && CS.game.state.phase === 'play') CS.audio.thunder(); }
     }
+    N.U.flash.value = storm ? storm.on * storm.on : 0;
+    updateHens(dt);
+    CS.life.update(wild, clock);
+    CS.scenery.animate(root, clock);
+    plots.forEach(function (p) { if (p.mesh.visible) CS.scenery.animate(p.mesh, clock); });
   }
 
   /* ------------------------------------------------------------- module */
@@ -413,7 +456,8 @@ window.CS = window.CS || {};
       sceneRef.add(root);
       B = new CS.scenery.Bag();
       buildLoop();
-      buildLand();
+      buildLand(lowSpec);
+      buildGrass(lowSpec);
       pathMeshes(root);
 
       // ---- clumps, beds and lamps right against the shop's walls, which is
@@ -490,6 +534,7 @@ window.CS = window.CS || {};
 
     update: function (dt, camera) {
       ear = camera || ear;
+      clock += dt;
       if (!root) return;
       updateWalkers(dt);
       updateWeather(dt);
