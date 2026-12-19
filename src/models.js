@@ -399,9 +399,9 @@ window.CS = window.CS || {};
     parts.body = body;
     var BR = [0.47, 0.44, 0.43], BY = 0.40;
     add(body, CS.ball(BR[0], BR[1], BR[2], FEATHER, 0, BY, 0));
-    // fluffy tufts at the sides and the belly so the outline is not a perfect egg
-    [[-0.44, 0.30, 0.05, 0.4], [0.44, 0.30, 0.05, -0.4], [-0.36, 0.12, 0.12, 0.7],
-     [0.36, 0.12, 0.12, -0.7], [0, 0.0, 0.18, 0]].forEach(function (t) {
+    // fluffy tufts high at the sides so the outline is not a perfect egg; the
+    // underside stays one clean round curve, with nothing hanging from it
+    [[-0.44, 0.30, 0.05, 0.4], [0.44, 0.30, 0.05, -0.4]].forEach(function (t) {
       var tuft = add(body, CS.ball(0.11, 0.16, 0.10, FEATHER, t[0], t[1], t[2]));
       tuft.rotation.z = t[3];
     });

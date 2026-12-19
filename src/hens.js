@@ -168,6 +168,17 @@ window.CS = window.CS || {};
     return g;
   }
 
+  /* A blush that fades out to nothing at its edge. */
+  var ROSY;
+  function rosy() {
+    if (ROSY) return ROSY;
+    var c = document.createElement('canvas'), x = (c.width = c.height = 128, c.getContext('2d')), g = x.createRadialGradient(64, 64, 0, 64, 64, 63);
+    g.addColorStop(0, 'rgba(255,132,142,.85)'); g.addColorStop(0.5, 'rgba(255,140,148,.55)'); g.addColorStop(1, 'rgba(255,150,156,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+    ROSY = new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 1, envMapIntensity: 0.3 });
+    return ROSY;
+  }
+
   /* The Princess's face. Everything on it is round: a wide soft head with
      full cheeks, big dark eyes that rest half smiling, a small beak, and a
      low comb of soft lobes. No whites to the eyes and no points anywhere:
@@ -191,10 +202,19 @@ window.CS = window.CS || {};
       add(h, CS.ball(0.0095, b[1] * 1.15, b[1], CORAL, 0, 0.01 + R[1] * Math.sqrt(1 - Math.pow(b[0] / R[2], 2)) + b[1] * 0.45, b[0]));
     });
     var BILL = { color: 0xf6b25e, rough: 0.55 }, beak = add(h, at(0, -0.012, 0.102)), jaw = add(h, at(0, -0.021, 0.1));
-    add(beak, CS.ball(0.0155, 0.0108, 0.0195, BILL, 0, 0, 0.003)).rotation.x = 0.22;
-    add(jaw, CS.ball(0.0108, 0.0062, 0.0135, { color: 0xe89a4c, rough: 0.6 }, 0, 0, 0.002));
+    // a real little bill: broad where it meets the face, curving down to a soft tip
+    function bill(w, tall, long, droop, up) {
+      var q = new THREE.SphereGeometry(1, 28, 20), a = q.attributes.position;
+      for (var i = 0; i < a.count; i++) {
+        var x = a.getX(i), y = a.getY(i), z = a.getZ(i), t = (z + 1) / 2, n = 1 - 0.62 * t * t;
+        a.setXYZ(i, x * w * n, y * tall * (y * up < 0 ? 0.22 : 1) * n - droop * t * t, z * long);
+      }
+      q.computeVertexNormals(); return q;
+    }
+    add(beak, mesh(bill(0.0165, 0.0125, 0.0235, 0.0085, 1), CS.mat(BILL)));
+    add(jaw, mesh(bill(0.0115, 0.0068, 0.0165, 0.002, -1), CS.mat({ color: 0xe89a4c, rough: 0.6 })));
     [-1, 1].forEach(function (s) {
-      var p = on(s * 0.43, 0.02, 1.055), H = add(h, at(p[0], p[1], p[2])), E = add(H, at(0, 0, 0)), Z = add(H, at(0, 0, 0)); H.rotation.y = s * 0.4; H.scale.setScalar(1.16);
+      var p = on(s * 0.43, 0.02, 1.03), H = add(h, at(p[0], p[1], p[2])), E = add(H, at(0, 0, 0)), Z = add(H, at(0, 0, 0)); H.rotation.y = s * 0.46; H.scale.setScalar(1.16);
       add(E, CS.ball(0.0165, 0.02, 0.0075, { color: 0x3a2018, rough: 0.12 }, 0, 0, 0));
       add(E, CS.ball(0.0115, 0.0085, 0.004, { color: 0x8a5232, rough: 0.2 }, 0, -0.0095, 0.0042));            // light pooling low in the eye
       add(E, CS.ball(0.0052, 0.0058, 0.002, { color: 0xffffff, basic: true }, -0.005, 0.0075, 0.0075));
@@ -206,8 +226,10 @@ window.CS = window.CS || {};
       var rest = add(Z, new THREE.Mesh(new THREE.TorusGeometry(0.0172, 0.0018, 6, 18, 2.3), CS.mat(LASH))); rest.position.set(0, 0.009, 0.0045); rest.rotation.z = 3.56; rest.scale.y = 0.72;
       for (k = 0; k < 4; k++) { var zt = -0.45 - k * 0.36, zl = add(Z, CS.ball(0.006, 0.0013, 0.0013, LASH, s * Math.cos(zt) * 0.0215, 0.009 + Math.sin(zt) * 0.0168, 0.0055)); zl.rotation.z = s * (zt - 0.05); }
       Z.visible = false; eyes.push({ open: E, shut: Z });
-      p = on(s * 0.74, -0.27, 1.05); var B = add(h, CS.ball(0.0185, 0.0115, 0.004, { color: 0xffb9a8, rough: 1 }, p[0], p[1], p[2])); B.rotation.set(0.25, s * 0.74, 0);
-      add(h, CS.ball(0.0048, 0.0072, 0.005, CORAL, s * 0.0052, -0.0365, 0.1));
+      // the blush is laid on the cheek itself, following every curve of it
+      var bg = new THREE.PlaneGeometry(1, 1, 14, 12), ba = bg.attributes.position;
+      for (k = 0; k < ba.count; k++) { var bl = on(s * 0.72 + ba.getX(k) * 0.62, -0.3 + ba.getY(k) * 0.42, 1.062); ba.setXYZ(k, bl[0], bl[1], bl[2]); }
+      bg.computeVertexNormals(); var B = add(h, mesh(bg, rosy())); B.castShadow = false; B.renderOrder = 2;
     });
     return { g: g, skull: h, jaw: jaw, mouth: add(h, at(0, -0.015, 0.14)), eyes: eyes,
       /* How far her lids are down: 0 wide awake, 1 shut. */
@@ -373,5 +395,14 @@ window.CS = window.CS || {};
     add(g, mesh(C.geometry(), N.plume()));
   }
 
-  CS.plumage = { loft: loft, down: down, coated: coated, softWing: softWing, coat: coat, dress: dress, feather: feather, neckHead: neckHead, wing: wing, tail: tail, leg: leg, swept: swept, lin: lin, mul: mul, mesh: mesh, add: add, at: at };
+  /* A whole arm: plump at the shoulder, slim at the wrist, and ending in a
+     small wing-hand with three soft feather fingers and a thumb. */
+  function softArm(g, s, hex, tip) {
+    var F = { color: tip, tex: 'fluff', rough: 0.92 };
+    add(g, down(loft([[0, 0.02, 0.07, 0.07], [0, -0.12, 0.074, 0.072], [0.004, -0.26, 0.064, 0.062], [0.01, -0.38, 0.054, 0.052], [0.014, -0.48, 0.062, 0.052], [0.014, -0.55, 0.048, 0.04], [0.014, -0.58, 0.01, 0.01]]), hex, [7, 7], function () { return [0.016, [0, -0.9, 0]]; }));
+    [-1, 0, 1].forEach(function (k) { add(g, CS.ball(0.025, 0.066 - Math.abs(k) * 0.009, 0.024, F, k * 0.034, -0.592 + Math.abs(k) * 0.016, 0.016)).rotation.z = k * 0.2; });
+    add(g, CS.ball(0.021, 0.046, 0.021, F, -s * 0.06, -0.5, 0.03)).rotation.z = -s * 0.5;
+  }
+
+  CS.plumage = { softArm: softArm, loft: loft, down: down, coated: coated, softWing: softWing, coat: coat, dress: dress, feather: feather, neckHead: neckHead, wing: wing, tail: tail, leg: leg, swept: swept, lin: lin, mul: mul, mesh: mesh, add: add, at: at };
 })(window.CS);

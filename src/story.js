@@ -51,7 +51,7 @@ window.CS = window.CS || {};
     ['wingL', 'wingR'].forEach(function (id, k) {
       var s = k ? 1 : -1, w = P[id] = new THREE.Group(), in_ = new THREE.Group();
       w.position.set(s * 0.305, 0.36, 0.04); w.scale.setScalar(0.86); body.add(w);
-      H.softWing(in_, s, hen.neck, hen.hex3); in_.rotation.set(-0.35, s * 0.15, s * 0.2); w.add(in_);
+      H.softArm(in_, s, hen.neck, hen.hex3); w.add(in_);
       add(w, CS.ball(0.155, 0.14, 0.165, PALE, 0, 0.0, 0)); add(w, CS.torus(0.11, 0.028, 0, LACE, s * 0.01, -0.07, 0)).rotation.x = Math.PI / 2;      // puffed sleeves
     });
     var tl = H.tail(hen); tl.scale.setScalar(1.2); tl.position.set(0, 0.17, -0.3); body.add(tl); P.tail = tl;
@@ -68,7 +68,8 @@ window.CS = window.CS || {};
       add(ti, CS.cone(0.0075, h, GOLD, x, h / 2, z, 8)); add(ti, CS.ball(0.006, 0.006, 0.006, k ? PEARL : GEM, x, h + 0.003, z));
     });
     add(ti, CS.ball(0.0095, 0.012, 0.006, GEM, 0, 0.016, 0.062));
-    [-1, 1].forEach(function (s) { add(nk.skull, CS.ball(0.0105, 0.013, 0.0105, PEARL, s * 0.106, -0.03, 0.012)); });
+    // each pearl sits in a gold cup, pressed well into the down
+    [-1, 1].forEach(function (s) { add(nk.skull, CS.ball(0.007, 0.0125, 0.0125, GOLD, s * 0.0955, -0.026, 0.014)); add(nk.skull, CS.ball(0.0095, 0.0105, 0.0105, PEARL, s * 0.1, -0.026, 0.014)); });
     g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     CS.bake(g);
     return { group: g, parts: P };

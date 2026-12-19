@@ -178,7 +178,7 @@ window.CS = window.CS || {};
     var p = actor('princess'), P = p.parts, g = p.group, t = st.now, d = o.demure == null ? 1 : o.demure;
     g.visible = true; g.position.set(o.x || 0, o.y || 0, o.z || 0); g.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'); g.scale.setScalar(1.08 * (o.s || 1));
     rot(P.head, o.head || [0.07, 0, Math.sin(t * 0.9) * 0.05]);
-    rot(P.wingL, o.wl || [-0.95 * d, 0, 0.85 * d]); rot(P.wingR, o.wr || [-0.95 * d, 0, -0.85 * d]);      // wingtips folded at her waist
+    rot(P.wingL, o.wl || [-1.12 * d, 0, 0.5 * d]); rot(P.wingR, o.wr || [-1.12 * d, 0, -0.5 * d]);      // wingtips folded at her waist
     P.body.scale.y = 1 + Math.sin(t * 2.1) * 0.008; P.jaw.rotation.x = o.jaw || 0; P.tail.rotation.x = Math.sin(t * 1.6) * 0.05;
     var n = (t * 0.27) % 1, lid = o.lids == null ? (n > 0.95 ? Math.sin((n - 0.95) / 0.05 * Math.PI) : 0) : o.lids; P.lids(lid);
     p.stars.forEach(function (s) { var k = (o.stars || 0) * (0.65 + 0.45 * Math.sin(t * 4.5 + s.userData.k * 2.1)); s.visible = k > 0.02; s.scale.setScalar(Math.max(0.0001, s.userData.r * k)); s.rotation.z = Math.sin(t * 1.4 + s.userData.k) * 0.35; });
