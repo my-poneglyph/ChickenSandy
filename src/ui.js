@@ -41,7 +41,7 @@ window.CS = window.CS || {};
         .forEach(function (id) { el[id] = $(id); });
     },
 
-    /* Sandy's level and how far she is through it. */
+    /* Biscuit's level and how far he is through it. */
     setChef: function (c) {
       if (!el.chefLv) return;
       el.chefLv.textContent = 'Lv ' + c.level;
@@ -64,7 +64,7 @@ window.CS = window.CS || {};
     },
 
     setLevel: function (lv) {
-      el.day.textContent = lv.day;
+      el.day.textContent = lv.code;
       el.dayName.textContent = lv.name;
       el.tgtLabel.textContent = 'rent ' + CS.money(lv.rent);
     },
@@ -263,8 +263,9 @@ window.CS = window.CS || {};
         '<li>Fast serves build a <b>combo</b></li>' +
         '</ul></div>' +
         '<div class="col"><h3>GROWING</h3><ul>' +
-        '<li>New foods arrive <b>day by day</b></li>' +
-        '<li>Orders earn Sandy <b>XP</b></li>' +
+        '<li>Walk the <b>map</b>, plate to plate</li>' +
+        '<li>Feed the <b>boss</b> to clear the clouds</li>' +
+        '<li>Orders earn Biscuit <b>XP</b></li>' +
         '<li>Level up, spend <b>skill points</b></li>' +
         '<li>Hire <b>helpers</b> in the shop</li>' +
         '</ul></div>' +
@@ -282,27 +283,27 @@ window.CS = window.CS || {};
             'You are still a chicken. The turkeys are relieved.</p>'
           : '<h1>CHICKEN SANDY</h1>' +
             '<h2>&#9829; GOOD FOOD &#183; HAPPY CHICKEN &#9829;</h2>' +
-            '<p>You are the chef. You are also a chicken. Try not to think about the menu.</p>') +
+            '<p>Twelve lands. Twelve hungry bosses. One princess to rescue. You are the chef. You are also a chicken.</p>') +
         (CS.daylight ? '<p class="timeofday">' + CS.daylight.greeting() + '</p>' : '') +
         (saved
-          ? '<p style="color:var(--gold)">Your shop is on Day ' + saved.day +
-            ' with ' + CS.money(saved.wallet) + ' in the till.</p>'
+          ? '<p style="color:var(--gold)">Biscuit is at ' + CS.levelTag(saved.reached) + ', ' + CS.worldOf(saved.reached).name +
+            ', with ' + CS.money(saved.wallet) + ' in the till.</p>'
           : '') +
         this.howToHTML() +
         '<button class="big" id="startBtn">' +
-          (saved ? 'CARRY ON &#9656;' : 'START DAY 1') + '</button>' +
-        (saved ? '<button class="btn" id="freshBtn" style="margin-left:10px">NEW SHOP</button>' : ''));
+          (saved ? 'CARRY ON &#9656;' : 'BEGIN THE ADVENTURE') + '</button>' +
+        (saved ? '<button class="btn" id="freshBtn" style="margin-left:10px">NEW STORY</button>' : ''));
       c.querySelector('#startBtn').onclick = onStart;
       var f = c.querySelector('#freshBtn');
       if (f) f.onclick = onFresh;
       this.setHudVisible(false);
     },
 
-    /* Shown before every day: what is new, how long, and what it takes to pass. */
-    showLevelIntro: function (lv, onStart) {
+    /* Shown before every shift: what is new, how long, and what it takes to pass. */
+    showLevelIntro: function (lv, onStart, onBack) {
       var unlocks = (lv.unlocks && lv.unlocks.length)
         ? '<div class="col" style="flex:1 1 100%"><h3>' +
-          (lv.day > CS.CHAPTER_LEN ? 'A NEW CHAPTER &#183; TOUGHER FROM TODAY' : 'NEW TODAY') + '</h3><ul>' +
+          'NEW FROM HERE</h3><ul>' +
           lv.unlocks.map(function (u) { return '<li>&#9656; <b>' + u + '</b></li>'; }).join('') +
           '</ul></div>'
         : '';
@@ -316,14 +317,12 @@ window.CS = window.CS || {};
           }).join(', ') + '</p>'
         : '';
       var mins = Math.floor(lv.seconds / 60), secs = lv.seconds % 60;
-      // how long until the castle sends someone down to be fed
-      var bossDay = Math.ceil(lv.day / CS.CHAPTER_LEN) * CS.CHAPTER_LEN;
-      var nb = CS.bossFor(bossDay), left = bossDay - lv.day;
-      var bossLine = '<p class="nextboss">&#9819; Castle boss in <b>' + left + ' day' + (left > 1 ? 's' : '') +
-        '</b> (Day ' + bossDay + '): ' + nb.fullName + ', ' + nb.title + '</p>';
+      var b = lv.world.boss, left = CS.SPOTS - 1 - lv.spot;
+      var bossLine = '<p class="nextboss">&#9819; ' + b.name + ' is <b>' + left + ' plate' + (left > 1 ? 's' : '') + '</b> away</p>' +
+        (lv.world.perk.text ? '<p class="perk">' + lv.world.perk.text + '</p>' : '');
       var c = this.showScreen(
-        '<h1>DAY ' + lv.day + '</h1>' +
-        '<h2>' + lv.name.toUpperCase() + '</h2>' +
+        '<div class="bossflag" style="--boss:' + lv.world.css + '">' + lv.world.name.toUpperCase() + ' &#183; ' + lv.code + '</div>' +
+        '<h1>' + lv.name.toUpperCase() + '</h1>' +
         '<p>' + lv.tag + '</p>' + crewLine + bossLine +
         '<div class="cols">' + unlocks + howto +
         '<div class="col"><h3>THE SHIFT</h3><ul>' +
@@ -344,15 +343,16 @@ window.CS = window.CS || {};
         '<li>Fast serves build the <b>combo</b></li>' +
         '</ul></div>' +
         '</div>' +
-        '<button class="big" id="goBtn">OPEN UP</button>');
+        '<div class="krow"><button class="btn" id="backBtn">&#9666; MAP</button><button class="big" id="goBtn">OPEN UP</button></div>');
       c.querySelector('#goBtn').onclick = onStart;
+      c.querySelector('#backBtn').onclick = onBack;
       this.setHudVisible(false);
     },
 
     /* End of trading: the day's receipt. Sales are itemised because where the
        money came from is the thing that tells you what to buy next -- a day
        carried by sauce cups wants a Dollop, not another fryer. */
-    showLevelResult: function (lv, L, onNext, onRetry) {
+    showLevelResult: function (lv, L, opened, onMap, onRetry, onShop) {
       var stars = CS.econ.stars(L);
       var starRow = '';
       for (var j = 0; j < 3; j++) {
@@ -385,12 +385,11 @@ window.CS = window.CS || {};
           CS.money(L.banked)) +
         line('in the wallet', CS.money(CS.econ.state.wallet));
 
-      /* Both ways forward are always offered. Carrying on is the default even
-         after a bad day -- the shop is yours and nobody is taking it off you
-         -- but replaying the same day is there if you would rather bank a bit
-         more before the rent goes up again. */
+      /* Every way forward is always offered. Walking on is the default even
+         after a bad shift -- the shop is yours and nobody is taking it off
+         you -- but the same plate can be cooked again for more stars. */
       var c = this.showScreen(
-        '<h1>' + (L.passed ? 'DAY ' + lv.day + ' DONE' : 'A SLOW DAY') + '</h1>' +
+        '<h1>' + (L.passed ? lv.name.toUpperCase() + ' DONE' : 'A SLOW SHIFT') + '</h1>' +
         '<div class="rank" style="letter-spacing:8px">' + starRow + '</div>' +
         '<h2>' + (L.passed
           ? (stars === 3 ? 'The queue is singing your name.'
@@ -401,24 +400,28 @@ window.CS = window.CS || {};
         '<div class="receipt">' + body + '</div>' +
         '<div class="scoreline small"><span>' + L.served + ' served, ' +
           L.missed + ' walked out, ' + L.burnt + ' burnt</span></div>' +
+        (opened ? '<p class="nextboss">The way to <b>' + CS.levelTag(lv.n + 1) + '</b> is open!</p>'
+          : L.served ? '' : '<p class="nextboss">Serve at least one customer to open the way on.</p>') +
         '<div class="krow">' +
-        '<button class="btn" id="retryBtn">RUN DAY ' + lv.day + ' AGAIN</button>' +
-        '<button class="big" id="nextBtn">DAY ' + (lv.day + 1) + ' &#9656;</button>' +
+        '<button class="btn" id="retryBtn">COOK AGAIN</button>' +
+        '<button class="btn" id="shopBtn">SHOP</button>' +
+        '<button class="big" id="nextBtn">TO THE MAP &#9656;</button>' +
         '</div>');
-      c.querySelector('#nextBtn').onclick = onNext;
+      c.querySelector('#nextBtn').onclick = onMap;
       c.querySelector('#retryBtn').onclick = onRetry;
+      c.querySelector('#shopBtn').onclick = onShop;
       this.setHudVisible(false);
     },
 
-    /* A boss day's card: who is coming down from the castle, why, and what
-       it wants. It sits low over a clear backdrop, so the boss landing in
+    /* A boss day's card: who has come to be fed, why, and what
+       they want. It sits low over a clear backdrop, so the boss landing in
        the dining room is in view the whole time you read it. */
-    showBossIntro: function (lv, onStart) {
+    showBossIntro: function (lv, onStart, onBack) {
       var b = lv.boss;
       var mins = Math.floor(lv.seconds / 60), secs = lv.seconds % 60;
-      var him = { ogre: 'HIM', dragon: 'HER', lich: 'HIM', colossus: 'IT', rooster: 'HIM' }[b.look] || 'IT';
+      var him = (b.pron || 'them').toUpperCase();
       var c = this.showScreen(
-        '<div class="bossflag" style="--boss:' + b.css + '">&#9819; CASTLE BOSS &#183; DAY ' + lv.day + '</div>' +
+        '<div class="bossflag" style="--boss:' + b.css + '">&#9819; BOSS OF ' + lv.world.name.toUpperCase() + '</div>' +
         '<h1>' + b.fullName.toUpperCase() + '</h1>' +
         '<h2>' + b.title.toUpperCase() + '</h2>' +
         '<div class="story">' + b.story.map(function (s) { return '<p>' + s + '</p>'; }).join('') + '</div>' +
@@ -433,15 +436,16 @@ window.CS = window.CS || {};
           (CS.econ.has(b.trophy.id) ? '' : ' + <b>' + b.trophy.name + '</b>') + '</li>' +
         '</ul></div>' +
         '</div>' +
-        '<button class="big" id="goBtn">FEED ' + him + '</button>', 'bosscard');
+        '<div class="krow"><button class="btn" id="backBtn">&#9666; MAP</button><button class="big" id="goBtn">FEED ' + him + '</button></div>', 'bosscard');
       c.querySelector('#goBtn').onclick = onStart;
+      c.querySelector('#backBtn').onclick = onBack;
       this.setHudVisible(false);
     },
 
-    /* The end of a boss day. Fed: the bounty, the trophy, and on to the next
-       chapter. Still hungry: you keep every penny you took, and go back to
-       the shop to get stronger and try again -- the way on is to feed it. */
-    showBossResult: function (lv, L, r, onNext, onRetry) {
+    /* The end of a boss day. Fed: the bounty, the trophy, and the next
+       piece of the story. Still hungry: you keep every penny you took, and
+       can go to the shop to get stronger -- the way on is to feed them. */
+    showBossResult: function (lv, L, r, onNext, onRetry, onShop) {
       var b = lv.boss;
       function line(label, n, cls) {
         return '<div class="scoreline"><span>' + label + '</span><span' +
@@ -460,7 +464,7 @@ window.CS = window.CS || {};
         : '';
       var who = b.fullName.toUpperCase();
       var c = this.showScreen(
-        '<div class="bossflag" style="--boss:' + b.css + '">&#9819; CASTLE BOSS &#183; DAY ' + lv.day + '</div>' +
+        '<div class="bossflag" style="--boss:' + b.css + '">&#9819; BOSS OF ' + lv.world.name.toUpperCase() + '</div>' +
         '<h1>' + (r.won ? who + ' IS FULL!' : who + ' IS STILL HUNGRY') + '</h1>' +
         '<h2>' + (r.won
           ? 'Every course eaten. ' + b.cheers[b.cheers.length - 1]
@@ -468,13 +472,13 @@ window.CS = window.CS || {};
         trophy +
         '<div class="receipt">' + body + '</div>' +
         '<div class="krow">' +
-        (r.won
-          ? '<button class="big" id="nextBtn">DAY ' + (lv.day + 1) + ' &#183; NEXT CHAPTER &#9656;</button>'
-          : '<button class="big" id="retryBtn">BACK TO THE SHOP</button>') +
+        '<button class="btn" id="retryBtn">' + (r.won ? 'FEED ' + (b.pron || 'them').toUpperCase() + ' AGAIN' : 'TRY AGAIN') + '</button>' +
+        '<button class="btn" id="shopBtn">SHOP</button>' +
+        '<button class="big" id="nextBtn">' + (r.first ? 'A GOLDEN FEATHER!' : 'TO THE MAP') + ' &#9656;</button>' +
         '</div>', 'bosscard');
-      var n = c.querySelector('#nextBtn'), t = c.querySelector('#retryBtn');
-      if (n) n.onclick = onNext;
-      if (t) t.onclick = onRetry;
+      c.querySelector('#nextBtn').onclick = onNext;
+      c.querySelector('#retryBtn').onclick = onRetry;
+      c.querySelector('#shopBtn').onclick = onShop;
       this.setHudVisible(false);
     },
 
@@ -512,16 +516,17 @@ window.CS = window.CS || {};
       var st = CS.econ.state, cr = st.career;
       var c = this.showScreen(
         '<h1>SHOP CLOSED</h1>' +
-        '<h2>Day ' + st.day + ' &#183; ' + CS.money(st.wallet) + ' in the till</h2>' +
+        '<h2>' + CS.levelTag(st.reached) + ' ' + CS.worldOf(st.reached).name + ' &#183; ' + CS.money(st.wallet) + ' in the till</h2>' +
         '<div class="receipt">' +
-        '<div class="scoreline"><span>Days traded</span><span>' + cr.days + '</span></div>' +
+        '<div class="scoreline"><span>Shifts cooked</span><span>' + cr.days + '</span></div>' +
         '<div class="scoreline"><span>Orders served</span><span>' + cr.served + '</span></div>' +
         '<div class="scoreline"><span>Tips taken</span><span class="tipval">' + CS.money(cr.tips) + '</span></div>' +
-        '<div class="scoreline"><span>Best day</span><span>' + CS.money(cr.best) + '</span></div>' +
+        '<div class="scoreline"><span>Golden feathers</span><span>' + CS.econ.feathers() + ' of 12</span></div>' +
+        '<div class="scoreline"><span>Best shift</span><span>' + CS.money(cr.best) + '</span></div>' +
         '<div class="scoreline rule"><span>LIFETIME TAKINGS</span><span>' + CS.money(cr.earned) + '</span></div>' +
         '</div>' +
-        '<button class="big" id="againBtn">BACK TO THE SHOP</button>' +
-        '<button class="btn" id="wipeBtn" style="margin-left:10px">START A NEW SHOP</button>');
+        '<button class="big" id="againBtn">BACK TO THE MAP</button>' +
+        '<button class="btn" id="wipeBtn" style="margin-left:10px">START A NEW STORY</button>');
       c.querySelector('#againBtn').onclick = onAgain;
       c.querySelector('#wipeBtn').onclick = onWipe;
       this.setHudVisible(false);

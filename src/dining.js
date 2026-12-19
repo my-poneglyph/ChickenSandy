@@ -85,6 +85,7 @@ window.CS = window.CS || {};
   var GOLD = { color: 0xf2c14e, rough: 0.3, metal: 0.45, emissive: 0x4a3000 };
   var MARBLE = { color: 0xf2eee6, rough: 0.3 };
   var BRASS = { color: 0xd6a648, rough: 0.3, metal: 0.85 };
+  var ROYAL = { color: 0x2f4f96, rough: 0.9 };     // cushions: the island's colour
   function put(p, m) { p.add(m); return m; }
 
   /* ------------------------------------------------------------- pieces */
@@ -123,8 +124,8 @@ window.CS = window.CS || {};
     });
     c.add(CS.box(0.5, 0.55, 0.06, OAK, 0, 0.76, -0.23));       // back
     if (has('chairs')) {
-      c.add(CS.box(0.46, 0.07, 0.46, { color: 0x2f4f96, rough: 0.9 }, 0, 0.52, 0));
-      c.add(CS.box(0.44, 0.4, 0.05, { color: 0x2f4f96, rough: 0.9 }, 0, 0.78, -0.2));
+      c.add(CS.box(0.46, 0.07, 0.46, ROYAL, 0, 0.52, 0));
+      c.add(CS.box(0.44, 0.4, 0.05, ROYAL, 0, 0.78, -0.2));
     }
     g.add(c);
   }
@@ -153,8 +154,8 @@ window.CS = window.CS || {};
     scene.add(g);
   }
 
-  /* The Golden Chocobo: a big round golden bird with a crest and tail
-     plumes, on a marble plinth. */
+  /* The Golden Princess: a big round golden hen with a tiara and a full
+     skirt, on a marble plinth. Biscuit polishes it personally. */
   function statue(scene, x, z) {
     var g = new THREE.Group();
     g.position.set(x, 0, z);
@@ -163,20 +164,15 @@ window.CS = window.CS || {};
     g.add(CS.box(0.7, 0.12, 0.04, GOLD, 0, 0.42, 0.51));                 // nameplate
     var b = new THREE.Group();
     b.position.set(0, 0.78, 0);
-    b.add(CS.cyl(0.06, 0.07, 0.4, GOLD, -0.16, 0.2, 0, 8));
-    b.add(CS.cyl(0.06, 0.07, 0.4, GOLD, 0.16, 0.2, 0, 8));
-    b.add(CS.ball(0.42, 0.38, 0.5, GOLD, 0, 0.72, -0.04));               // body
-    put(b, CS.cyl(0.13, 0.17, 0.5, GOLD, 0, 1.15, 0.22, 12)).rotation.x = -0.3;   // neck
-    b.add(CS.ball(0.24, 0.22, 0.26, GOLD, 0, 1.45, 0.3));                // head
-    put(b, CS.cone(0.08, 0.28, GOLD, 0, 1.42, 0.62, 10)).rotation.x = Math.PI / 2;  // beak
-    [-0.1, 0, 0.1].forEach(function (cx, i) {                            // crest
-      put(b, CS.cone(0.05, 0.3, GOLD, cx, 1.68, 0.2 - i * 0.04, 6)).rotation.x = -0.5;
-    });
-    [-0.22, 0, 0.22].forEach(function (tx) {                             // tail plumes
-      put(b, CS.cone(0.08, 0.55, GOLD, tx, 0.95, -0.55, 6)).rotation.x = -1.0;
-    });
-    [-1, 1].forEach(function (s) {                                       // folded wings
-      put(b, CS.ball(0.12, 0.26, 0.36, GOLD, s * 0.38, 0.75, -0.05)).rotation.z = s * 0.25;
+    b.add(CS.ball(0.62, 0.42, 0.5, GOLD, 0, 0.16, 0));                   // skirts
+    for (var i = 0; i < 9; i++) b.add(CS.ball(0.11, 0.09, 0.11, GOLD, Math.sin(i * 0.7) * 0.58, 0.05, Math.cos(i * 0.7) * 0.46));
+    b.add(CS.ball(0.44, 0.42, 0.42, GOLD, 0, 0.66, 0));                  // body
+    b.add(CS.ball(0.31, 0.3, 0.3, GOLD, 0, 1.2, 0.04));                  // head
+    put(b, CS.cone(0.07, 0.18, GOLD, 0, 1.18, 0.4, 10)).rotation.x = Math.PI / 2;   // beak
+    put(b, CS.torus(0.2, 0.03, 0, GOLD, 0, 1.46, 0.02)).rotation.x = Math.PI / 2;   // tiara
+    [-0.14, 0, 0.14].forEach(function (cx) { b.add(CS.cone(0.05, cx ? 0.16 : 0.26, GOLD, cx, cx ? 1.55 : 1.6, 0.18, 6)); });
+    [-1, 1].forEach(function (s) {                                       // wings, clasped
+      put(b, CS.ball(0.12, 0.28, 0.2, GOLD, s * 0.42, 0.68, 0.1)).rotation.set(-0.5, 0, s * 0.35);
     });
     g.add(b);
     var shine = new THREE.PointLight(CS.linear(0xffd77a), 0.5, 4, 2);
@@ -185,50 +181,82 @@ window.CS = window.CS || {};
     scene.add(g);
   }
 
-  /* Every castle boss you have fed, on its own little stand. */
+  /* Something from every boss you have fed, on its own little stand. A
+     trophy with no picture of its own is a gem in its boss's colour. */
+  function ball(g, hex, r, y, o) { return put(g, CS.ball(r, r, r, { color: hex, rough: (o && o.rough) || 0.25, emissive: CS.shade(hex, -110) }, (o && o.x) || 0, y, (o && o.z) || 0)); }
   var TROPHY_LOOK = {
-    'trophy-ogre': function (g) {                                        // the Gatehouse Key
-      put(g, CS.torus(0.12, 0.035, 0, GOLD, 0, 0.5, 0));
-      g.add(CS.box(0.05, 0.36, 0.05, GOLD, 0, 0.26, 0));
-      g.add(CS.box(0.12, 0.05, 0.05, GOLD, 0.06, 0.12, 0));
+    'trophy-herd': function (g) { g.add(CS.ball(0.14, 0.19, 0.14, GOLD, 0, 0.3, 0)); },
+    'trophy-candy': function (g) {
+      g.add(CS.cyl(0.02, 0.02, 0.3, { color: 0xffffff }, 0, 0.24, 0, 8));
+      ball(g, 0xff6aa8, 0.15, 0.5).scale.z *= 0.45;
+      put(g, CS.torus(0.09, 0.02, 0, { color: 0xffffff }, 0, 0.5, 0.06));
+    },
+    'trophy-starfish': function (g) { [-2, -1, 0, 1, 2].forEach(function (k) { put(g, CS.ball(0.05, 0.15, 0.05, { color: 0xffb08a, rough: 0.35 }, k * 0.06, 0.3 - Math.abs(k) * 0.02, 0)).rotation.z = -k * 0.32; }); },
+    'trophy-swamp': function (g) { g.add(CS.cyl(0.2, 0.2, 0.03, { color: 0x5a9a3a }, 0, 0.13, 0, 14)); for (var i = 0; i < 6; i++) put(g, CS.ball(0.05, 0.12, 0.03, { color: 0xffc0dc }, Math.sin(i * 1.05) * 0.08, 0.24, Math.cos(i * 1.05) * 0.08)).rotation.set(Math.cos(i * 1.05) * 0.5, 0, -Math.sin(i * 1.05) * 0.5); },
+    'trophy-rooster': function (g) {                                    // the Golden Comb
+      [-0.1, 0, 0.1].forEach(function (cx, i) { g.add(CS.ball(0.07, 0.15 + (i === 1 ? 0.05 : 0), 0.04, GOLD, cx, 0.32, 0)); });
+      g.add(CS.box(0.32, 0.06, 0.06, GOLD, 0, 0.16, 0));
+    },
+    'trophy-mayor': keyLook,
+    'trophy-ogre': keyLook,                                             // the old Gatehouse Key
+    'trophy-sphinx': glassLook,
+    'trophy-lich': glassLook,                                           // the old Hourglass
+    'trophy-cone': function (g) { ball(g, 0xe8203a, 0.15, 0.27, { rough: 0.1 }); put(g, CS.cyl(0.012, 0.012, 0.2, { color: 0x5a8a34 }, 0.04, 0.48, 0, 6)).rotation.z = -0.4; },
+    'trophy-goat': function (g) {
+      g.add(CS.cyl(0.13, 0.13, 0.34, { color: 0xd0e8ff, opacity: 0.4, rough: 0.05 }, 0, 0.29, 0, 14));
+      g.add(CS.cyl(0.07, 0.07, 0.07, { color: 0xb8844a }, 0, 0.49, 0, 10));
+      put(g, CS.box(0.05, 0.24, 0.03, CS.mat({ color: 0xffe84a, basic: true }), 0, 0.28, 0)).rotation.z = 0.35;
     },
     'trophy-dragon': function (g) {                                     // an Ember Scale
-      put(g, CS.cone(0.16, 0.4, { color: 0xc23a22, rough: 0.2, metal: 0.4, emissive: 0x401000 }, 0, 0.32, 0, 6))
-        .rotation.z = Math.PI;
+      put(g, CS.cone(0.16, 0.4, { color: 0xc23a22, rough: 0.2, metal: 0.4, emissive: 0x401000 }, 0, 0.32, 0, 6)).rotation.z = Math.PI;
     },
-    'trophy-lich': function (g) {                                       // the Hourglass
-      g.add(CS.cyl(0.14, 0.14, 0.04, BRASS, 0, 0.12, 0, 12));
-      g.add(CS.cyl(0.14, 0.14, 0.04, BRASS, 0, 0.56, 0, 12));
-      g.add(CS.cone(0.11, 0.2, { color: 0x9fe8f0, opacity: 0.6, rough: 0.05 }, 0, 0.44, 0, 12));
-      put(g, CS.cone(0.11, 0.2, { color: 0x9fe8f0, opacity: 0.6, rough: 0.05 }, 0, 0.24, 0, 12)).rotation.z = Math.PI;
+    'trophy-fairy': function (g) {
+      put(g, CS.cyl(0.018, 0.018, 0.4, { color: 0xfff4fa }, 0, 0.28, 0, 8)).rotation.z = -0.2;
+      for (var i = 0; i < 5; i++) put(g, CS.cone(0.045, 0.12, GOLD, 0.05 + Math.sin(i * 1.257) * 0.07, 0.52 + Math.cos(i * 1.257) * 0.07, 0, 4)).rotation.z = -i * 1.257;
     },
-    'trophy-colossus': function (g) {                                   // the Clockwork Heart
+    'trophy-alien': function (g) {                                      // the cup itself
+      g.add(CS.cyl(0.17, 0.06, 0.24, GOLD, 0, 0.42, 0, 16)); g.add(CS.cyl(0.03, 0.03, 0.14, GOLD, 0, 0.24, 0, 8)); g.add(CS.cyl(0.1, 0.12, 0.05, GOLD, 0, 0.14, 0, 14));
+      [-1, 1].forEach(function (s) { put(g, CS.torus(0.07, 0.018, 0, GOLD, s * 0.19, 0.43, 0)); });
+      ball(g, 0x7dffb0, 0.07, 0.6);
+    },
+    'trophy-colossus': function (g) {                                   // the old Clockwork Heart
       put(g, CS.torus(0.15, 0.05, 0, BRASS, 0, 0.36, 0));
-      for (var i = 0; i < 8; i++) {
-        var a = i / 8 * Math.PI * 2;
-        g.add(CS.box(0.06, 0.06, 0.06, BRASS, Math.cos(a) * 0.21, 0.36 + Math.sin(a) * 0.21, 0));
-      }
       g.add(CS.ball(0.08, 0.08, 0.08, { color: 0xc8302e, rough: 0.3 }, 0, 0.36, 0));
-    },
-    'trophy-rooster': function (g) {                                    // the Golden Comb
-      [-0.1, 0, 0.1].forEach(function (cx, i) {
-        g.add(CS.ball(0.07, 0.15 + (i === 1 ? 0.05 : 0), 0.04, GOLD, cx, 0.32, 0));
-      });
-      g.add(CS.box(0.32, 0.06, 0.06, GOLD, 0, 0.16, 0));
     }
   };
+  function keyLook(g) {
+    put(g, CS.torus(0.12, 0.035, 0, GOLD, 0, 0.5, 0));
+    g.add(CS.box(0.05, 0.36, 0.05, GOLD, 0, 0.26, 0));
+    g.add(CS.box(0.12, 0.05, 0.05, GOLD, 0.06, 0.12, 0));
+  }
+  function glassLook(g) {
+    g.add(CS.cyl(0.14, 0.14, 0.04, BRASS, 0, 0.12, 0, 12));
+    g.add(CS.cyl(0.14, 0.14, 0.04, BRASS, 0, 0.56, 0, 12));
+    g.add(CS.cone(0.11, 0.2, { color: 0xffe0a0, opacity: 0.6, rough: 0.05 }, 0, 0.44, 0, 12));
+    put(g, CS.cone(0.11, 0.2, { color: 0xffe0a0, opacity: 0.6, rough: 0.05 }, 0, 0.24, 0, 12)).rotation.z = Math.PI;
+  }
+
+  /* Two tiers once there are more than six to show, so the cabinet never
+     crowds the tables out of the room. */
+  var CASE_STEP = 0.72;
+  function caseCols(n) { return n > 6 ? Math.ceil(n / 2) : n; }
+  function caseWidth(n) { return caseCols(n) * CASE_STEP + 0.5; }
 
   function trophyCase(scene, x, z, list) {
     var g = new THREE.Group();
     g.position.set(x, 0, z);
-    var w = list.length * 1.0 + 0.4;
+    var cols = caseCols(list.length), w = caseWidth(list.length), two = list.length > cols;
     g.add(CS.box(w, 0.9, 0.8, OAK, 0, 0.45, 0));
     g.add(CS.box(w + 0.1, 0.06, 0.9, OAK_D, 0, 0.92, 0));
+    if (two) {
+      g.add(CS.box(w, 0.62, 0.42, OAK, 0, 1.24, -0.22));
+      g.add(CS.box(w + 0.06, 0.05, 0.48, OAK_D, 0, 1.57, -0.22));
+    }
     list.forEach(function (t, i) {
-      var s = new THREE.Group();
-      s.position.set(-w / 2 + 0.7 + i * 1.0, 0.95, 0);
-      s.add(CS.cyl(0.2, 0.24, 0.1, { color: 0x2f4f96, rough: 0.8 }, 0, 0.05, 0, 14));
-      if (TROPHY_LOOK[t.id]) TROPHY_LOOK[t.id](s);
+      var s = new THREE.Group(), up = i >= cols;
+      s.position.set(-w / 2 + 0.25 + (i % cols + 0.5) * CASE_STEP, up ? 1.59 : 0.95, up ? -0.22 : 0.16);
+      s.add(CS.cyl(0.18, 0.22, 0.1, { color: t.css ? parseInt(t.css.slice(1), 16) : 0x2f4f96, rough: 0.8 }, 0, 0.05, 0, 14));
+      if (TROPHY_LOOK[t.id]) TROPHY_LOOK[t.id](s); else ball(s, 0xf2c14e, 0.14, 0.28);
       g.add(s);
     });
     scene.add(g);
@@ -270,11 +298,9 @@ window.CS = window.CS || {};
   }
   D.slushieCup = slushieCup;
 
-  /* Pom, the moogle behind the bar, in a little red waistcoat. */
+  /* Pom, the bunny behind the bar, in a little red waistcoat. */
   function makeServer(scene, x, z) {
-    var idx = 0;
-    for (var i = 0; i < CS.CRITTERS.length; i++) if (CS.CRITTERS[i].look === 'moogle') idx = i;
-    var c = CS.models.customer(idx, 7);
+    var c = CS.models.customer(CS.folkIndex('Bunny'), 7);
     if (c.parts.mark) c.parts.mark.visible = false;
     c.group.add(CS.box(0.5, 0.3, 0.06, { color: 0xc8302e, rough: 0.7 }, 0, 0.5, 0.27));   // waistcoat
     var tray = slushieCup(0x9fd84a);
@@ -293,6 +319,7 @@ window.CS = window.CS || {};
   var WALLS = { wallDamask: 'wallDamask', wallStripe: 'wallStripe', wallRose: 'wallRose' };
 
   function build(scene, opts) {
+    OAK.color = CS.here().look.wood; ROYAL.color = CS.here().look.accent;
     D.seats = [];
     D.dynamic = [];
     D.server = null;
@@ -304,7 +331,7 @@ window.CS = window.CS || {};
     var ftex = FLOORS[decor.floor] || 'diningFloor';
     var scale = ftex === 'floor' ? 4.4 : (ftex === 'carpet' ? 8 : 4.4);
     var dine = new THREE.Mesh(new THREE.PlaneGeometry(W, 10),
-      CS.mat({ color: 0xffffff, tex: ftex, rough: ftex === 'floor' ? 0.25 : 0.7 }));
+      CS.mat({ color: ftex === 'diningFloor' ? CS.here().look.floor : 0xffffff, tex: ftex, rough: ftex === 'floor' ? 0.25 : 0.7 }));
     dine.material = dine.material.clone();
     dine.material.map = CS.texRepeat(ftex, W / scale, 10 / scale);
     dine.rotation.x = -Math.PI / 2;
@@ -345,7 +372,7 @@ window.CS = window.CS || {};
       if (x !== null) statue(scene, x, ROW_BACK + 0.1);
     }
     if (won.length) {
-      x = back.place(CS.OX + 18.5, won.length + 0.6);
+      x = back.place(CS.OX + 18.5, caseWidth(won.length) + 0.3);
       if (x !== null) trophyCase(scene, x, ROW_BACK, won);
     }
     // the November special's pumpkin piles

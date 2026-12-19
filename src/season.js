@@ -120,7 +120,7 @@ window.CS = window.CS || {};
   /* ---------------------------------------------- the learning days
      The same nine days and the same pacing, one Thanksgiving idea at a time. */
   var DAYS = [
-    { name: 'Opening Day', tag: 'One guest at a time. The whole castle smells like November.',
+    { name: 'Opening Day', tag: 'One guest at a time. The whole farm smells like November.',
       howto: 'Plate, then a dinner roll, then fried turkey. Carry it to the window.',
       unlocks: ['Fried turkey on a roll'] },
     { name: 'Finding Your Feet', tag: 'Two tickets on the rail now.',
@@ -165,17 +165,6 @@ window.CS = window.CS || {};
   // "Full Plates" is the day the old menu brought in hot sauce: here it just
   // asks for the whole plate, so give it a touch more patience
   CS.LEVELS[6].limit = [CS.LEVELS[6].limit[0] + 4, CS.LEVELS[6].limit[1] + 4];
-
-  if (CS.CHAPTERS[1]) {
-    CS.CHAPTERS[1].season = 'Harvest Market';
-    CS.CHAPTERS[1].tag = 'The harvest is in, and the whole town is coming to dinner.';
-  }
-  if (CS.CHAPTERS[2]) {
-    CS.CHAPTERS[2].season = 'Feast Season';
-    CS.CHAPTERS[2].tag = 'Knights home for the holiday, every one of them starving.';
-    CS.CHAPTERS[2].howto = 'Fully loaded plates. Save Feather Frenzy for a full rail.';
-    CS.CHAPTERS[2].harder = ['Fully loaded plates', 'Faster arrivals'];
-  }
 
   // a fried chicken who fries turkey: the customers have noticed
   CS.THANKS_SIGNS = [['Happy', 'Thanksgiving', '♥'], ['Fried Turkey', '& Pumpkin Pie', '= Thankful']];
