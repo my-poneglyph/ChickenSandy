@@ -201,7 +201,7 @@ window.CS = window.CS || {};
     [[0.012, 0.0135], [-0.012, 0.0165], [-0.038, 0.015], [-0.06, 0.0115]].forEach(function (b) {
       add(h, CS.ball(0.0095, b[1] * 1.15, b[1], CORAL, 0, 0.01 + R[1] * Math.sqrt(1 - Math.pow(b[0] / R[2], 2)) + b[1] * 0.45, b[0]));
     });
-    var BILL = { color: 0xf6b25e, rough: 0.55 }, beak = add(h, at(0, -0.012, 0.102)), jaw = add(h, at(0, -0.021, 0.1));
+    var BILL = { color: 0xf6b25e, rough: 0.55 }, beak = add(h, at(0, -0.012, 0.102)), jaw = add(h, at(0, -0.0172, 0.1));
     // a real little bill: broad where it meets the face, curving down to a soft tip
     function bill(w, tall, long, droop, up) {
       var q = new THREE.SphereGeometry(1, 28, 20), a = q.attributes.position;
@@ -395,14 +395,31 @@ window.CS = window.CS || {};
     add(g, mesh(C.geometry(), N.plume()));
   }
 
-  /* A whole arm: plump at the shoulder, slim at the wrist, and ending in a
-     small wing-hand with three soft feather fingers and a thumb. */
+  /* Put an elbow in something that hangs straight down: from `A0` below the
+     shoulder it curves smoothly inward, toward the middle of the body. */
+  var A0 = 0.15, A1 = 0.4, BEND = 1.0;
+  function elbow(s, x, y) {
+    var d = -y, n = 24, px = 0, py = 0, th = 0;
+    if (d <= A0) return [x, y, 0];
+    for (var i = 0; i < n; i++) { var q = A0 + (d - A0) * (i + 0.5) / n; th = BEND * CS.clamp((q - A0) / (A1 - A0), 0, 1); px += Math.sin(th); py += Math.cos(th); }
+    th = BEND * CS.clamp((d - A0) / (A1 - A0), 0, 1);
+    return [-s * px * (d - A0) / n + x * Math.cos(th), -A0 - py * (d - A0) / n - s * x * Math.sin(th), -s * th];
+  }
+  function bentGeo(geo, s) {
+    var p = geo.attributes.position;
+    for (var i = 0; i < p.count; i++) { var q = elbow(s, p.getX(i), p.getY(i)); p.setX(i, q[0]); p.setY(i, q[1]); }
+    geo.computeVertexNormals(); return geo;
+  }
+  function bentPart(m, s) { var q = elbow(s, m.position.x, m.position.y); m.position.x = q[0]; m.position.y = q[1]; m.rotation.order = 'ZYX'; m.rotation.z += q[2]; return m; }
+
+  /* A whole arm: plump at the shoulder, bent at the elbow, slim at the wrist,
+     and ending in a small wing-hand with three feather fingers and a thumb. */
   function softArm(g, s, hex, tip) {
     var F = { color: tip, tex: 'fluff', rough: 0.92 };
-    add(g, down(loft([[0, 0.02, 0.07, 0.07], [0, -0.12, 0.074, 0.072], [0.004, -0.26, 0.064, 0.062], [0.01, -0.38, 0.054, 0.052], [0.014, -0.48, 0.062, 0.052], [0.014, -0.55, 0.048, 0.04], [0.014, -0.58, 0.01, 0.01]]), hex, [7, 7], function () { return [0.016, [0, -0.9, 0]]; }));
-    [-1, 0, 1].forEach(function (k) { add(g, CS.ball(0.025, 0.066 - Math.abs(k) * 0.009, 0.024, F, k * 0.034, -0.592 + Math.abs(k) * 0.016, 0.016)).rotation.z = k * 0.2; });
-    add(g, CS.ball(0.021, 0.046, 0.021, F, -s * 0.06, -0.5, 0.03)).rotation.z = -s * 0.5;
+    add(g, down(bentGeo(loft([[0, 0.02, 0.07, 0.07], [0, -0.12, 0.074, 0.072], [0.004, -0.26, 0.064, 0.062], [0.01, -0.38, 0.054, 0.052], [0.014, -0.48, 0.062, 0.052], [0.014, -0.55, 0.048, 0.04], [0.014, -0.58, 0.01, 0.01]]), s), hex, [7, 7], function () { return [0.016, [-s * 0.4, -0.7, 0]]; }));
+    [-1, 0, 1].forEach(function (k) { add(g, CS.ball(0.025, 0.066 - Math.abs(k) * 0.009, 0.024, F, k * 0.034, -0.592 + Math.abs(k) * 0.016, 0.016)).rotation.z = k * 0.2; bentPart(g.children[g.children.length - 1], s); });
+    add(g, CS.ball(0.021, 0.046, 0.021, F, s * 0.02, -0.5, 0.06)).rotation.z = s * 0.2; bentPart(g.children[g.children.length - 1], s);
   }
 
-  CS.plumage = { softArm: softArm, loft: loft, down: down, coated: coated, softWing: softWing, coat: coat, dress: dress, feather: feather, neckHead: neckHead, wing: wing, tail: tail, leg: leg, swept: swept, lin: lin, mul: mul, mesh: mesh, add: add, at: at };
+  CS.plumage = { softArm: softArm, bentGeo: bentGeo, bentPart: bentPart, loft: loft, down: down, coated: coated, softWing: softWing, coat: coat, dress: dress, feather: feather, neckHead: neckHead, wing: wing, tail: tail, leg: leg, swept: swept, lin: lin, mul: mul, mesh: mesh, add: add, at: at };
 })(window.CS);

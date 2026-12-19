@@ -50,10 +50,20 @@ window.CS = window.CS || {};
 
     ['wingL', 'wingR'].forEach(function (id, k) {
       var s = k ? 1 : -1, w = P[id] = new THREE.Group(), in_ = new THREE.Group();
-      w.position.set(s * 0.305, 0.36, 0.04); w.scale.setScalar(0.86); body.add(w);
-      H.softArm(in_, s, hen.neck, hen.hex3); w.add(in_);
-      add(w, CS.ball(0.155, 0.14, 0.165, PALE, 0, 0.0, 0)); add(w, CS.torus(0.11, 0.028, 0, LACE, s * 0.01, -0.07, 0)).rotation.x = Math.PI / 2;      // puffed sleeves
+      w.position.set(s * 0.335, 0.36, 0.04); w.scale.setScalar(0.86); body.add(w);
+      H.softArm(in_, s, hen.neck, hen.hex3); w.add(in_); w.userData.arm = in_;
+      // one sleeve all the way: puffed at the shoulder, gathered in, and down past
+      // the elbow to a lace cuff, so the arm is always plainly inside it
+      add(in_, H.mesh(H.bentGeo(H.loft([[0, 0.15, 0.02, 0.02], [0, 0.115, 0.115, 0.12], [0, 0.0, 0.165, 0.17], [0, -0.11, 0.125, 0.125], [0.004, -0.2, 0.1, 0.1], [0.008, -0.3, 0.098, 0.096], [0.01, -0.355, 0.108, 0.104]]), s), CS.mat(PALE)));
+      [[0.104, 0.022, -0.125], [0.094, 0.02, -0.355]].forEach(function (q) { var c = add(in_, CS.torus(q[0], q[1], 0, LACE, 0, q[2], 0.005)); c.rotation.x = Math.PI / 2; H.bentPart(c, s); });
     });
+    /* Pose her arms, each [x, y, z] at the shoulder; left out, they are folded
+       at her waist. A raised arm turns over, so that the elbow bends upward. */
+    P.arms = function (l, r) {
+      [[P.wingL, l || [-1.05, 0, 0.2]], [P.wingR, r || [-1.05, 0, -0.2]]].forEach(function (q) {
+        q[0].rotation.set(q[1][0], q[1][1], q[1][2]); q[0].userData.arm.rotation.y = Math.abs(q[1][2]) > 1.2 ? Math.PI : 0;
+      });
+    };
     var tl = H.tail(hen); tl.scale.setScalar(1.2); tl.position.set(0, 0.17, -0.3); body.add(tl); P.tail = tl;
 
     var head = P.head = new THREE.Group(); head.position.set(0, 0.42, 0); body.add(head);

@@ -178,7 +178,7 @@ window.CS = window.CS || {};
     var p = actor('princess'), P = p.parts, g = p.group, t = st.now, d = o.demure == null ? 1 : o.demure;
     g.visible = true; g.position.set(o.x || 0, o.y || 0, o.z || 0); g.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'); g.scale.setScalar(1.08 * (o.s || 1));
     rot(P.head, o.head || [0.07, 0, Math.sin(t * 0.9) * 0.05]);
-    rot(P.wingL, o.wl || [-1.12 * d, 0, 0.5 * d]); rot(P.wingR, o.wr || [-1.12 * d, 0, -0.5 * d]);      // wingtips folded at her waist
+    P.arms(o.wl || [-1.05 * d, 0, 0.2 * d], o.wr || [-1.05 * d, 0, -0.2 * d]);      // wingtips folded at her waist
     P.body.scale.y = 1 + Math.sin(t * 2.1) * 0.008; P.jaw.rotation.x = o.jaw || 0; P.tail.rotation.x = Math.sin(t * 1.6) * 0.05;
     var n = (t * 0.27) % 1, lid = o.lids == null ? (n > 0.95 ? Math.sin((n - 0.95) / 0.05 * Math.PI) : 0) : o.lids; P.lids(lid);
     p.stars.forEach(function (s) { var k = (o.stars || 0) * (0.65 + 0.45 * Math.sin(t * 4.5 + s.userData.k * 2.1)); s.visible = k > 0.02; s.scale.setScalar(Math.max(0.0001, s.userData.r * k)); s.rotation.z = Math.sin(t * 1.4 + s.userData.k) * 0.35; });
@@ -308,7 +308,7 @@ window.CS = window.CS || {};
         chef({ x: -0.3, z: 0.3, ry: 0.28, face: t > 3.0 && t < 3.9 ? 'wink' : 'open', blush: 0.75, jaw: t < 2.3 || t > 4.2 ? Math.abs(Math.sin(t * 8)) * 0.25 : 0, wr: [-0.2 - tip * 2.6, 0, 0.15 - tip * 0.35], wl: [0, 0, -0.1], hat: tip * 0.16, tilt: -tip * 0.22, head: [tip * 0.12, 0, 0.05] });
         shoot([0.35 - t * 0.04, 1.5, 4.1], [-0.15, 1.4, 0.2], 26);
       } else {
-        var s = t - 5.2; princess({ x: 0.1, z: 0.3, ry: -0.2 + Math.sin(s * 0.9) * 0.05, head: [0.2 - E(s, 1.9, 2.6) * 0.12, 0, 0.1], lids: s < 2.0 ? E(s, 0.3, 0.6) : CS.clamp(1 - E(s, 2.0, 2.4) + bat(s, 3), 0, 1), stars: E(s, 2.2, 3), wl: [-1.5, 0, 0.75], wr: [-1.5, 0, -0.75] });
+        var s = t - 5.2; princess({ x: 0.1, z: 0.3, ry: -0.2 + Math.sin(s * 0.9) * 0.05, head: [0.2 - E(s, 1.9, 2.6) * 0.12, 0, 0.1], lids: s < 2.0 ? E(s, 0.3, 0.6) : CS.clamp(1 - E(s, 2.0, 2.4) + bat(s, 3), 0, 1), stars: E(s, 2.2, 3), wl: [-1.5, 0, 0.24], wr: [-1.5, 0, -0.24] });
         cue(t, 5.4, function () { CS.audio.heart(); }); hearts(s - 0.3, 0.1, 1.6, 0.2, 12, 0.075, 2); shoot([-0.15 + s * 0.02, 1.55, 3.3], [0.1, 1.42, 0.3], 26);
       }
     },
@@ -352,7 +352,7 @@ window.CS = window.CS || {};
       var touch = close ? E(s, 1.8, 2.3) * (1 - E(s, 4.6, 5.4)) : E(t, 2.4, 3.6) * 0.8;
       // seen from behind she looks out; seen from outside she is looking at us
       princess({ x: close ? -0.1 : -0.72, z: close ? 0.78 : 0.95, ry: close ? 3.0 : 1.62 + Math.sin(t * 0.4) * 0.06, y: 0.22, head: close ? [0.06 + E(s, 0.2, 0.9) * 0.05 - E(s, 4.8, 5.6) * 0.1, 0, 0.1 + Math.sin(t * 0.6) * 0.04] : [-0.06, 0.1 + Math.sin(t * 0.5) * 0.08, 0.04], lids: close ? CS.clamp(0.18 + hump(s, 0.5, 1.5) * 0.82 + bat(s, 5.8) * 0.82, 0, 1) : undefined, stars: close ? 0.55 + 0.35 * E(s, 4.6, 5.4) : 0,
-        wr: [-0.72 - touch * 0.75, 0, -0.5 + touch * 0.5 + (close && s > 2.2 && s < 4.6 ? Math.sin(s * 5) * 0.08 : 0)] });
+        wr: [-1.05 - touch * 0.45, 0, -0.2 + touch * (close ? 1.0 : 0.45) + (close && s > 2.2 && s < 4.6 ? Math.sin(s * 5) * 0.08 : 0)] });
       cue(t, 10.8, function () { CS.audio.heart(); });
       if (!close) glide([[2.1, 2.0, 4.9], [0.1, 1.6, 0], 34], [[0.95, 1.75, 3.7], [0.05, 1.62, 0], 31], E(t, 0, 6.2));
       if (!close) { st.key.position.set(5, 5, 3); st.key.intensity = 1.2; } else { st.key.position.set(-2, 3, -6); st.key.intensity = 0.95; st.key.color.copy(CS.linear(0xffe6ee)); glide([[0.5, 1.75, -2.3], [0, 1.66, 0.6], 32], [[0.22, 1.74, -1.75], [-0.02, 1.68, 0.6], 32], E(s, 0, 7)); }

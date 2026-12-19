@@ -762,12 +762,12 @@ window.CS = window.CS || {};
       g.scale.setScalar(0.95);
       g.position.set(tmp2.x, tmp2.y + 0.02 + (moving ? Math.abs(Math.sin(walkT * 0.9)) * 0.08 : 0), tmp2.z);
       g.rotation.set(0, yaw, moving ? Math.sin(walkT * 0.9) * 0.06 : 0);
-      P.wingL.rotation.set(-1.12, 0, 0.5); P.wingR.rotation.set(-1.12, 0, -0.5);          // wings folded at her waist
+      P.arms();          // wings folded at her waist
     } else {
       var z = isles[11], y = z.y + 7.2 + Math.sin(t * 0.8) * 0.4;
       g.scale.setScalar(1.5); g.position.set(z.x, y - 1.4, z.z + 3); g.rotation.set(0, Math.sin(t * 0.5) * 0.5, 0);
       bubble.position.set(z.x, y, z.z + 3); bubble.scale.setScalar(1.5);
-      P.wingL.rotation.set(-1.12, 0, 0.5); P.wingR.rotation.set(-0.4, 0, 2.2 + Math.sin(t * 5) * 0.4);
+      P.arms(null, [-0.4, 0, 2.1 + Math.sin(t * 5) * 0.3]);
     }
     P.head.rotation.z = Math.sin(t * 1.2) * 0.07;
   }

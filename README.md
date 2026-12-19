@@ -1,6 +1,6 @@
 # Chicken Sandy — Sandwich Shift
 
-![Chicken Sandy: Biscuit flips a cutlet for Princess Chicken Sandy at sunset](Images/banner.png)
+![Good food, happy chicken: Biscuit frying chicken in his cosy farm kitchen](Images/banner.png)
 
 An Overcooked-inspired restaurant game built with **Three.js**. You are a round
 little yellow chick in chef's whites running the fry line of a travelling kitchen: take

@@ -6713,7 +6713,7 @@ window.CS = window.CS || {};
     [[0.012, 0.0135], [-0.012, 0.0165], [-0.038, 0.015], [-0.06, 0.0115]].forEach(function (b) {
       add(h, CS.ball(0.0095, b[1] * 1.15, b[1], CORAL, 0, 0.01 + R[1] * Math.sqrt(1 - Math.pow(b[0] / R[2], 2)) + b[1] * 0.45, b[0]));
     });
-    var BILL = { color: 0xf6b25e, rough: 0.55 }, beak = add(h, at(0, -0.012, 0.102)), jaw = add(h, at(0, -0.021, 0.1));
+    var BILL = { color: 0xf6b25e, rough: 0.55 }, beak = add(h, at(0, -0.012, 0.102)), jaw = add(h, at(0, -0.0172, 0.1));
     // a real little bill: broad where it meets the face, curving down to a soft tip
     function bill(w, tall, long, droop, up) {
       var q = new THREE.SphereGeometry(1, 28, 20), a = q.attributes.position;
@@ -6907,16 +6907,33 @@ window.CS = window.CS || {};
     add(g, mesh(C.geometry(), N.plume()));
   }
 
-  /* A whole arm: plump at the shoulder, slim at the wrist, and ending in a
-     small wing-hand with three soft feather fingers and a thumb. */
+  /* Put an elbow in something that hangs straight down: from `A0` below the
+     shoulder it curves smoothly inward, toward the middle of the body. */
+  var A0 = 0.15, A1 = 0.4, BEND = 1.0;
+  function elbow(s, x, y) {
+    var d = -y, n = 24, px = 0, py = 0, th = 0;
+    if (d <= A0) return [x, y, 0];
+    for (var i = 0; i < n; i++) { var q = A0 + (d - A0) * (i + 0.5) / n; th = BEND * CS.clamp((q - A0) / (A1 - A0), 0, 1); px += Math.sin(th); py += Math.cos(th); }
+    th = BEND * CS.clamp((d - A0) / (A1 - A0), 0, 1);
+    return [-s * px * (d - A0) / n + x * Math.cos(th), -A0 - py * (d - A0) / n - s * x * Math.sin(th), -s * th];
+  }
+  function bentGeo(geo, s) {
+    var p = geo.attributes.position;
+    for (var i = 0; i < p.count; i++) { var q = elbow(s, p.getX(i), p.getY(i)); p.setX(i, q[0]); p.setY(i, q[1]); }
+    geo.computeVertexNormals(); return geo;
+  }
+  function bentPart(m, s) { var q = elbow(s, m.position.x, m.position.y); m.position.x = q[0]; m.position.y = q[1]; m.rotation.order = 'ZYX'; m.rotation.z += q[2]; return m; }
+
+  /* A whole arm: plump at the shoulder, bent at the elbow, slim at the wrist,
+     and ending in a small wing-hand with three feather fingers and a thumb. */
   function softArm(g, s, hex, tip) {
     var F = { color: tip, tex: 'fluff', rough: 0.92 };
-    add(g, down(loft([[0, 0.02, 0.07, 0.07], [0, -0.12, 0.074, 0.072], [0.004, -0.26, 0.064, 0.062], [0.01, -0.38, 0.054, 0.052], [0.014, -0.48, 0.062, 0.052], [0.014, -0.55, 0.048, 0.04], [0.014, -0.58, 0.01, 0.01]]), hex, [7, 7], function () { return [0.016, [0, -0.9, 0]]; }));
-    [-1, 0, 1].forEach(function (k) { add(g, CS.ball(0.025, 0.066 - Math.abs(k) * 0.009, 0.024, F, k * 0.034, -0.592 + Math.abs(k) * 0.016, 0.016)).rotation.z = k * 0.2; });
-    add(g, CS.ball(0.021, 0.046, 0.021, F, -s * 0.06, -0.5, 0.03)).rotation.z = -s * 0.5;
+    add(g, down(bentGeo(loft([[0, 0.02, 0.07, 0.07], [0, -0.12, 0.074, 0.072], [0.004, -0.26, 0.064, 0.062], [0.01, -0.38, 0.054, 0.052], [0.014, -0.48, 0.062, 0.052], [0.014, -0.55, 0.048, 0.04], [0.014, -0.58, 0.01, 0.01]]), s), hex, [7, 7], function () { return [0.016, [-s * 0.4, -0.7, 0]]; }));
+    [-1, 0, 1].forEach(function (k) { add(g, CS.ball(0.025, 0.066 - Math.abs(k) * 0.009, 0.024, F, k * 0.034, -0.592 + Math.abs(k) * 0.016, 0.016)).rotation.z = k * 0.2; bentPart(g.children[g.children.length - 1], s); });
+    add(g, CS.ball(0.021, 0.046, 0.021, F, s * 0.02, -0.5, 0.06)).rotation.z = s * 0.2; bentPart(g.children[g.children.length - 1], s);
   }
 
-  CS.plumage = { softArm: softArm, loft: loft, down: down, coated: coated, softWing: softWing, coat: coat, dress: dress, feather: feather, neckHead: neckHead, wing: wing, tail: tail, leg: leg, swept: swept, lin: lin, mul: mul, mesh: mesh, add: add, at: at };
+  CS.plumage = { softArm: softArm, bentGeo: bentGeo, bentPart: bentPart, loft: loft, down: down, coated: coated, softWing: softWing, coat: coat, dress: dress, feather: feather, neckHead: neckHead, wing: wing, tail: tail, leg: leg, swept: swept, lin: lin, mul: mul, mesh: mesh, add: add, at: at };
 })(window.CS);
 
 </script>
@@ -15112,10 +15129,20 @@ window.CS = window.CS || {};
 
     ['wingL', 'wingR'].forEach(function (id, k) {
       var s = k ? 1 : -1, w = P[id] = new THREE.Group(), in_ = new THREE.Group();
-      w.position.set(s * 0.305, 0.36, 0.04); w.scale.setScalar(0.86); body.add(w);
-      H.softArm(in_, s, hen.neck, hen.hex3); w.add(in_);
-      add(w, CS.ball(0.155, 0.14, 0.165, PALE, 0, 0.0, 0)); add(w, CS.torus(0.11, 0.028, 0, LACE, s * 0.01, -0.07, 0)).rotation.x = Math.PI / 2;      // puffed sleeves
+      w.position.set(s * 0.335, 0.36, 0.04); w.scale.setScalar(0.86); body.add(w);
+      H.softArm(in_, s, hen.neck, hen.hex3); w.add(in_); w.userData.arm = in_;
+      // one sleeve all the way: puffed at the shoulder, gathered in, and down past
+      // the elbow to a lace cuff, so the arm is always plainly inside it
+      add(in_, H.mesh(H.bentGeo(H.loft([[0, 0.15, 0.02, 0.02], [0, 0.115, 0.115, 0.12], [0, 0.0, 0.165, 0.17], [0, -0.11, 0.125, 0.125], [0.004, -0.2, 0.1, 0.1], [0.008, -0.3, 0.098, 0.096], [0.01, -0.355, 0.108, 0.104]]), s), CS.mat(PALE)));
+      [[0.104, 0.022, -0.125], [0.094, 0.02, -0.355]].forEach(function (q) { var c = add(in_, CS.torus(q[0], q[1], 0, LACE, 0, q[2], 0.005)); c.rotation.x = Math.PI / 2; H.bentPart(c, s); });
     });
+    /* Pose her arms, each [x, y, z] at the shoulder; left out, they are folded
+       at her waist. A raised arm turns over, so that the elbow bends upward. */
+    P.arms = function (l, r) {
+      [[P.wingL, l || [-1.05, 0, 0.2]], [P.wingR, r || [-1.05, 0, -0.2]]].forEach(function (q) {
+        q[0].rotation.set(q[1][0], q[1][1], q[1][2]); q[0].userData.arm.rotation.y = Math.abs(q[1][2]) > 1.2 ? Math.PI : 0;
+      });
+    };
     var tl = H.tail(hen); tl.scale.setScalar(1.2); tl.position.set(0, 0.17, -0.3); body.add(tl); P.tail = tl;
 
     var head = P.head = new THREE.Group(); head.position.set(0, 0.42, 0); body.add(head);
@@ -15813,7 +15840,7 @@ window.CS = window.CS || {};
     var p = actor('princess'), P = p.parts, g = p.group, t = st.now, d = o.demure == null ? 1 : o.demure;
     g.visible = true; g.position.set(o.x || 0, o.y || 0, o.z || 0); g.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'); g.scale.setScalar(1.08 * (o.s || 1));
     rot(P.head, o.head || [0.07, 0, Math.sin(t * 0.9) * 0.05]);
-    rot(P.wingL, o.wl || [-1.12 * d, 0, 0.5 * d]); rot(P.wingR, o.wr || [-1.12 * d, 0, -0.5 * d]);      // wingtips folded at her waist
+    P.arms(o.wl || [-1.05 * d, 0, 0.2 * d], o.wr || [-1.05 * d, 0, -0.2 * d]);      // wingtips folded at her waist
     P.body.scale.y = 1 + Math.sin(t * 2.1) * 0.008; P.jaw.rotation.x = o.jaw || 0; P.tail.rotation.x = Math.sin(t * 1.6) * 0.05;
     var n = (t * 0.27) % 1, lid = o.lids == null ? (n > 0.95 ? Math.sin((n - 0.95) / 0.05 * Math.PI) : 0) : o.lids; P.lids(lid);
     p.stars.forEach(function (s) { var k = (o.stars || 0) * (0.65 + 0.45 * Math.sin(t * 4.5 + s.userData.k * 2.1)); s.visible = k > 0.02; s.scale.setScalar(Math.max(0.0001, s.userData.r * k)); s.rotation.z = Math.sin(t * 1.4 + s.userData.k) * 0.35; });
@@ -15943,7 +15970,7 @@ window.CS = window.CS || {};
         chef({ x: -0.3, z: 0.3, ry: 0.28, face: t > 3.0 && t < 3.9 ? 'wink' : 'open', blush: 0.75, jaw: t < 2.3 || t > 4.2 ? Math.abs(Math.sin(t * 8)) * 0.25 : 0, wr: [-0.2 - tip * 2.6, 0, 0.15 - tip * 0.35], wl: [0, 0, -0.1], hat: tip * 0.16, tilt: -tip * 0.22, head: [tip * 0.12, 0, 0.05] });
         shoot([0.35 - t * 0.04, 1.5, 4.1], [-0.15, 1.4, 0.2], 26);
       } else {
-        var s = t - 5.2; princess({ x: 0.1, z: 0.3, ry: -0.2 + Math.sin(s * 0.9) * 0.05, head: [0.2 - E(s, 1.9, 2.6) * 0.12, 0, 0.1], lids: s < 2.0 ? E(s, 0.3, 0.6) : CS.clamp(1 - E(s, 2.0, 2.4) + bat(s, 3), 0, 1), stars: E(s, 2.2, 3), wl: [-1.5, 0, 0.75], wr: [-1.5, 0, -0.75] });
+        var s = t - 5.2; princess({ x: 0.1, z: 0.3, ry: -0.2 + Math.sin(s * 0.9) * 0.05, head: [0.2 - E(s, 1.9, 2.6) * 0.12, 0, 0.1], lids: s < 2.0 ? E(s, 0.3, 0.6) : CS.clamp(1 - E(s, 2.0, 2.4) + bat(s, 3), 0, 1), stars: E(s, 2.2, 3), wl: [-1.5, 0, 0.24], wr: [-1.5, 0, -0.24] });
         cue(t, 5.4, function () { CS.audio.heart(); }); hearts(s - 0.3, 0.1, 1.6, 0.2, 12, 0.075, 2); shoot([-0.15 + s * 0.02, 1.55, 3.3], [0.1, 1.42, 0.3], 26);
       }
     },
@@ -15987,7 +16014,7 @@ window.CS = window.CS || {};
       var touch = close ? E(s, 1.8, 2.3) * (1 - E(s, 4.6, 5.4)) : E(t, 2.4, 3.6) * 0.8;
       // seen from behind she looks out; seen from outside she is looking at us
       princess({ x: close ? -0.1 : -0.72, z: close ? 0.78 : 0.95, ry: close ? 3.0 : 1.62 + Math.sin(t * 0.4) * 0.06, y: 0.22, head: close ? [0.06 + E(s, 0.2, 0.9) * 0.05 - E(s, 4.8, 5.6) * 0.1, 0, 0.1 + Math.sin(t * 0.6) * 0.04] : [-0.06, 0.1 + Math.sin(t * 0.5) * 0.08, 0.04], lids: close ? CS.clamp(0.18 + hump(s, 0.5, 1.5) * 0.82 + bat(s, 5.8) * 0.82, 0, 1) : undefined, stars: close ? 0.55 + 0.35 * E(s, 4.6, 5.4) : 0,
-        wr: [-0.72 - touch * 0.75, 0, -0.5 + touch * 0.5 + (close && s > 2.2 && s < 4.6 ? Math.sin(s * 5) * 0.08 : 0)] });
+        wr: [-1.05 - touch * 0.45, 0, -0.2 + touch * (close ? 1.0 : 0.45) + (close && s > 2.2 && s < 4.6 ? Math.sin(s * 5) * 0.08 : 0)] });
       cue(t, 10.8, function () { CS.audio.heart(); });
       if (!close) glide([[2.1, 2.0, 4.9], [0.1, 1.6, 0], 34], [[0.95, 1.75, 3.7], [0.05, 1.62, 0], 31], E(t, 0, 6.2));
       if (!close) { st.key.position.set(5, 5, 3); st.key.intensity = 1.2; } else { st.key.position.set(-2, 3, -6); st.key.intensity = 0.95; st.key.color.copy(CS.linear(0xffe6ee)); glide([[0.5, 1.75, -2.3], [0, 1.66, 0.6], 32], [[0.22, 1.74, -1.75], [-0.02, 1.68, 0.6], 32], E(s, 0, 7)); }
@@ -16908,12 +16935,12 @@ window.CS = window.CS || {};
       g.scale.setScalar(0.95);
       g.position.set(tmp2.x, tmp2.y + 0.02 + (moving ? Math.abs(Math.sin(walkT * 0.9)) * 0.08 : 0), tmp2.z);
       g.rotation.set(0, yaw, moving ? Math.sin(walkT * 0.9) * 0.06 : 0);
-      P.wingL.rotation.set(-1.12, 0, 0.5); P.wingR.rotation.set(-1.12, 0, -0.5);          // wings folded at her waist
+      P.arms();          // wings folded at her waist
     } else {
       var z = isles[11], y = z.y + 7.2 + Math.sin(t * 0.8) * 0.4;
       g.scale.setScalar(1.5); g.position.set(z.x, y - 1.4, z.z + 3); g.rotation.set(0, Math.sin(t * 0.5) * 0.5, 0);
       bubble.position.set(z.x, y, z.z + 3); bubble.scale.setScalar(1.5);
-      P.wingL.rotation.set(-1.12, 0, 0.5); P.wingR.rotation.set(-0.4, 0, 2.2 + Math.sin(t * 5) * 0.4);
+      P.arms(null, [-0.4, 0, 2.1 + Math.sin(t * 5) * 0.3]);
     }
     P.head.rotation.z = Math.sin(t * 1.2) * 0.07;
   }
