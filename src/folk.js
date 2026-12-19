@@ -125,6 +125,22 @@ window.CS = window.CS || {};
 
   function add(p, m) { p.add(m); return m; }
 
+  /* The shapes they are cut from. A body is a pear, narrow where it runs up
+     under the chin and wide at the hip, so head and tummy flow together
+     instead of sitting one ball on another; a head is fullest at the cheeks. */
+  var SHAPES = {}, FORMS = {
+    pear: [[0, 0.54, 0.06, 0.06], [0, 0.48, 0.15, 0.13], [0, 0.36, 0.212, 0.185], [0.005, 0.22, 0.28, 0.245], [0.01, 0.08, 0.298, 0.262], [0, -0.04, 0.225, 0.2], [0, -0.1, 0.06, 0.05]],
+    head: [[0, 0.47, 0.03, 0.03], [0, 0.45, 0.13, 0.12], [0, 0.365, 0.245, 0.222], [0, 0.23, 0.304, 0.275], [0, 0.11, 0.316, 0.276], [0, 0.0, 0.25, 0.222], [0, -0.055, 0.15, 0.135], [0, -0.08, 0.04, 0.04]],
+    dropBody: [[0, 0.5, 0.06, 0.06], [0, 0.42, 0.2, 0.18], [0, 0.26, 0.3, 0.265], [0, 0.08, 0.35, 0.305], [0, -0.06, 0.28, 0.24], [0, -0.12, 0.08, 0.07]],
+    dropHead: [[0.06, 0.64, 0.012, 0.012], [0.03, 0.57, 0.052, 0.052], [0.0, 0.46, 0.125, 0.115], [0, 0.32, 0.25, 0.225], [0, 0.14, 0.335, 0.295], [0, -0.01, 0.26, 0.235], [0, -0.08, 0.06, 0.06]],
+    puffBody: [[0, 0.5, 0.1, 0.08], [0, 0.45, 0.19, 0.155], [0, 0.31, 0.26, 0.215], [0, 0.12, 0.275, 0.23], [0, -0.02, 0.24, 0.2], [0, -0.07, 0.08, 0.07]],
+    puffHead: [[0, 0.475, 0.06, 0.05], [0, 0.445, 0.19, 0.16], [0, 0.32, 0.285, 0.232], [0, 0.17, 0.31, 0.25], [0, 0.03, 0.272, 0.222], [0, -0.055, 0.13, 0.11], [0, -0.075, 0.04, 0.04]]
+  };
+  function form(name) { return SHAPES[name] || (SHAPES[name] = CS.plumage.loft(FORMS[name])); }
+  function cut(name, m, furry) {
+    return furry ? CS.plumage.coated('folk-' + name, function () { return form(name); }, m.color, [7, 3.5], 0.02) : new THREE.Mesh(form(name), CS.mat(m));
+  }
+
   CS.models.customer = function (speciesIdx, seed) {
     var C = CS.CRITTERS[speciesIdx % CS.CRITTERS.length];
     var g = new THREE.Group(), parts = { species: C };
@@ -134,6 +150,7 @@ window.CS = window.CS || {};
     var SKIN = C.skin ? { color: C.skin, rough: 0.85 } : FUR;
     var EYE = { color: 0x1e1828, rough: 0.15 }, SHINE = { color: 0xffffff, rough: 0.2 }, BLUSH = { color: 0xff9db2, rough: 0.9 };
     var WHITE = { color: 0xffffff, rough: 0.6 };
+    var FURRY = !C.smooth && !C.metal && !C.hot;
     function glow(hex) { return CS.mat({ color: hex, basic: true }); }
 
     /* ---- legs ---- */
@@ -153,18 +170,19 @@ window.CS = window.CS || {};
 
     /* ---- body ---- */
     var body = parts.body = add(g, new THREE.Group()); body.position.y = 0.26;
-    if (C.shape === 'box') {
-      add(body, CS.box(0.5, 0.46, 0.4, { color: C.fur, rough: R, metal: M, round: C.metal ? 0.06 : 0.14 }, 0, 0.22, 0));
+    if (C.shape === 'box' && !C.metal) add(body, cut('puffBody', FUR));
+    else if (C.shape === 'box') {
+      add(body, CS.box(0.5, 0.46, 0.4, { color: C.fur, rough: R, metal: M, round: 0.15 }, 0, 0.22, 0));
       if (C.metal) { add(body, CS.box(0.3, 0.22, 0.03, BELLY, 0, 0.24, 0.2)); [0xff6a5a, 0xffe04a, 0x7dffb0].forEach(function (h, k) { add(body, CS.ball(0.025, 0.025, 0.02, glow(h), -0.08 + k * 0.08, 0.28, 0.22)); }); }
     } else if (C.shape === 'drop') {
-      add(body, CS.ball(0.32, 0.3, 0.28, FUR, 0, 0.16, 0));
-      add(body, CS.ball(0.2, 0.18, 0.08, BELLY, 0, 0.13, 0.22));
+      add(body, cut('dropBody', FUR));
+      add(body, CS.ball(0.2, 0.18, 0.07, BELLY, 0, 0.12, 0.25));
     } else if (C.shape === 'bean') {
       add(body, CS.ball(0.25, 0.34, 0.23, FUR, 0, 0.22, 0)).rotation.z = 0.12;
       add(body, CS.ball(0.05, 0.16, 0.03, BELLY, -0.12, 0.3, 0.19)).rotation.z = 0.2;
     } else {
-      add(body, CS.ball(0.29, 0.29, 0.25, C.suit ? WHITE : FUR, 0, 0.20, 0));
-      add(body, CS.ball(0.19, 0.20, 0.08, C.suit ? TRIM : BELLY, 0, 0.17, 0.19));
+      add(body, cut('pear', C.suit ? WHITE : FUR, FURRY && !C.suit));
+      add(body, CS.ball(0.195, 0.19, 0.07, C.suit ? TRIM : BELLY, 0, 0.14, FURRY ? 0.226 : 0.208));
     }
     if (C.iced) [0.08, 0.2, 0.32].forEach(function (y, k) { add(body, CS.ball(0.032, 0.032, 0.02, { color: [0xe8304a, 0x4ab04a, 0x3a90e0][k] }, 0, y, 0.27 - Math.abs(k - 1) * 0.015)); });
     if (C.buttons) [0.1, 0.22].forEach(function (y) { add(body, CS.ball(0.03, 0.03, 0.02, { color: C.buttons }, 0, y, 0.27)); });
@@ -242,10 +260,11 @@ window.CS = window.CS || {};
     head.position.set(0, 0.52, 0.01);
     parts.eyes = add(head, new THREE.Group());
     var top = 0.48, HZ = 0.28;
-    if (C.shape === 'box') { add(head, CS.box(0.56, 0.42, 0.46, { color: C.fur, rough: R, metal: M, round: C.metal ? 0.07 : 0.16 }, 0, 0.2, 0)); HZ = 0.235; }
-    else if (C.shape === 'drop') { add(head, CS.ball(0.33, 0.28, 0.29, FUR, 0, 0.16, 0)); add(head, CS.cone(0.2, 0.26, FUR, 0, 0.47, 0)); HZ = 0.29; }
-    else { add(head, CS.ball(0.31, 0.27, 0.28, SKIN, 0, 0.20, 0)); }
-    if (C.whiteface) add(head, CS.ball(0.24, 0.21, 0.12, BELLY, 0, 0.17, 0.18));
+    if (C.shape === 'box' && !C.metal) { add(head, cut('puffHead', FUR)); HZ = 0.24; }
+    else if (C.shape === 'box') { add(head, CS.box(0.56, 0.42, 0.46, { color: C.fur, rough: R, metal: M, round: 0.16 }, 0, 0.2, 0)); HZ = 0.235; }
+    else if (C.shape === 'drop') { add(head, cut('dropHead', FUR)); HZ = 0.285; }
+    else { add(head, cut('head', SKIN, FURRY && !C.skin)); }
+    if (C.whiteface) add(head, CS.ball(0.24, 0.21, 0.12, BELLY, 0, 0.17, 0.196));
     if (C.stripes) [-0.1, 0, 0.1].forEach(function (x) { add(head, CS.ball(0.025, 0.02, 0.1, { color: C.stripes, rough: 0.9 }, x, 0.44 - Math.abs(x) * 0.2, 0.08)).rotation.x = 0.5; });
     if (C.patch) add(head, CS.ball(0.11, 0.11, 0.06, { color: C.patch, rough: 0.9 }, 0.14, 0.28, 0.22));
     if (C.moon) add(head, CS.torus(0.06, 0.02, 3.6, glow(0xffe87a), 0, 0.37, 0.215)).rotation.z = 1;

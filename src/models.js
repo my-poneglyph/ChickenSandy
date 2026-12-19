@@ -71,25 +71,26 @@ window.CS = window.CS || {};
      normal pointed straight out of it -- so the faces stay flat, the edges
      are genuinely curved, and the shading across them is smooth. */
   var geoCache = {};
-  var STEPS = 2;                               // grid lines per rounded edge
+  var STEPS = 3;                               // grid lines per rounded edge
 
-  function roundedBox(w, h, d, r) {
-    var key = 'b' + w.toFixed(3) + ',' + h.toFixed(3) + ',' + d.toFixed(3) + ',' + r.toFixed(3);
+  function roundedBox(w, h, d, r, long) {
+    var key = 'b' + w.toFixed(3) + ',' + h.toFixed(3) + ',' + d.toFixed(3) + ',' + r.toFixed(3) + (long ? 'l' : '');
     if (geoCache[key]) return geoCache[key];
     var hw = w / 2, hh = h / 2, hd = d / 2;
     r = Math.max(0, Math.min(r, hw * 0.999, hh * 0.999, hd * 0.999));
-    var S = STEPS * 2 + 1;
-    var geo = new THREE.BoxGeometry(w, h, d, S, S, S);
+    // `long`: extra divisions down the middle, so scenery can bend (see warp)
+    function mid(l) { return long ? Math.max(1, Math.min(8, Math.round(l / 0.7))) : 1; }
+    var geo = new THREE.BoxGeometry(w, h, d, STEPS * 2 + mid(w), STEPS * 2 + mid(h), STEPS * 2 + mid(d));
     var pos = geo.attributes.position, nor = geo.attributes.normal;
     var half = [hw, hh, hd], p = [0, 0, 0], inner = [0, 0, 0], n = [0, 0, 0];
 
     // pull the grid so all but one division sit inside the rounded edge band
     function remap(v, hl) {
-      var step = (hl * 2) / S;
+      var m = mid(hl * 2), S = STEPS * 2 + m, step = (hl * 2) / S;
       var i = Math.round((v + hl) / step);
       if (i <= STEPS) return -hl + r * (i / STEPS);
       if (i >= S - STEPS) return hl - r + r * ((i - (S - STEPS)) / STEPS);
-      return v;
+      return -hl + r + (hl * 2 - r * 2) * (i - STEPS) / m;
     }
     for (var k = 0; k < pos.count; k++) {
       p[0] = remap(pos.getX(k), hw); p[1] = remap(pos.getY(k), hh); p[2] = remap(pos.getZ(k), hd);
@@ -115,8 +116,8 @@ window.CS = window.CS || {};
      otherwise. */
   CS.box = function (w, h, d, m, x, y, z) {
     var o = (m && !m.isMaterial && typeof m === 'object') ? m : null;
-    var r = (o && o.round != null) ? o.round : Math.min(0.09, Math.min(w, h, d) * 0.22);
-    return finishMesh(new THREE.Mesh(roundedBox(w, h, d, r), toMat(m)), x, y, z);
+    var r = (o && o.round != null) ? o.round : Math.min(0.16, Math.min(w, h, d) * 0.34);
+    return finishMesh(new THREE.Mesh(roundedBox(w, h, d, r, o && o.long), toMat(m)), x, y, z);
   };
 
   function cached(key, make) {
@@ -142,17 +143,43 @@ window.CS = window.CS || {};
     return mesh;
   };
 
+  /* A round thing turned on a lathe, with its rims eased over so that no
+     cylinder or cone ends in a hard line. Same angles and texture layout as
+     THREE.CylinderGeometry. A cone is one whose top is only a blunt tip. */
+  function turned(rt, rb, h, seg, tip) {
+    var P = [], N = [], U = [], I = [], slope = Math.atan2(rb - rt, h), hh = h / 2;
+    var et = tip ? rt * 0.96 : Math.min(rt * 0.34, h * 0.36, 0.09), eb = Math.min(rb * 0.34, h * 0.3, 0.09), rows = [];      // [r, y, angle up, cap?]
+    rows.push([0, hh, 1.5708, 1], [rt - et, hh, 1.5708, 1]);
+    var k, a, lo = -1.5708, cs = Math.cos(slope), sn = Math.sin(slope);
+    for (k = 0; k <= 3; k++) { a = 1.5708 + (slope - 1.5708) * k / 3; rows.push([rt - et + Math.cos(a) * et, hh - et + Math.sin(a) * et, a, 0]); }
+    for (k = 0; k <= 3; k++) { a = slope + (lo - slope) * k / 3; rows.push([rb - eb + Math.cos(a) * eb, -hh + eb + Math.sin(a) * eb, a, 0]); }
+    rows.push([rb - eb, -hh, lo, -1], [0, -hh, lo, -1]);
+    rows.forEach(function (w, j) {
+      var ca = Math.cos(w[2]), sa = Math.sin(w[2]), R = w[3] > 0 ? rt : rb;
+      for (var i = 0; i <= seg; i++) {
+        var t = i / seg * 6.283185, s = Math.sin(t), c = Math.cos(t);
+        P.push(s * w[0], w[1], c * w[0]); N.push(s * ca, sa, c * ca);
+        if (w[3]) U.push(c * 0.5 * w[0] / R + 0.5, s * 0.5 * w[0] / R * w[3] + 0.5); else U.push(i / seg, w[1] / h + 0.5);
+        if (i < seg && j < rows.length - 1 && j !== 1 && j !== rows.length - 3) { var q = j * (seg + 1) + i; if (j) I.push(q, q + seg + 1, q + 1); if (j < rows.length - 2) I.push(q + 1, q + seg + 1, q + seg + 2); else I.push(q, q + seg + 1, q + 1); if (!j) I.push(q, q + seg + 1, q + seg + 2); }
+      }
+    });
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
+    return g;
+  }
+  function sides(seg, r) { return Math.max(seg, r > 0.5 ? 20 : r > 0.12 ? 14 : 8); }       // nothing shows its corners
+
   CS.cyl = function (rt, rb, h, m, x, y, z, seg) {
-    seg = seg || 20;
+    seg = sides(seg || 20, Math.max(rt, rb));
     var key = 'c' + rt.toFixed(3) + ',' + rb.toFixed(3) + ',' + h.toFixed(3) + ',' + seg;
-    var g = cached(key, function () { return new THREE.CylinderGeometry(rt, rb, h, seg); });
+    var g = cached(key, function () { return rt > 0.002 && rb > 0.002 ? turned(rt, rb, h, seg) : new THREE.CylinderGeometry(rt, rb, h, seg); });
     return finishMesh(new THREE.Mesh(g, toMat(m)), x, y, z);
   };
 
   CS.cone = function (r, h, m, x, y, z, seg) {
-    seg = seg || 14;
+    seg = sides(seg || 14, r);
     var key = 'k' + r.toFixed(3) + ',' + h.toFixed(3) + ',' + seg;
-    var g = cached(key, function () { return new THREE.ConeGeometry(r, h, seg); });
+    var g = cached(key, function () { return turned(Math.min(r, h) * 0.13, r, h, seg, true); });
     return finishMesh(new THREE.Mesh(g, toMat(m)), x, y, z);
   };
 
@@ -170,6 +197,16 @@ window.CS = window.CS || {};
      own transform, and can carry a tint in `userData.tint` (a linear
      THREE.Color) that becomes its vertex colour -- give the result a
      material made with `vc: true` to see the tints. */
+  /* Nothing outdoors is dead straight. A slow drift, the same for everything
+     near by so that no seam opens, bows posts, trunks and walls a little
+     more the taller they stand. `s` is how big the piece was drawn. */
+  function warp(v, s) {
+    var x = v.x / s, y = v.y / s, z = v.z / s, a = s * Math.min(0.26, 0.035 + Math.max(0, y) * 0.016);
+    v.x += a * (Math.sin(y * 1.35 + x * 0.5 + z * 0.8) + Math.sin(z * 1.9 + y * 0.6) * 0.5);
+    v.z += a * (Math.sin(y * 1.15 + x * 0.9 + 2.1) + Math.sin(x * 1.7 - y * 0.7) * 0.5);
+    if (y > 0.15) v.y += s * 0.035 * Math.min(1, y - 0.15) * Math.sin(x * 1.6 + z * 1.3);
+  }
+
   CS.merge = function (meshes, material) {
     var pos = [], nor = [], uv = [], col = [], idx = [], base = 0;
     var surf = material && material.userData.surf ? [] : null;      // what each piece is made of, see nature.js
@@ -184,6 +221,7 @@ window.CS = window.CS || {};
       var A = surf && g.attributes.aL, ls = m.userData.ls || m.scale, sw = m.userData.sw || 0, off = m.userData.off || 0, kind = m.userData.k || 0;
       for (var i = 0; i < P.count; i++) {
         v.fromBufferAttribute(P, i).applyMatrix4(m.matrix);
+        if (m.userData.warp) warp(v, m.userData.warp);
         n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
         pos.push(v.x, v.y, v.z);
         nor.push(n.x, n.y, n.z);
@@ -1170,7 +1208,7 @@ window.CS = window.CS || {};
     var R = { potato: [0.33, 0.39, 0.30], egg: [0.31, 0.40, 0.30], lettuce: [0.36, 0.34, 0.34],
       mushroom: [0.29, 0.34, 0.28] }[kind] || [0.38, 0.34, 0.37];
     var apron = add(body, CS.shell(R[0] * 1.03, R[1] * 1.03, R[2] * 1.03, { color: 0xfbf8f1 },
-      Math.PI / 2 - 0.6, 1.2, 1.55, 0.8));
+      Math.PI / 2 - 0.6, 1.2, 1.78, 0.57));
     apron.position.y = BY;
     var pipe = add(body, CS.shell(R[0] * 1.04, R[1] * 1.04, R[2] * 1.04, { color: 0x2f4f96 },
       Math.PI / 2 - 0.62, 1.24, 2.30, 0.06));
@@ -1183,7 +1221,7 @@ window.CS = window.CS || {};
       add(body, CS.ball(0.022, 0.026, 0.01, SHINE, s * 0.12 - 0.02, BY + 0.14, FZ + 0.03));
       add(body, CS.ball(0.055, 0.03, 0.015, { color: 0xff9db2, rough: 0.9 }, s * 0.22, BY + 0.0, FZ - 0.04)).rotation.y = s * 0.5;
     });
-    var smile = add(body, CS.torus(0.05, 0.012, Math.PI, { color: 0x5a1a1a }, 0, BY + 0.02, FZ + 0.02));
+    var smile = add(body, CS.torus(0.05, 0.012, Math.PI, { color: 0x5a1a1a }, 0, BY + 0.03, FZ + 0.035));
     smile.rotation.z = Math.PI;
 
     // stubby arms and legs, pivoting at the shoulder and hip

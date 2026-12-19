@@ -15,10 +15,10 @@ window.CS = window.CS || {};
   /* ---------------------------------------------------------- the princess */
   /* A flounce: cloth hung in folds from a waist (r0, y0) to a hem (r1, y1),
      gathered tight at the top and swinging wide at the bottom. */
-  function flounce(r0, y0, r1, y1, folds, deep, ph) {
+  function flounce(r0, y0, r1, y1, folds, deep, ph, t0, off) {
     var A = folds * 8, H = 8, P = [], U = [], I = [];
     for (var j = 0; j <= H; j++) for (var i = 0; i <= A; i++) {
-      var t = j / H, a = i / A * 6.28318, w = Math.sin(a * folds + ph), r = r0 + (r1 - r0) * Math.pow(t, 0.62) + (w * 0.7 + Math.sin(a * folds * 2 + ph) * 0.2) * deep * (0.15 + t * 0.85);
+      var t = (t0 || 0) + j / H * (1 - (t0 || 0)), a = i / A * 6.28318, w = Math.sin(a * folds + ph), r = r0 + (r1 - r0) * Math.sin(t * 1.4) / 0.985 + (off || 0) + (w * 0.7 + Math.sin(a * folds * 2 + ph) * 0.2) * deep * (0.15 + t * 0.85);
       P.push(Math.sin(a) * r, y0 + (y1 - y0) * t + w * deep * 0.22 * t, Math.cos(a) * r * 0.93); U.push(i / A * 4, t);
       if (i < A && j < H) { var q = j * (A + 1) + i; I.push(q, q + A + 1, q + A + 2, q, q + A + 2, q + 1); }
     }
@@ -29,21 +29,20 @@ window.CS = window.CS || {};
     var g = new THREE.Group(), P = {}, H = CS.plumage;
     var GOWN = { color: 0xe8628f, rough: 0.5, side: true }, DEEP = { color: 0xc8457a, rough: 0.5, side: true }, PALE = { color: 0xffa8c4, rough: 0.5, side: true }, LACE = { color: 0xfff6f2, rough: 0.86, side: true };
     var GOLD = { color: 0xf2bf3e, rough: 0.22, metal: 0.75, emissive: 0x2a1a00 }, GEM = { color: 0x58d0f0, rough: 0.05, emissive: 0x0a3a50 }, PEARL = { color: 0xfffaf2, rough: 0.12 };
-    var hen = { hex: 0xf4b860, neck: 0xffd288, hex3: 0xd98c34, pattern: 0, fine: true, eyes: 'sweet', plump: 1.16, comb: 0.05, up: -0.09, head: 1.62 };
+    var hen = { hex: 0xfad08c, neck: 0xffd795, hex3: 0xf2bb70, pattern: 0, fine: true, eyes: 'sweet', plump: 1.16, up: -0.15, head: 1.66 };
     function cloth(geo, m) { return add(g, H.mesh(geo, CS.mat(m))); }
 
     // the gown: three flounces, each with a deep band of lace at its hem
-    [[0.48, 0.38, 0.82, 0.03, 14, 0.055, GOWN, 0], [0.42, 0.6, 0.7, 0.27, 13, 0.045, PALE, 1], [0.37, 0.8, 0.585, 0.49, 12, 0.036, GOWN, 2]].forEach(function (f) {
+    [[0.5, 0.36, 0.82, 0.03, 14, 0.075, GOWN, 0], [0.47, 0.55, 0.7, 0.25, 13, 0.062, PALE, 1], [0.42, 0.72, 0.6, 0.45, 12, 0.05, GOWN, 2]].forEach(function (f) {
       cloth(flounce(f[0], f[1], f[2], f[3], f[4], f[5], f[7]), f[6]);
-      var k = 0.8, r = f[0] + (f[2] - f[0]) * Math.pow(k, 0.62), y = f[1] + (f[3] - f[1]) * k;
-      cloth(flounce(r + 0.004, y, f[2] + 0.016, f[3] - 0.018, f[4], f[5] * 1.02, f[7]), LACE);
-      for (var i = 0; i < f[4]; i++) { var a = (i / f[4]) * 6.28318 + (1.5708 - f[7]) / f[4], R = r + f[5] * 0.72; add(g, CS.ball(0.014, 0.014, 0.012, GOLD, Math.sin(a) * R, y + 0.012, Math.cos(a) * R * 0.93)); }
+      var k = 0.8, r = f[0] + (f[2] - f[0]) * Math.sin(k * 1.4) / 0.985, y = f[1] + (f[3] - f[1]) * k;
+      cloth(flounce(f[0], f[1], f[2], f[3], f[4], f[5], f[7], k, 0.007), LACE);
+      for (var i = 0; i < f[4]; i++) { var a = (i / f[4]) * 6.28318 + (1.5708 - f[7]) / f[4], R = r + f[5] * 0.72; add(g, CS.ball(0.013, 0.013, 0.012, PEARL, Math.sin(a) * R, y + 0.012, Math.cos(a) * R * 0.93)); }
     });
     var body = P.body = new THREE.Group(); body.position.y = 0.62; g.add(body);
-    add(body, CS.ball(0.425, 0.37, 0.4, GOWN, 0, 0.22, 0));                        // plump, and laced in about it
-    add(body, CS.shell(0.44, 0.385, 0.415, LACE, 0, 6.2832, 0.86, 0.14)).position.y = 0.22;
-    var sash = add(body, CS.torus(0.4, 0.036, 0, GOLD, 0, 0.1, 0)); sash.rotation.x = Math.PI / 2; sash.scale.y = 0.94;
-    for (var q = 0; q < 4; q++) [-1, 1].forEach(function (s) { add(body, CS.cyl(0.006, 0.006, 0.12, GOLD, 0, 0.18 + q * 0.06, 0.405 - q * 0.012, 6)).rotation.z = s * 0.95; });
+    add(body, CS.ball(0.485, 0.39, 0.46, GOWN, 0, 0.17, 0));                        // plump, and laced in about it
+    [[0, PALE], [0.72, LACE]].forEach(function (f) { add(body, H.mesh(flounce(0.37, 0.485, 0.5, 0.31, 16, 0.024, 0, f[0], f[0] ? 0.005 : 0), CS.mat(f[1]))); });      // a soft frill off the shoulder
+    for (var q = 0; q < 4; q++) [-1, 1].forEach(function (s) { add(body, CS.cyl(0.006, 0.006, 0.12, GOLD, 0, 0.12 + q * 0.05, 0.458 - Math.abs(q * 0.05 - 0.05) * 0.06, 6)).rotation.z = s * 0.95; });
     [-1, 1].forEach(function (s) {                                                 // the bow, with its tails flying
       add(body, CS.ball(0.17, 0.1, 0.06, DEEP, s * 0.17, 0.12, -0.44)).rotation.z = s * 0.4;
       add(body, CS.box(0.11, 0.42, 0.02, DEEP, s * 0.09, -0.1, -0.5)).rotation.set(0.25, 0, s * 0.18);
@@ -51,26 +50,26 @@ window.CS = window.CS || {};
     add(body, CS.ball(0.06, 0.06, 0.05, GOLD, 0, 0.12, -0.46));
 
     ['wingL', 'wingR'].forEach(function (id, k) {
-      var s = k ? 1 : -1, w = P[id] = new THREE.Group(), in_ = H.wing(hen, s);
+      var s = k ? 1 : -1, w = P[id] = new THREE.Group(), in_ = new THREE.Group();
       w.position.set(s * 0.37, 0.4, 0.05); body.add(w);
-      in_.scale.setScalar(1.35); in_.rotation.set(-1.08, 0, 0); in_.position.set(s * 0.03, -0.02, 0); w.add(in_);
-      add(w, CS.ball(0.14, 0.12, 0.15, PALE, 0, 0.0, 0)); add(w, CS.torus(0.11, 0.028, 0, LACE, s * 0.01, -0.07, 0)).rotation.x = Math.PI / 2;      // puffed sleeves
+      H.softWing(in_, s, hen.neck, hen.hex3); in_.rotation.set(-0.35, s * 0.15, s * 0.2); w.add(in_);
+      add(w, CS.ball(0.155, 0.14, 0.165, PALE, 0, 0.0, 0)); add(w, CS.torus(0.11, 0.028, 0, LACE, s * 0.01, -0.07, 0)).rotation.x = Math.PI / 2;      // puffed sleeves
     });
     var tl = H.tail(hen); tl.scale.setScalar(1.45); tl.position.set(0, 0.2, -0.36); body.add(tl); P.tail = tl;
 
     var head = P.head = new THREE.Group(); head.position.set(0, 0.42, 0); body.add(head);
     var nk = H.neckHead(hen); nk.g.scale.setScalar(1.95); nk.g.position.set(0, 0.06, -0.12); head.add(nk.g); P.jaw = nk.jaw;
-    for (var p = 0; p < 17; p++) { var pa = (p - 8) * 0.17; add(head, CS.ball(0.026, 0.026, 0.026, PEARL, Math.sin(pa) * 0.335, 0.085 - Math.cos(pa) * 0.075, -0.1 + Math.cos(pa) * 0.36)); }
-    add(head, CS.ball(0.045, 0.06, 0.026, GEM, 0, -0.05, 0.285)); add(head, CS.torus(0.05, 0.01, 0, GOLD, 0, -0.05, 0.28));
+    for (var p = 0; p < 17; p++) { var pa = (p - 8) * 0.17; add(head, CS.ball(0.026, 0.026, 0.026, PEARL, Math.sin(pa) * 0.4, 0.11 - Math.cos(pa) * 0.07, -0.07 + Math.cos(pa) * 0.475)); }
+    add(head, CS.ball(0.045, 0.06, 0.026, GEM, 0, -0.02, 0.45)); add(head, CS.torus(0.05, 0.01, 0, GOLD, 0, -0.02, 0.445));
     // the tiara, set in front of her comb, and a pearl at each ear
-    var ti = nk.skull.add(new THREE.Group()).children.slice(-1)[0]; ti.position.set(0, 0.066, 0.03); ti.rotation.x = -0.12;
+    var ti = nk.skull.add(new THREE.Group()).children.slice(-1)[0]; ti.position.set(0, 0.078, 0.034); ti.rotation.x = 0.16; ti.scale.setScalar(0.95);
     add(ti, CS.torus(0.058, 0.005, 0, GOLD, 0, 0, 0)).rotation.x = Math.PI / 2;
     [-3, -2, -1, 0, 1, 2, 3].forEach(function (k) {
-      var an = k * 0.34, h = 0.062 - Math.abs(k) * 0.012, x = Math.sin(an) * 0.058, z = Math.cos(an) * 0.058;
-      add(ti, CS.cone(0.0085, h, GOLD, x, h / 2, z, 8)); add(ti, CS.ball(0.006, 0.006, 0.006, k ? PEARL : GEM, x, h + 0.003, z));
+      var an = k * 0.34, h = 0.034 - Math.abs(k) * 0.006, x = Math.sin(an) * 0.058, z = Math.cos(an) * 0.058;
+      add(ti, CS.cone(0.0075, h, GOLD, x, h / 2, z, 8)); add(ti, CS.ball(0.006, 0.006, 0.006, k ? PEARL : GEM, x, h + 0.003, z));
     });
     add(ti, CS.ball(0.0095, 0.012, 0.006, GEM, 0, 0.016, 0.062));
-    [-1, 1].forEach(function (s) { add(nk.skull, CS.ball(0.0105, 0.013, 0.0105, PEARL, s * 0.08, -0.035, 0.0)); });
+    [-1, 1].forEach(function (s) { add(nk.skull, CS.ball(0.0105, 0.013, 0.0105, PEARL, s * 0.106, -0.03, 0.012)); });
     g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     CS.bake(g);
     return { group: g, parts: P };

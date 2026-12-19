@@ -341,7 +341,7 @@ window.CS = window.CS || {};
      lip. It stands `proud` out from the face. */
   function band(out, cx, cz, nx, nz, w, y, h, proud, tint) {
     var tx = Math.abs(nz), tz = Math.abs(nx), d = 0.3;
-    var m = CS.box(tx ? w : d, h, tz ? w : d, { round: 0.035 },
+    var m = CS.box(tx ? w : d, h, tz ? w : d, { round: 0.075 },
       cx + nx * (proud - d / 2), y + h / 2, cz + nz * (proud - d / 2));
     out.push(tinted(m, tint));
   }
@@ -364,7 +364,7 @@ window.CS = window.CS || {};
       stoneCourses(parts, cx, cz, nx, nz, T, from === 0 ? 0.26 : from, h);
       band(parts, cx, cz, nx, nz, T, h, 0.15, 0.12, COPING_TINT);
     });
-    parts.push(tinted(CS.box(T, 0.15, T, { round: 0.035 }, x, h + 0.075, z), COPING_TINT));
+    parts.push(tinted(CS.box(T, 0.15, T, { round: 0.075 }, x, h + 0.075, z), COPING_TINT));
     scene.add(stoneMesh(parts));
   }
 

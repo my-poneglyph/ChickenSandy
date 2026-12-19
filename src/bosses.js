@@ -48,9 +48,20 @@ window.CS = window.CS || {};
 
   /* A flat membrane through a fan of points -- a dragon's wing. */
   function membrane(parent, pts, m) {
-    var pos = [];
+    // each panel bellies out like a sail, and is scooped between the fingers
+    var pos = [], N = 7, O = pts[0];
+    function at(b, c, n, u, v) {
+      var k = u * (1 - 0.2 * 4 * v * (1 - v) * u), q = Math.sin(v * Math.PI) * Math.sin(u * 2.2) * 0.2;
+      return [0, 1, 2].map(function (a) { return O[a] + (b[a] + (c[a] - b[a]) * v - O[a]) * k + n[a] * q; });
+    }
     for (var i = 1; i < pts.length - 1; i++) {
-      pos.push(pts[0][0], pts[0][1], pts[0][2], pts[i][0], pts[i][1], pts[i][2], pts[i + 1][0], pts[i + 1][1], pts[i + 1][2]);
+      var b = pts[i], c = pts[i + 1], n = new THREE.Vector3(b[0] - O[0], b[1] - O[1], b[2] - O[2]).cross(new THREE.Vector3(c[0] - O[0], c[1] - O[1], c[2] - O[2])).normalize();
+      if (n.z > 0) n.negate();
+      n = [n.x, n.y, n.z];
+      for (var j = 0; j < N; j++) for (var k = 0; k < N; k++) {
+        var p = at(b, c, n, j / N, k / N), q = at(b, c, n, (j + 1) / N, k / N), r = at(b, c, n, (j + 1) / N, (k + 1) / N), s = at(b, c, n, j / N, (k + 1) / N);
+        pos = pos.concat(p, q, r, p, r, s);
+      }
     }
     var geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -126,12 +137,13 @@ window.CS = window.CS || {};
     var tp = [[0, 0.5, 0], [0.7, 0.4, -0.45], [1.45, 0.34, -0.45], [2.05, 0.3, -0.05], [2.35, 0.27, 0.6], [2.25, 0.25, 1.25]];
     tp.forEach(function (p, i) {
       var r = 0.5 * (1 - i * 0.13);
-      add(tail, CS.ball(r, r * 0.85, r, SCALE, p[0], p[1], p[2]));
       if (i < tp.length - 1) {
         var sp = add(tail, CS.cone(0.09, 0.3, SCALE_D, p[0], p[1] + r * 0.8, p[2], 6));
         sp.rotation.z = -0.3;
       }
     });
+    var bend = new THREE.CatmullRomCurve3(tp.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); }));
+    for (var tb = 0; tb <= 18; tb++) { var bp = bend.getPoint(tb / 18), br = 0.52 - tb / 18 * 0.36; add(tail, CS.ball(br, br, br, SCALE, bp.x, bp.y, bp.z)); }
     var spade = add(tail, CS.cone(0.32, 0.6, SCALE_D, 2.2, 0.25, 1.75, 4));
     spade.rotation.x = Math.PI / 2; spade.scale.z = 0.3;
 
@@ -225,13 +237,15 @@ window.CS = window.CS || {};
     add(body, CS.ball(1.15, 1.2, 1.05, PLUME, 0, 1.05, -0.1));
     add(body, CS.ball(0.9, 0.95, 0.72, PLUME_L, 0, 1.2, 0.45));
     var tail = P.tail = pivot(body, 0, 1.3, -0.95);
-    for (var i = 0; i < 7; i++) {
-      var f = pivot(tail, 0, 0, 0);
-      f.rotation.z = (i - 3) * 0.3;
-      f.rotation.x = -0.55;
-      add(f, CS.ball(0.17, 1.45, 0.07, i % 2 ? IRID : PLUME, 0, 1.25, 0));
-      add(f, CS.ball(0.12, 0.3, 0.05, i % 2 ? PLUME_L : IRID, 0, 2.55, 0.02));
+    var H = CS.plumage, C = new CS.nature.Cards(), NIGHT = 0x4a3c74, i;
+    for (i = 0; i < 15; i++) {                                    // sickle feathers, arching over and down
+      var fa = (i - 7) * 0.17, hi = i % 2;
+      H.feather(C, [Math.sin(fa) * 0.15, 0, hi * 0.06], [Math.sin(fa) * 1.1, 1, -0.75 + Math.abs(fa) * 0.3], [Math.sin(fa) * 0.4, 0.6, 1], 0.26, 2.7 - Math.abs(fa) * 0.5 - hi * 0.4, 0, H.lin([0x3fae7a, 0x5a4a94, 0x2f8a8e][i % 3]), -0.32, 6);
     }
+    add(tail, H.mesh(C.geometry(), CS.nature.plume()));
+    H.coat(body, [0, 1.05, -0.1], [1.16, 1.21, 1.06], NIGHT, { rows: 11, a0: 0.5, a1: 2.8, w: 0.14, len: 0.36 });
+    H.coat(body, [0, 1.2, 0.45], [0.91, 0.96, 0.73], 0x6a58a4, { rows: 9, a0: 0.4, a1: 2.6, w: 0.12, len: 0.3, skip: function (a) { return Math.abs(a) > 1.5; } });
+    H.coat(body, [0, 2.3, 0.25], [0.57, 0.64, 0.52], 0x3f9a78, { rows: 7, a0: 0.5, a1: 2.9, w: 0.085, len: 0.3 });
     var cape = add(body, CS.shell(1.32, 1.5, 1.2, CAPE_OUT, Math.PI, Math.PI, 0.25, 1.35));
     cape.position.set(0, 1.25, -0.05);
     var lining = add(body, CS.shell(1.26, 1.44, 1.14, CAPE_IN, Math.PI, Math.PI, 0.25, 1.35));
@@ -246,14 +260,16 @@ window.CS = window.CS || {};
       var s = i ? 1 : -1;
       var w = P[id] = pivot(body, s * 1.02, 1.6, -0.05);
       add(w, CS.ball(0.32, 0.85, 0.85, PLUME, 0, -0.38, -0.1));
-      for (var k = 0; k < 4; k++) {
-        add(w, CS.ball(0.08, 0.42, 0.18, IRID, 0, -1.0 - k * 0.04, 0.3 - k * 0.3));
-      }
+      var wc = new CS.nature.Cards();
+      for (var k = 0; k < 8; k++) H.feather(wc, [s * 0.12, -0.85 + k * 0.02, 0.5 - k * 0.15], [s * 0.05, -1, -0.1 - k * 0.1], [s, 0.2, 0], 0.15, 0.75, 0, H.lin(k % 2 ? 0x3fae7a : 0x2f8a6e), 0.06, 3);
+      add(w, H.mesh(wc.geometry(), CS.nature.plume()));
+      H.coat(w, [0, -0.38, -0.1], [0.33, 0.86, 0.86], NIGHT, { rows: 9, a0: 0.3, a1: 2.7, w: 0.12, len: 0.32 });
     });
 
     add(body, CS.ball(0.55, 0.62, 0.5, PLUME_L, 0, 2.3, 0.25));
     var head = P.head = pivot(body, 0, 2.95, 0.42);
     add(head, CS.ball(0.52, 0.5, 0.5, PLUME, 0, 0, 0));
+    H.coat(head, [0, 0, 0], [0.53, 0.51, 0.51], NIGHT, { rows: 8, a0: 0.3, a1: 2.7, w: 0.06, len: 0.17, skip: function (a, t) { return Math.abs(a) < 0.75 && t > 0.9; } });
     [[-0.28, 0.42, 0.16], [-0.1, 0.55, 0.2], [0.08, 0.62, 0.22], [0.25, 0.55, 0.2], [0.4, 0.4, 0.15]].forEach(function (c) {
       add(head, CS.ball(c[2], c[2] * 1.15, 0.1, COMB, 0, c[1], c[0]));
     });
@@ -361,6 +377,7 @@ window.CS = window.CS || {};
     spawn: function (def) {
       CS.bosses.clear();
       var m = LOOKS[def.look]();
+      CS.melt(m.group);
       CS.bake(m.group);
       var root = new THREE.Group();
       root.add(m.group);

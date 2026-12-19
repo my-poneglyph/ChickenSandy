@@ -520,7 +520,7 @@ window.CS = window.CS || {};
   CS.FINALE = [
     ['Emperor Zorp', 'Zorp is... full. Zorp has never been full. It is warm. Zorp is sorry about the princess. Please take back princess. P-please.', { world: 'galaxy', cast: ['alien'] }],
     ['', 'The bubble went pop. And down she floated, rosy and round and radiant, with starlight in her feathers.', { world: 'galaxy', cast: ['princess'], sparkle: true }],
-    ['princess', 'You crossed twelve islands. You fed a dragon. You are the bravest chef I ever met, Sandy. And the best.', { world: 'galaxy', cast: ['sandy', 'princess'], hearts: true }],
+    ['princess', 'You crossed twelve lands. You fed a dragon. You are the bravest chef I ever met, Sandy. And the best.', { world: 'galaxy', cast: ['sandy', 'princess'], hearts: true }],
     ['sandy', 'Princess, I... I only... you are so... *deep breath* ...Are you hungry? I made you a sandwich. I made it at the farm. I have been keeping it warm.', { world: 'galaxy', cast: ['sandy', 'princess'], hearts: true }],
     ['princess', 'I have been thinking about that sandwich for twelve whole worlds. *takes a bite* ...Share it with me?', { world: 'galaxy', cast: ['sandy', 'princess'], hearts: true }],
     ['', 'So they did. And if you listen on a quiet night, you can still hear Sandy\'s fryer singing somewhere over the isles, and two chickens laughing. THE END. (Every island is still open for lunch.)', { world: 'farm', cast: ['sandy', 'princess'], hearts: true, sparkle: true }]

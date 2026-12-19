@@ -313,7 +313,7 @@ a handful of parts to pick from (ears, face, hat, horns, tail, shell, wings). Bo
 arms and legs are the same rig for every character, which is what lets one walk cycle
 drive all of them. Each world in `src\/worlds.js` lists the folk who live there.
 
-### The islands outside
+### The lands outside
 
 Outside the shop is the island: a path running right round the building, trees,
 props and lamp posts that belong to the place, and one big landmark on the horizon (a
@@ -369,7 +369,7 @@ or WASD, or tap a plate to stroll over to it, and press `E` (or the button) to c
 * The side arrows hop a whole land at a time. `WHOLE MAP` zooms out to see all
   twelve, and `STORY` replays the scenes you have seen.
 
-### The twelve islands
+### The twelve lands
 
 Each island has its own ground, light, sky, landmark, kitchen colours, customers and
 key of music, and bends the kitchen in one small way.
@@ -408,7 +408,7 @@ very different thing from the first.
 and wages simply banks nothing. You can cook any shift again to save up, and the only
 thing that starts over is `NEW STORY` on the title screen, when you ask for it.
 
-Saves from before the islands are carried over: your wallet, crew, kitchen, chef level
+Saves from before the world map are carried over: your wallet, crew, kitchen, chef level
 and trophies are kept, and Sandy starts on the map about as far along as before.
 
 ### The bosses
@@ -652,7 +652,7 @@ src/
   config.js                   base map, recipes, timings, prices, shop catalogue
   season.js                   the November Thanksgiving menu, relabelling the same kitchen
   daylight.js                 real-world time of day: sun, sunset, moonlight, lanterns
-  worlds.js                   the twelve islands: looks, perks, shifts, bosses, trophies
+  worlds.js                   the twelve lands: looks, perks, shifts, bosses, trophies
   folk.js                     the customers: every species and the rig that builds them
   scenery.js                  trees, props and landmarks for each island
   layout.js                   the live editable grid: bounds, expansion, validation
@@ -668,7 +668,11 @@ src/
   bosses.js                   the bosses: reactions, tricks, hunger meter, boss cam
   bossmodels.js               the boss models
   story.js                    the story scenes, and Princess Brioche herself
-  worldmap.js                 the world map: islands, plates, bridges and clouds
+  worldmap.js                 the world map: one country, its roads, boat, rocket and fog
+  nature.js                   leaves, feathers, water, fog and everything the wind moves
+  hens.js                     hens, the princess's face, and soft plush down
+  melt.js                     melts the bosses' parts into one smooth skin
+  life.js                     butterflies, birds and the other wildlife
   grounds.js                  the island outside the shop, and its strollers
   ui.js                       ticket rail, held-item card, hint line, screens
   shop.js                     the between-shifts buy screen

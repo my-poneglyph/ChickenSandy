@@ -2187,7 +2187,7 @@ window.CS = window.CS || {};
   CS.FINALE = [
     ['Emperor Zorp', 'Zorp is... full. Zorp has never been full. It is warm. Zorp is sorry about the princess. Please take back princess. P-please.', { world: 'galaxy', cast: ['alien'] }],
     ['', 'The bubble went pop. And down she floated, rosy and round and radiant, with starlight in her feathers.', { world: 'galaxy', cast: ['princess'], sparkle: true }],
-    ['princess', 'You crossed twelve islands. You fed a dragon. You are the bravest chef I ever met, Sandy. And the best.', { world: 'galaxy', cast: ['sandy', 'princess'], hearts: true }],
+    ['princess', 'You crossed twelve lands. You fed a dragon. You are the bravest chef I ever met, Sandy. And the best.', { world: 'galaxy', cast: ['sandy', 'princess'], hearts: true }],
     ['sandy', 'Princess, I... I only... you are so... *deep breath* ...Are you hungry? I made you a sandwich. I made it at the farm. I have been keeping it warm.', { world: 'galaxy', cast: ['sandy', 'princess'], hearts: true }],
     ['princess', 'I have been thinking about that sandwich for twelve whole worlds. *takes a bite* ...Share it with me?', { world: 'galaxy', cast: ['sandy', 'princess'], hearts: true }],
     ['', 'So they did. And if you listen on a quiet night, you can still hear Sandy\'s fryer singing somewhere over the isles, and two chickens laughing. THE END. (Every island is still open for lunch.)', { world: 'farm', cast: ['sandy', 'princess'], hearts: true, sparkle: true }]
@@ -5242,25 +5242,26 @@ window.CS = window.CS || {};
      normal pointed straight out of it -- so the faces stay flat, the edges
      are genuinely curved, and the shading across them is smooth. */
   var geoCache = {};
-  var STEPS = 2;                               // grid lines per rounded edge
+  var STEPS = 3;                               // grid lines per rounded edge
 
-  function roundedBox(w, h, d, r) {
-    var key = 'b' + w.toFixed(3) + ',' + h.toFixed(3) + ',' + d.toFixed(3) + ',' + r.toFixed(3);
+  function roundedBox(w, h, d, r, long) {
+    var key = 'b' + w.toFixed(3) + ',' + h.toFixed(3) + ',' + d.toFixed(3) + ',' + r.toFixed(3) + (long ? 'l' : '');
     if (geoCache[key]) return geoCache[key];
     var hw = w / 2, hh = h / 2, hd = d / 2;
     r = Math.max(0, Math.min(r, hw * 0.999, hh * 0.999, hd * 0.999));
-    var S = STEPS * 2 + 1;
-    var geo = new THREE.BoxGeometry(w, h, d, S, S, S);
+    // `long`: extra divisions down the middle, so scenery can bend (see warp)
+    function mid(l) { return long ? Math.max(1, Math.min(8, Math.round(l / 0.7))) : 1; }
+    var geo = new THREE.BoxGeometry(w, h, d, STEPS * 2 + mid(w), STEPS * 2 + mid(h), STEPS * 2 + mid(d));
     var pos = geo.attributes.position, nor = geo.attributes.normal;
     var half = [hw, hh, hd], p = [0, 0, 0], inner = [0, 0, 0], n = [0, 0, 0];
 
     // pull the grid so all but one division sit inside the rounded edge band
     function remap(v, hl) {
-      var step = (hl * 2) / S;
+      var m = mid(hl * 2), S = STEPS * 2 + m, step = (hl * 2) / S;
       var i = Math.round((v + hl) / step);
       if (i <= STEPS) return -hl + r * (i / STEPS);
       if (i >= S - STEPS) return hl - r + r * ((i - (S - STEPS)) / STEPS);
-      return v;
+      return -hl + r + (hl * 2 - r * 2) * (i - STEPS) / m;
     }
     for (var k = 0; k < pos.count; k++) {
       p[0] = remap(pos.getX(k), hw); p[1] = remap(pos.getY(k), hh); p[2] = remap(pos.getZ(k), hd);
@@ -5286,8 +5287,8 @@ window.CS = window.CS || {};
      otherwise. */
   CS.box = function (w, h, d, m, x, y, z) {
     var o = (m && !m.isMaterial && typeof m === 'object') ? m : null;
-    var r = (o && o.round != null) ? o.round : Math.min(0.09, Math.min(w, h, d) * 0.22);
-    return finishMesh(new THREE.Mesh(roundedBox(w, h, d, r), toMat(m)), x, y, z);
+    var r = (o && o.round != null) ? o.round : Math.min(0.16, Math.min(w, h, d) * 0.34);
+    return finishMesh(new THREE.Mesh(roundedBox(w, h, d, r, o && o.long), toMat(m)), x, y, z);
   };
 
   function cached(key, make) {
@@ -5313,17 +5314,43 @@ window.CS = window.CS || {};
     return mesh;
   };
 
+  /* A round thing turned on a lathe, with its rims eased over so that no
+     cylinder or cone ends in a hard line. Same angles and texture layout as
+     THREE.CylinderGeometry. A cone is one whose top is only a blunt tip. */
+  function turned(rt, rb, h, seg, tip) {
+    var P = [], N = [], U = [], I = [], slope = Math.atan2(rb - rt, h), hh = h / 2;
+    var et = tip ? rt * 0.96 : Math.min(rt * 0.34, h * 0.36, 0.09), eb = Math.min(rb * 0.34, h * 0.3, 0.09), rows = [];      // [r, y, angle up, cap?]
+    rows.push([0, hh, 1.5708, 1], [rt - et, hh, 1.5708, 1]);
+    var k, a, lo = -1.5708, cs = Math.cos(slope), sn = Math.sin(slope);
+    for (k = 0; k <= 3; k++) { a = 1.5708 + (slope - 1.5708) * k / 3; rows.push([rt - et + Math.cos(a) * et, hh - et + Math.sin(a) * et, a, 0]); }
+    for (k = 0; k <= 3; k++) { a = slope + (lo - slope) * k / 3; rows.push([rb - eb + Math.cos(a) * eb, -hh + eb + Math.sin(a) * eb, a, 0]); }
+    rows.push([rb - eb, -hh, lo, -1], [0, -hh, lo, -1]);
+    rows.forEach(function (w, j) {
+      var ca = Math.cos(w[2]), sa = Math.sin(w[2]), R = w[3] > 0 ? rt : rb;
+      for (var i = 0; i <= seg; i++) {
+        var t = i / seg * 6.283185, s = Math.sin(t), c = Math.cos(t);
+        P.push(s * w[0], w[1], c * w[0]); N.push(s * ca, sa, c * ca);
+        if (w[3]) U.push(c * 0.5 * w[0] / R + 0.5, s * 0.5 * w[0] / R * w[3] + 0.5); else U.push(i / seg, w[1] / h + 0.5);
+        if (i < seg && j < rows.length - 1 && j !== 1 && j !== rows.length - 3) { var q = j * (seg + 1) + i; if (j) I.push(q, q + seg + 1, q + 1); if (j < rows.length - 2) I.push(q + 1, q + seg + 1, q + seg + 2); else I.push(q, q + seg + 1, q + 1); if (!j) I.push(q, q + seg + 1, q + seg + 2); }
+      }
+    });
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
+    return g;
+  }
+  function sides(seg, r) { return Math.max(seg, r > 0.5 ? 20 : r > 0.12 ? 14 : 8); }       // nothing shows its corners
+
   CS.cyl = function (rt, rb, h, m, x, y, z, seg) {
-    seg = seg || 20;
+    seg = sides(seg || 20, Math.max(rt, rb));
     var key = 'c' + rt.toFixed(3) + ',' + rb.toFixed(3) + ',' + h.toFixed(3) + ',' + seg;
-    var g = cached(key, function () { return new THREE.CylinderGeometry(rt, rb, h, seg); });
+    var g = cached(key, function () { return rt > 0.002 && rb > 0.002 ? turned(rt, rb, h, seg) : new THREE.CylinderGeometry(rt, rb, h, seg); });
     return finishMesh(new THREE.Mesh(g, toMat(m)), x, y, z);
   };
 
   CS.cone = function (r, h, m, x, y, z, seg) {
-    seg = seg || 14;
+    seg = sides(seg || 14, r);
     var key = 'k' + r.toFixed(3) + ',' + h.toFixed(3) + ',' + seg;
-    var g = cached(key, function () { return new THREE.ConeGeometry(r, h, seg); });
+    var g = cached(key, function () { return turned(Math.min(r, h) * 0.13, r, h, seg, true); });
     return finishMesh(new THREE.Mesh(g, toMat(m)), x, y, z);
   };
 
@@ -5341,6 +5368,16 @@ window.CS = window.CS || {};
      own transform, and can carry a tint in `userData.tint` (a linear
      THREE.Color) that becomes its vertex colour -- give the result a
      material made with `vc: true` to see the tints. */
+  /* Nothing outdoors is dead straight. A slow drift, the same for everything
+     near by so that no seam opens, bows posts, trunks and walls a little
+     more the taller they stand. `s` is how big the piece was drawn. */
+  function warp(v, s) {
+    var x = v.x / s, y = v.y / s, z = v.z / s, a = s * Math.min(0.26, 0.035 + Math.max(0, y) * 0.016);
+    v.x += a * (Math.sin(y * 1.35 + x * 0.5 + z * 0.8) + Math.sin(z * 1.9 + y * 0.6) * 0.5);
+    v.z += a * (Math.sin(y * 1.15 + x * 0.9 + 2.1) + Math.sin(x * 1.7 - y * 0.7) * 0.5);
+    if (y > 0.15) v.y += s * 0.035 * Math.min(1, y - 0.15) * Math.sin(x * 1.6 + z * 1.3);
+  }
+
   CS.merge = function (meshes, material) {
     var pos = [], nor = [], uv = [], col = [], idx = [], base = 0;
     var surf = material && material.userData.surf ? [] : null;      // what each piece is made of, see nature.js
@@ -5355,6 +5392,7 @@ window.CS = window.CS || {};
       var A = surf && g.attributes.aL, ls = m.userData.ls || m.scale, sw = m.userData.sw || 0, off = m.userData.off || 0, kind = m.userData.k || 0;
       for (var i = 0; i < P.count; i++) {
         v.fromBufferAttribute(P, i).applyMatrix4(m.matrix);
+        if (m.userData.warp) warp(v, m.userData.warp);
         n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
         pos.push(v.x, v.y, v.z);
         nor.push(n.x, n.y, n.z);
@@ -6341,7 +6379,7 @@ window.CS = window.CS || {};
     var R = { potato: [0.33, 0.39, 0.30], egg: [0.31, 0.40, 0.30], lettuce: [0.36, 0.34, 0.34],
       mushroom: [0.29, 0.34, 0.28] }[kind] || [0.38, 0.34, 0.37];
     var apron = add(body, CS.shell(R[0] * 1.03, R[1] * 1.03, R[2] * 1.03, { color: 0xfbf8f1 },
-      Math.PI / 2 - 0.6, 1.2, 1.55, 0.8));
+      Math.PI / 2 - 0.6, 1.2, 1.78, 0.57));
     apron.position.y = BY;
     var pipe = add(body, CS.shell(R[0] * 1.04, R[1] * 1.04, R[2] * 1.04, { color: 0x2f4f96 },
       Math.PI / 2 - 0.62, 1.24, 2.30, 0.06));
@@ -6354,7 +6392,7 @@ window.CS = window.CS || {};
       add(body, CS.ball(0.022, 0.026, 0.01, SHINE, s * 0.12 - 0.02, BY + 0.14, FZ + 0.03));
       add(body, CS.ball(0.055, 0.03, 0.015, { color: 0xff9db2, rough: 0.9 }, s * 0.22, BY + 0.0, FZ - 0.04)).rotation.y = s * 0.5;
     });
-    var smile = add(body, CS.torus(0.05, 0.012, Math.PI, { color: 0x5a1a1a }, 0, BY + 0.02, FZ + 0.02));
+    var smile = add(body, CS.torus(0.05, 0.012, Math.PI, { color: 0x5a1a1a }, 0, BY + 0.03, FZ + 0.035));
     smile.rotation.z = Math.PI;
 
     // stubby arms and legs, pivoting at the shoulder and hip
@@ -6563,13 +6601,128 @@ window.CS = window.CS || {};
 
   /* Head and neck on one pivot at the foot of the neck. o.eyes: 'hen' (set on
      the sides, beady), 'cross' (Bertha) or 'sweet' (the Princess). */
+  /* Down: fine plush, for the softest birds. The shape is drawn a dozen
+     times over, each a hair further out than the last and showing only the
+     strands long enough to reach it, so it has a soft fuzzy edge and not one
+     feather outline. `reach(p, n)` says how long, and which way it lies. */
+  var DOWN = {}, STRANDS = null;
+  function strands() {
+    if (STRANDS) return STRANDS;
+    var c = document.createElement('canvas'), x = c.getContext('2d'), k; c.width = c.height = 256;
+    x.fillStyle = '#000'; x.fillRect(0, 0, 256, 256);
+    for (k = 0; k < 3600; k++) {
+      var u = hash(k) * 256, v = hash(k + 0.37) * 256, r = 2.2 + hash(k * 1.7) * 2.2, l = Math.round(110 + 145 * hash(k * 2.3));
+      for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) {
+        var X = u + a * 256, Y = v + b * 256; if (X < -6 || X > 262 || Y < -6 || Y > 262) continue;
+        var g = x.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, 'rgba(' + l + ',' + l + ',' + l + ',1)'); g.addColorStop(1, 'rgba(' + l + ',' + l + ',' + l + ',0)');
+        x.fillStyle = g; x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill();
+      }
+    }
+    STRANDS = new THREE.CanvasTexture(c); STRANDS.wrapS = STRANDS.wrapT = THREE.RepeatWrapping;
+    return STRANDS;
+  }
+  function downMat(hex) {
+    if (DOWN[hex]) return DOWN[hex];
+    var m = DOWN[hex] = new THREE.MeshStandardMaterial({ color: CS.linear(hex), roughness: 1, envMapIntensity: 0.4 });
+    m.onBeforeCompile = function (s) {
+      s.uniforms.strands = { value: strands() };
+      s.vertexShader = 'attribute vec3 tuft;\nvarying vec3 vTuft;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTuft = tuft;');
+      s.fragmentShader = 'uniform sampler2D strands;\nvarying vec3 vTuft;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif (vTuft.z > 0.01 && texture2D(strands, vTuft.xy).g < vTuft.z * 0.9 + 0.08) discard;\ndiffuseColor.rgb *= 0.88 + 0.16 * vTuft.z;');
+    };
+    return m;
+  }
+  function down(geo, hex, density, reach, layers) {
+    var S = layers || (CS.platform && CS.platform.mobile ? 6 : 13), p = geo.attributes.position, n = geo.attributes.normal, u = geo.attributes.uv, ix = geo.index, P = [], Q = [], T = [], I = [];
+    for (var s = 0; s <= S; s++) {
+      var t = s / S, at0 = s * p.count;
+      for (var i = 0; i < p.count; i++) {
+        var a = [p.getX(i), p.getY(i), p.getZ(i)], b = [n.getX(i), n.getY(i), n.getZ(i)], r = reach(a, b);
+        P.push(a[0] + (b[0] * t + r[1][0] * t * t) * r[0], a[1] + (b[1] * t + r[1][1] * t * t) * r[0], a[2] + (b[2] * t + r[1][2] * t * t) * r[0]);
+        Q.push(b[0], b[1], b[2]); T.push(u.getX(i) * density[0], u.getY(i) * density[1], t);
+      }
+      for (i = 0; i < ix.count; i++) I.push(ix.getX(i) + at0);
+    }
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('tuft', new THREE.Float32BufferAttribute(T, 3)); g.setIndex(I);
+    g.userData.baked = true;
+    var m = new THREE.Mesh(g, downMat(hex)); m.userData.noBake = true;
+    return m;
+  }
+  /* The same, for a crowd: `name` is the shape, kept and shared. */
+  var COATS = {};
+  function coated(name, make, hex, density, len) {
+    var low = CS.platform && CS.platform.mobile, g = COATS[name];
+    if (!g) {
+      g = make();
+      if (!low) { g = down(g, hex, density, function (p, n) { return [len, [0, -0.7, 0]]; }, 7).geometry; g.userData.baked = false; }
+      COATS[name] = g;
+    }
+    var m = new THREE.Mesh(g, low ? CS.mat({ color: hex, tex: 'fluff', rough: 0.95 }) : downMat(hex));
+    if (!low) m.userData.noBake = true;
+    return m;
+  }
+  /* A smooth shape through a run of rings [z, y, rx, rz], top to bottom. */
+  function loft(rings) {
+    var A = 40, H = 20, P = [], U = [], I = [], R = rings.map(function (q) { return new THREE.Vector4(q[0], q[1], q[2], q[3]); });
+    function cr(a, b, c, d, t) { return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); }
+    for (var j = 0; j <= H; j++) {
+      var f = Math.min(R.length - 1.0001, j / H * (R.length - 1)), k = Math.floor(f), t = f - k, q = ['x', 'y', 'z', 'w'].map(function (e) { return cr(R[Math.max(0, k - 1)][e], R[k][e], R[k + 1][e], R[Math.min(R.length - 1, k + 2)][e], t); });
+      for (var i = 0; i <= A; i++) { var a = i / A * 6.28318 + 3.14159; P.push(Math.sin(a) * q[2], q[1], q[0] + Math.cos(a) * q[3]); U.push(i / A, 1 - j / H); if (i < A && j < H) { var o = j * (A + 1) + i; I.push(o, o + A + 1, o + 1, o + 1, o + A + 1, o + A + 2); } }
+    }
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
+    return g;
+  }
+
+  /* The Princess's face. Everything on it is round: a wide soft head with
+     full cheeks, big dark eyes that rest half smiling, a small beak, and a
+     low comb of soft lobes. No whites to the eyes and no points anywhere:
+     those are what make a hen look startled or cross. */
+  function sweetFace(g, h, o) {
+    var R = [0.102, 0.1, 0.1], CORAL = { color: 0xf2909a, rough: 0.7 }, LASH = { color: 0x5a3626, rough: 0.8 }, k;
+    // one soft shape, with the cheeks swelling out of it
+    function skin(n, out) {
+      var d = Math.pow(Math.abs(n[0]) - 0.62, 2) + Math.pow(n[1] + 0.36, 2) + Math.pow(n[2] - 0.7, 2), q = (1 + 0.13 * Math.exp(-d * 5)) * out;
+      return [n[0] * R[0] * q, 0.01 + n[1] * R[1] * q, n[2] * R[2] * q];
+    }
+    function on(a, y, out) { var q = Math.sqrt(1 - y * y); return skin([Math.sin(a) * q, y, Math.cos(a) * q], out); }
+    var ball = new THREE.SphereGeometry(1, 44, 32), bp = ball.attributes.position;
+    for (k = 0; k < bp.count; k++) { var b = skin([bp.getX(k), bp.getY(k), bp.getZ(k)], 0.97); bp.setXYZ(k, b[0], b[1], b[2]); }
+    ball.computeVertexNormals();
+    add(h, down(ball, o.neck, [9, 4.5], function (p, n) {                    // short about the face, deeper behind
+      var f = CS.clamp((n[2] + 0.35) * 1.1, 0, 1);
+      return [0.016 - 0.0075 * f - 0.004 * CS.clamp(-n[1] * 2, 0, 1) * f, [n[0] * 0.3, -0.35, -0.5]];
+    }));
+    [[0.012, 0.0135], [-0.012, 0.0165], [-0.038, 0.015], [-0.06, 0.0115]].forEach(function (b) {
+      add(h, CS.ball(0.0095, b[1] * 1.15, b[1], CORAL, 0, 0.01 + R[1] * Math.sqrt(1 - Math.pow(b[0] / R[2], 2)) + b[1] * 0.45, b[0]));
+    });
+    var BILL = { color: 0xf6b25e, rough: 0.55 }, beak = add(h, at(0, -0.012, 0.102)), jaw = add(h, at(0, -0.021, 0.1));
+    add(beak, CS.ball(0.0185, 0.0125, 0.023, BILL, 0, 0, 0.004)).rotation.x = 0.22;
+    add(jaw, CS.ball(0.013, 0.0075, 0.0165, { color: 0xe89a4c, rough: 0.6 }, 0, 0, 0.002));
+    [-1, 1].forEach(function (s) {
+      var p = on(s * 0.43, 0.02, 1.055), E = add(h, at(p[0], p[1], p[2])); E.rotation.y = s * 0.4; E.scale.setScalar(1.12);
+      add(E, CS.ball(0.0165, 0.02, 0.0075, { color: 0x3a2018, rough: 0.12 }, 0, 0, 0));
+      add(E, CS.ball(0.0115, 0.0085, 0.004, { color: 0x8a5232, rough: 0.2 }, 0, -0.0095, 0.0042));            // light pooling low in the eye
+      add(E, CS.ball(0.0052, 0.0058, 0.002, { color: 0xffffff, basic: true }, -0.005, 0.0075, 0.0075));
+      add(E, CS.ball(0.0024, 0.0024, 0.0015, { color: 0xffffff, basic: true }, 0.006, -0.006, 0.0075));
+      var lid = add(E, new THREE.Mesh(new THREE.TorusGeometry(0.0182, 0.0017, 6, 18, 2.5), CS.mat(LASH)));     // one soft lash line
+      lid.position.set(0, 0.0025, 0.003); lid.rotation.z = 0.32; lid.scale.y = 1.06;
+      for (k = 0; k < 3; k++) { var t = 0.28 + k * 0.3, l = add(E, CS.ball(0.0055, 0.0013, 0.0013, LASH, s * Math.cos(t) * 0.0222, 0.0025 + Math.sin(t) * 0.0232, 0.003)); l.rotation.z = s * (t + 0.12); }
+      p = on(s * 0.74, -0.27, 1.05); var B = add(h, CS.ball(0.0185, 0.0115, 0.004, { color: 0xffb9a8, rough: 1 }, p[0], p[1], p[2])); B.rotation.set(0.25, s * 0.74, 0);
+      add(h, CS.ball(0.0065, 0.0105, 0.0065, CORAL, s * 0.0065, -0.039, 0.1));
+    });
+    return { g: g, skull: h, jaw: jaw, mouth: add(h, at(0, -0.015, 0.14)) };
+  }
+
   function neckHead(o) {
     var g = at(0, 0, 0), plump = o.plump || 1, up = o.up || 0, hs = o.head || 1;
-    swept(g, [[0.135, 0.44 + up, 0.02, 0.02], [0.13, 0.4 + up, 0.072 * hs, 0.08 * hs], [0.115, 0.3 + up * 0.8, 0.084 * plump, 0.088 * plump], [0.075, 0.17 + up * 0.4, 0.115 * plump, 0.12 * plump], [0.02, 0.04, 0.16 * plump, 0.15 * plump], [-0.03, -0.07, 0.17 * plump, 0.15 * plump]],
+    var sweet = o.eyes === 'sweet';
+    if (sweet) add(g, down(loft([[0.15, 0.42 + up, 0.13, 0.12], [0.143, 0.32 + up, 0.156, 0.15], [0.112, 0.23 + up, 0.172, 0.17], [0.06, 0.14 + up, 0.198, 0.188], [0, 0.05 + up, 0.2, 0.185]]), o.neck, [12, 4], function (p, n) { return [0.026, [n[0] * 0.2, -0.8, 0]]; }));
+    else swept(g, [[0.135, 0.44 + up, 0.02, 0.02], [0.13, 0.4 + up, 0.072 * hs, 0.08 * hs], [0.115, 0.3 + up * 0.8, 0.084 * plump, 0.088 * plump], [0.075, 0.17 + up * 0.4, 0.115 * plump, 0.12 * plump], [0.02, 0.04, 0.16 * plump, 0.15 * plump], [-0.03, -0.07, 0.17 * plump, 0.15 * plump]],
       { hex: o.neck, hex2: o.hex, rows: o.fine ? 17 : 12, w: o.fine ? 0.021 : 0.026, len: o.fine ? 0.1 : 0.11, pattern: o.pattern === 2 ? 2 : o.neckPattern || 0, lift: 0.1 });
     var h = add(g, at(0, 0.42 + up, 0.15)); h.scale.setScalar(hs);
+    if (sweet) return sweetFace(g, h, o);
     add(h, CS.ball(0.078, 0.082, 0.098, { color: o.neck, tex: 'fluff', rough: 0.92 }, 0, 0.01, 0));
-    var sweet = o.eyes === 'sweet', cross_ = o.eyes === 'cross', k;
+    var cross_ = o.eyes === 'cross', k;
     var C = new N.Cards(), nc = lin(CS.shade(o.neck, 8));
     for (k = 0; k < 70; k++) {                                              // a close cap of tiny feathers
       var y = 0.96 - k / 70 * 1.5, a = k * 2.4, q = Math.sqrt(Math.max(0, 1 - y * y)), n = [Math.sin(a) * q, y, Math.cos(a) * q];
@@ -6577,34 +6730,25 @@ window.CS = window.CS || {};
       feather(C, [n[0] * 0.077, 0.01 + n[1] * 0.08, n[2] * 0.096], [n[0] * 0.2, -0.25 - y * 0.3, -1], n, 0.017, 0.055, 0, mul(nc, 0.86 + hash(k) * 0.3));
     }
     add(h, mesh(C.geometry(), N.plume()));
-    var cb = add(h, new THREE.Mesh(comb(5, o.comb || 0.07), CS.mat(sweet ? { color: 0xe84a66, rough: 0.4 } : RED))); cb.castShadow = true;
+    var cb = add(h, new THREE.Mesh(comb(5, o.comb || 0.07), CS.mat(RED))); cb.castShadow = true;
     cb.position.set(0, 0.072, 0.085); cb.rotation.x = 0.1;                                            // the comb runs back from the beak
     // the beak: a hooked upper half, and a lower one that opens
-    var beak = add(h, at(0, -0.008, 0.088)); if (sweet) beak.scale.set(0.9, 0.95, 0.72);
+    var beak = add(h, at(0, -0.008, 0.088));
     add(beak, CS.ball(0.03, 0.026, 0.05, BEAK, 0, 0.002, 0.012)); add(beak, CS.cone(0.026, 0.085, BEAK, 0, -0.003, 0.058, 12)).rotation.x = 1.72;
     var jaw = add(h, at(0, -0.026, 0.085)); add(jaw, CS.cone(0.021, 0.075, { color: 0xc98a28, rough: 0.4 }, 0, -0.002, 0.034, 10)).rotation.x = 1.6;
     [-1, 1].forEach(function (s) {
       add(h, CS.ball(0.005, 0.005, 0.008, { color: 0x6a4414, rough: 0.6 }, s * 0.014, 0.012, 0.128));
-      if (!sweet) {
-        add(h, CS.ball(0.014, 0.042, 0.046, RED, s * 0.064, 0.014, 0.038)).rotation.z = -s * 0.1;        // bare red face
-        add(h, CS.ball(0.012, 0.026, 0.019, { color: 0xf6ece0, rough: 0.6 }, s * 0.078, -0.03, -0.012));      // ear lobe
-        var w = add(h, CS.ball(0.015, 0.05 * (o.wattle || 1), 0.026, RED, s * 0.023, -0.09, 0.08)); w.rotation.z = s * 0.12;
-      }
+      add(h, CS.ball(0.014, 0.042, 0.046, RED, s * 0.064, 0.014, 0.038)).rotation.z = -s * 0.1;        // bare red face
+      add(h, CS.ball(0.012, 0.026, 0.019, { color: 0xf6ece0, rough: 0.6 }, s * 0.078, -0.03, -0.012));      // ear lobe
+      var w = add(h, CS.ball(0.015, 0.05 * (o.wattle || 1), 0.026, RED, s * 0.023, -0.09, 0.08)); w.rotation.z = s * 0.12;
       var E = add(h, new THREE.Group());
       if (cross_) { E.position.set(s * 0.052, 0.036, 0.068); E.rotation.y = s * 0.62; E.scale.setScalar(1.75); }
-      else if (sweet) { E.position.set(s * 0.054, 0.02, 0.06); E.rotation.y = s * 0.66; E.scale.set(1.9, 2.1, 1.6); }
       else { E.position.set(s * 0.074, 0.028, 0.042); E.rotation.y = s * 1.15; }
-      add(E, CS.ball(0.0205, 0.0205, 0.012, sweet ? WHITE : { color: cross_ ? 0xffc23a : 0xf09a28, rough: 0.1 }, 0, 0, 0));
-      if (sweet) add(E, CS.ball(0.0165, 0.018, 0.01, { color: 0x7a3f1e, rough: 0.06 }, -s * 0.002, 0, 0.0055));
-      add(E, CS.ball(sweet ? 0.011 : 0.0115, sweet ? 0.0125 : 0.0125, 0.008, INK, sweet ? -s * 0.002 : 0, 0, sweet ? 0.0098 : 0.0068));
-      add(E, CS.ball(0.0046, 0.0046, 0.003, { color: 0xffffff, basic: true }, -0.006, 0.0075, sweet ? 0.017 : 0.0135)); add(E, CS.ball(0.0022, 0.0022, 0.002, { color: 0xffffff, basic: true }, 0.006, -0.005, sweet ? 0.017 : 0.0135));
-      var lid = add(E, CS.ball(0.022, sweet ? 0.0042 : 0.0085, 0.014, { color: sweet ? 0xe88a98 : CS.shade(o.neck, -40), rough: 0.7 }, 0, sweet ? 0.0185 : 0.0165, 0.001)); lid.rotation.z = cross_ ? s * 0.42 : -s * 0.1;
+      add(E, CS.ball(0.0205, 0.0205, 0.012, { color: cross_ ? 0xffc23a : 0xf09a28, rough: 0.1 }, 0, 0, 0));
+      add(E, CS.ball(0.0115, 0.0125, 0.008, INK, 0, 0, 0.0068));
+      add(E, CS.ball(0.0046, 0.0046, 0.003, { color: 0xffffff, basic: true }, -0.006, 0.0075, 0.0135)); add(E, CS.ball(0.0022, 0.0022, 0.002, { color: 0xffffff, basic: true }, 0.006, -0.005, 0.0135));
+      var lid = add(E, CS.ball(0.022, 0.0085, 0.014, { color: CS.shade(o.neck, -40), rough: 0.7 }, 0, 0.0165, 0.001)); lid.rotation.z = cross_ ? s * 0.42 : -s * 0.1;
       if (cross_) lid.position.y = 0.0135;
-      if (sweet) {
-        for (k = 0; k < 4; k++) add(E, CS.cone(0.0017, 0.02, INK, s * (0.006 + k * 0.0056), 0.0245 - k * 0.0035, 0.008 - k * 0.001, 5)).rotation.z = -s * (0.25 + k * 0.32);
-        add(h, CS.ball(0.02, 0.012, 0.006, { color: 0xff8f9f, rough: 0.9 }, s * 0.072, -0.025, 0.052)).rotation.y = s * 0.95;
-        add(h, CS.ball(0.009, 0.02, 0.013, { color: 0xe84a66, rough: 0.4 }, s * 0.014, -0.066, 0.092)).rotation.z = s * 0.2;
-      }
     });
     return { g: g, skull: h, jaw: jaw, mouth: add(h, at(0, -0.015, 0.15)) };
   }
@@ -6618,7 +6762,7 @@ window.CS = window.CS || {};
     for (j = 0; j < 7; j++) for (k = 0; k < 8; k++) {                                                                   // coverts, tiled over them
       var z = -0.21 + j * 0.052, y = -0.178 + k * 0.03 + (j % 2) * 0.014, q = Math.sqrt(Math.max(0.05, 1 - Math.pow((y + 0.075) / 0.14, 2) - Math.pow((z + 0.12) / 0.24, 2)));
       feather(C, [s * (0.022 + q * 0.042), y, z], [s * 0.12, -0.22, -1], [s, (y + 0.075) * 4, 0.1], 0.029, 0.13 - j * 0.008, o.pattern, mul(c, 0.82 + hash(k + j * 9) * 0.34));
-      feather(C, [s * (0.006 - q * 0.044), y, z], [s * -0.1, -0.22, -1], [-s, (y + 0.075) * 4, 0.1], 0.03, 0.13, 0, mul(c, 0.66 + hash(k + j * 5) * 0.2));        // and the lining
+      feather(C, [s * (0.006 - q * 0.044), y, z], [s * -0.1, -0.22, -1], [-s, (y + 0.075) * 4, 0.1], 0.03, 0.13, 0, mul(c, (o.fine ? 0.86 : 0.66) + hash(k + j * 5) * 0.2));        // and the lining
     }
     add(g, mesh(C.geometry(), N.plume()));
     return g;
@@ -6696,26 +6840,146 @@ window.CS = window.CS || {};
     }
     add(g, mesh(C.geometry(), N.plume()));
   }
-  /* Sandy's own feathers, laid over the model in models.js: a yellow coat
-     that stops at the apron and the face, real wings, and a proper tail. */
+  /* Sandy's own down, laid over the model in models.js: a yellow coat that
+     stops at the apron and the face, soft wings, and a proper tail. */
   function dress(P) {
     var gold = 0xffc935, pale = 0xffe07a, C, k;
-    coat(P.body, [0, 0.4, 0], [0.475, 0.445, 0.435], gold, { rows: 9, a0: 0.75, a1: 2.85, w: 0.058, len: 0.15,
-      skip: function (a, t) { a = Math.abs(a); return t > 1.32 && t < 2.42 ? a < 1.02 : t <= 1.32 && a < 0.62; } });
-    coat(P.head, [0, 0.2, 0], [0.405, 0.355, 0.375], gold, { rows: 7, a0: 0.75, a1: 2.5, w: 0.05, len: 0.12,
-      skip: function (a, t) { return Math.abs(a) < (t > 1.95 ? 0.75 : 0.98); } });
-    [[P.wingL, -1], [P.wingR, 1]].forEach(function (w) {
-      var s = w[1]; C = new N.Cards();
-      for (k = 0; k < 7; k++) feather(C, [s * (0.07 + k * 0.004), -0.2, 0.13 - k * 0.04], [s * 0.3, -1, -0.1 - k * 0.07], [s, 0.3, 0], 0.036, 0.27 - Math.abs(k - 3) * 0.015, 0, mul(lin(k % 2 ? pale : gold), 0.95), 0.1, 3);
-      add(w[0], mesh(C.geometry(), N.plume()));
-      coat(w[0], [s * 0.04, -0.14, 0.02], [0.112, 0.21, 0.18], gold, { rows: 5, a0: 0.3, a1: 2.3, w: 0.042, len: 0.12 });
-    });
+    // down, shaved to nothing where the apron and the face go
+    function fluff(g, y, r, skip, len) {
+      var b = new THREE.SphereGeometry(1, 44, 30); b.scale(r[0], r[1], r[2]);
+      var m = down(b, gold, [9, 4.5], function (p, n) {
+        var d = unit([p[0] / r[0], p[1] / r[1], p[2] / r[2]]), k = skip(Math.abs(Math.atan2(d[0], d[2])), Math.acos(d[1]));
+        return [0.001 + len * CS.clamp(k * 5, 0, 1), [n[0] * 0.2, -0.75, -0.1]];
+      }, CS.platform && CS.platform.mobile ? 5 : 10);
+      m.position.y = y; add(g, m);
+    }
+    fluff(P.body, 0.4, [0.468, 0.438, 0.428], function (a, t) { return t > 1.32 && t < 2.42 ? a - 1.0 : t <= 1.32 ? a - 0.62 : t - 2.42; }, 0.05);
+    fluff(P.head, 0.2, [0.401, 0.351, 0.371], function (a, t) { return a - (t > 1.95 ? 0.7 : 0.9); }, 0.042);
+    [[P.wingL, -1], [P.wingR, 1]].forEach(function (w) { var g = add(w[0], at(w[1] * 0.04, 0.0, 0.02)); g.scale.set(1.35, 1.0, 1.3); softWing(g, w[1], gold, pale); });
     C = new N.Cards();
     for (k = 0; k < 9; k++) { var q = (k - 4) * 0.2; feather(C, [Math.sin(q) * 0.03, 0.0, 0], [Math.sin(q) * 0.75, 1, -0.75 + Math.abs(q) * 0.3], [Math.sin(q) * 0.4, 0.5, 1], 0.05, 0.36 - Math.abs(k - 4) * 0.02, 0, lin(k % 2 ? pale : gold), -0.2, 3); }
     add(P.tail, mesh(C.geometry(), N.plume()));
   }
 
-  CS.plumage = { coat: coat, dress: dress, feather: feather, neckHead: neckHead, wing: wing, tail: tail, leg: leg, swept: swept, lin: lin, mul: mul, mesh: mesh, add: add, at: at };
+  /* A soft folded wing for someone in a gown: plump, and feathered all round. */
+  function softWing(g, s, hex, tip) {
+    var C = new N.Cards(), k;
+    var b = new THREE.SphereGeometry(1, 28, 22), p = b.attributes.position;
+    for (k = 0; k < p.count; k++) { var y = p.getY(k), f = 1 - 0.25 * Math.max(0, -y); p.setXYZ(k, p.getX(k) * 0.08 * f, y * 0.2 - 0.14, p.getZ(k) * 0.135 * f); }
+    b.computeVertexNormals();
+    add(g, down(b, hex, [6, 3], function (q, n) { return [0.024, [0, -0.9, -0.2]]; }));
+    for (k = 0; k < 7; k++) feather(C, [s * (0.05 - k * 0.004), -0.22, 0.08 - k * 0.03], [s * 0.1, -1, -0.15 - k * 0.06], [s, 0.2, 0], 0.036, 0.22 - Math.abs(k - 3) * 0.016, 0, lin(tip), 0.06, 3);
+    add(g, mesh(C.geometry(), N.plume()));
+  }
+
+  CS.plumage = { loft: loft, down: down, coated: coated, softWing: softWing, coat: coat, dress: dress, feather: feather, neckHead: neckHead, wing: wing, tail: tail, leg: leg, swept: swept, lin: lin, mul: mul, mesh: mesh, add: add, at: at };
+})(window.CS);
+
+</script>
+<script>
+/* ---- src/melt.js ---- */
+/* Melting: turning a heap of balls into one smooth body.
+
+   The bosses are modelled the quick way, as dozens of overlapping balls, and
+   where two balls cross there is a crease: a tail looks like a string of
+   beads and a shoulder like something stuck on. CS.melt(root) finds every
+   run of touching balls that share a pivot and a material, works out the
+   smooth surface that wraps the lot (each ball as a distance field, joined
+   with a soft minimum, then skinned with surface nets) and swaps it in. The
+   pivots and materials are untouched, so everything still animates.
+
+   Balls that stand alone, or are too small for the grid to catch (pearls,
+   buttons, nostrils), are left exactly as they were.                      */
+window.CS = window.CS || {};
+(function (CS) {
+  'use strict';
+
+  function skin(list, cells) {
+    var box = new THREE.Box3(), v = new THREE.Vector3();
+    var E = list.map(function (m) {
+      m.updateMatrix();
+      var e = m.matrix.elements, s = m.scale, ext = [0, 1, 2].map(function (a) { return Math.sqrt(e[a] * e[a] + e[a + 4] * e[a + 4] + e[a + 8] * e[a + 8]); });
+      var c = [e[12], e[13], e[14]], r = Math.min(s.x, s.y, s.z);
+      box.expandByPoint(v.set(c[0] - ext[0], c[1] - ext[1], c[2] - ext[2])); box.expandByPoint(v.set(c[0] + ext[0], c[1] + ext[1], c[2] + ext[2]));
+      return { c: c, ext: ext, inv: new THREE.Matrix4().copy(m.matrix).invert().elements, s: [s.x, s.y, s.z], k: r * 0.46 };
+    });
+    var size = box.getSize(new THREE.Vector3()), h = Math.max(size.x, size.y, size.z) / cells, pad = h * 2.5;
+    var o = [box.min.x - pad, box.min.y - pad, box.min.z - pad], n = [size.x, size.y, size.z].map(function (d) { return Math.ceil((d + pad * 2) / h) + 1; });
+    var sx = 1, sy = n[0], sz = n[0] * n[1], F = new Float32Array(sz * n[2]).fill(1e3), i, j, k;
+    E.forEach(function (b) {
+      var m = b.inv, lo = [], hi = [];
+      for (var a = 0; a < 3; a++) { lo[a] = Math.max(0, Math.floor((b.c[a] - b.ext[a] - b.k - h * 2 - o[a]) / h)); hi[a] = Math.min(n[a] - 1, Math.ceil((b.c[a] + b.ext[a] + b.k + h * 2 - o[a]) / h)); }
+      for (k = lo[2]; k <= hi[2]; k++) for (j = lo[1]; j <= hi[1]; j++) for (i = lo[0]; i <= hi[0]; i++) {
+        var x = o[0] + i * h, y = o[1] + j * h, z = o[2] + k * h;
+        var p = m[0] * x + m[4] * y + m[8] * z + m[12], q = m[1] * x + m[5] * y + m[9] * z + m[13], r = m[2] * x + m[6] * y + m[10] * z + m[14];
+        var l = Math.sqrt(p * p + q * q + r * r), g = Math.sqrt(p * p / (b.s[0] * b.s[0]) + q * q / (b.s[1] * b.s[1]) + r * r / (b.s[2] * b.s[2]));
+        var d = g > 1e-6 ? l * (l - 1) / g : -Math.min(b.s[0], b.s[1], b.s[2]), at = i + j * sy + k * sz, f = F[at], t = Math.max(0, b.k - Math.abs(f - d)) / b.k;
+        F[at] = Math.min(f, d) - t * t * b.k * 0.25;
+      }
+    });
+    // surface nets: one vertex in every cell the surface passes through
+    var P = [], U = [], I = [], id = new Int32Array(F.length).fill(-1), C = [0, sx, sy, sx + sy, sz, sx + sz, sy + sz, sx + sy + sz];
+    var EDGE = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+    for (k = 0; k < n[2] - 1; k++) for (j = 0; j < n[1] - 1; j++) for (i = 0; i < n[0] - 1; i++) {
+      var at = i + j * sy + k * sz, cnt = 0, X = 0, Y = 0, Z = 0;
+      for (var e = 0; e < 12; e++) {
+        var a = EDGE[e][0], b = EDGE[e][1], fa = F[at + C[a]], fb = F[at + C[b]];
+        if ((fa < 0) === (fb < 0)) continue;
+        var t = fa / (fa - fb); cnt++;
+        X += (a & 1) + ((b & 1) - (a & 1)) * t; Y += (a >> 1 & 1) + ((b >> 1 & 1) - (a >> 1 & 1)) * t; Z += (a >> 2) + ((b >> 2) - (a >> 2)) * t;
+      }
+      if (!cnt) continue;
+      id[at] = P.length / 3;
+      X = o[0] + (i + X / cnt) * h; Y = o[1] + (j + Y / cnt) * h; Z = o[2] + (k + Z / cnt) * h;
+      P.push(X, Y, Z); U.push((X - box.min.x) / (size.x || 1), (Y - box.min.y) / (size.y || 1));
+    }
+    function quad(a, b, c, d, flip) { if (flip) I.push(a, c, b, b, c, d); else I.push(a, b, c, b, d, c); }
+    for (k = 1; k < n[2] - 1; k++) for (j = 1; j < n[1] - 1; j++) for (i = 1; i < n[0] - 1; i++) {
+      var q0 = i + j * sy + k * sz, s0 = F[q0] < 0;
+      if (s0 !== F[q0 + sx] < 0) quad(id[q0 - sy - sz], id[q0 - sz], id[q0 - sy], id[q0], !s0);
+      if (s0 !== F[q0 + sy] < 0) quad(id[q0 - sx - sz], id[q0 - sx], id[q0 - sz], id[q0], !s0);
+      if (s0 !== F[q0 + sz] < 0) quad(id[q0 - sx - sy], id[q0 - sy], id[q0 - sx], id[q0], !s0);
+    }
+    var G = new THREE.BufferGeometry();
+    G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setIndex(I); G.computeVertexNormals();
+    G.userData.baked = true;
+    return G;
+  }
+
+  CS.melt = function (root) {
+    var ball = CS.ball(1, 1, 1, 0xffffff).geometry, cells = CS.platform && CS.platform.mobile ? 34 : 52, groups = [];
+    root.traverse(function (o) {
+      var by = {};
+      o.children.forEach(function (m) {
+        var t = m.material;
+        if (!m.isMesh || m.geometry !== ball || m.children.length || !t.isMeshStandardMaterial || t.transparent || t.roughness < 0.11) return;      // pearls stay pearls
+        (by[t.uuid] = by[t.uuid] || []).push(m);
+      });
+      Object.keys(by).forEach(function (k) { if (by[k].length > 1) groups.push([o, by[k]]); });
+    });
+    groups.forEach(function (g) {
+      // runs of balls that overlap: each run becomes one skin
+      var L = g[1], run = L.map(function (m, i) { return i; });
+      function top(i) { while (run[i] !== i) i = run[i]; return i; }
+      function rad(m) { return (m.scale.x + m.scale.y + m.scale.z) / 3; }
+      for (var i = 0; i < L.length; i++) for (var j = 0; j < i; j++) if (L[i].position.distanceTo(L[j].position) < (rad(L[i]) + rad(L[j])) * 0.96) run[top(i)] = top(j);
+      var runs = {};
+      L.forEach(function (m, i) { var t = top(i); (runs[t] = runs[t] || []).push(m); });
+      Object.keys(runs).forEach(function (k) {
+        var r = runs[k], big = 0;
+        r.forEach(function (m) { big = Math.max(big, m.scale.x, m.scale.y, m.scale.z); });
+        var span = new THREE.Box3(); r.forEach(function (m) { span.expandByPoint(m.position); });
+        var cell = (span.getSize(new THREE.Vector3()).length() * 0.7 + big * 2) / cells;
+        r = r.filter(function (m) { return Math.min(m.scale.x, m.scale.y, m.scale.z) > cell * 1.4; });
+        if (r.length < 2) return;
+        var s = new THREE.Mesh(skin(r, cells), r[0].material);
+        s.castShadow = r[0].castShadow; s.receiveShadow = r[0].receiveShadow;
+        r.forEach(function (m) { g[0].remove(m); });
+        g[0].add(s);
+      });
+    });
+    return root;
+  };
 })(window.CS);
 
 </script>
@@ -6762,12 +7026,12 @@ window.CS = window.CS || {};
   /* A boulder: a ball with its sides knocked off and its surface roughed up. */
   function lumpGeo(v) {
     return geo('lump' + v, function () {
-      var g = new THREE.SphereGeometry(1, 20, 14), p = g.attributes.position, q = new THREE.Vector3(), cuts = [];
+      var g = new THREE.SphereGeometry(1, 26, 18), p = g.attributes.position, q = new THREE.Vector3(), cuts = [];
       for (var k = 0; k < 9; k++) cuts.push(new THREE.Vector3(hash(v * 9 + k) - 0.5, hash(v * 5 + k * 3) - 0.35, hash(v * 7 + k * 5) - 0.5).normalize());
       for (var i = 0; i < p.count; i++) {
         q.fromBufferAttribute(p, i);
-        cuts.forEach(function (c) { var d = q.dot(c); if (d > 0.74) q.addScaledVector(c, (0.74 - d) * 0.85); });
-        q.multiplyScalar(1.12 + wob(q.x, q.y, q.z, v) * 0.1);
+        cuts.forEach(function (c) { var d = q.dot(c); if (d > 0.82) q.addScaledVector(c, (0.82 - d) * 0.6); });
+        q.multiplyScalar(1.12 + wob(q.x * 0.8, q.y * 0.8, q.z * 0.8, v) * 0.13);
         p.setXYZ(i, q.x, q.y, q.z);
       }
       g.computeVertexNormals(); return g;
@@ -6792,6 +7056,19 @@ window.CS = window.CS || {};
     });
   }
 
+  /* A crystal, one unit tall: a lopsided prism that thickens and then breaks
+     to an off-centre point, cut flat so the light catches each side. */
+  function gemGeo(v) {
+    return geo('gem' + v, function () {
+      var S = 6, R = [[0, 0.72], [0.12, 0.86], [0.62 + hash(v) * 0.1, 1], [0.84, 0.6], [1, 0.03]], P = [], C = [], U = [], lean = (hash(v + 3) - 0.5) * 0.5;
+      function at(j, i) { var a = (i % S + (hash(v * 7 + i % S) - 0.5) * 0.6) / S * 6.28318, k = R[j][1] * (0.82 + hash(v * 3 + i % S) * 0.3), t = R[j][0]; if (j > 1 && j < 4) t += (hash(v * 5 + i % S) - 0.5) * 0.11; return [Math.sin(a) * k + (j > 2 ? lean * (j - 2) : 0), t, Math.cos(a) * k, 0.62 + t * 0.6]; }
+      for (var j = 0; j < 4; j++) for (var i = 0; i < S; i++) [at(j, i), at(j, i + 1), at(j + 1, i + 1), at(j, i), at(j + 1, i + 1), at(j + 1, i)].forEach(function (p) { P.push(p[0], p[1], p[2]); C.push(p[3], p[3], p[3]); U.push(0, 0); });
+      var g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals();
+      return g;
+    });
+  }
+
   var LISTS = ['paint', 'glow', 'leaf', 'mover', 'fogs', 'smokes'];
   function Bag() { this.clear(); }
   Bag.prototype.clear = function () { var self = this; LISTS.forEach(function (n) { self[n] = []; }); };
@@ -6799,6 +7076,7 @@ window.CS = window.CS || {};
     o = o || {};
     var d = m.userData;
     d.tint = CS.linear(hex);
+    if (!o.glow && !this.still) d.warp = 1;
     if (o.rx || o.ry || o.rz) m.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0);
     if (o.sx || o.sy || o.sz) m.scale.set(o.sx || 1, o.sy || 1, o.sz || 1);
     if (!o.glow) {
@@ -6809,7 +7087,7 @@ window.CS = window.CS || {};
     return m;
   };
   Bag.prototype.box = function (w, h, d, hex, x, y, z, o) {
-    var m = this.push(CS.box(w, h, d, { round: o && o.round != null ? o.round : 0.04 }, x, y, z), hex, o), k = m.userData.k;
+    var m = this.push(CS.box(w, h, d, { long: 1, round: o && o.round != null ? o.round : Math.min(0.2, Math.min(w, h, d) * 0.36) }, x, y, z), hex, o), k = m.userData.k;
     if (k === N.KIND.shingle) m.userData.sw = 2;                        // the courses run along the ridge
     else if (k === N.KIND.wood && Math.max(w, d) > h) m.userData.sw = w > d ? 1 : 2;      // and grain along the plank
     return m;
@@ -6837,11 +7115,19 @@ window.CS = window.CS || {};
   Bag.prototype.cyl = function (rt, rb, h, hex, x, y, z, o) {
     return this.push(CS.cyl(rt, rb, h, {}, x, y, z, (o && o.seg) || 14), hex, o);
   };
+  Bag.prototype.gem = function (r, h, hex, x, y, z, v, rz) {
+    var m = new THREE.Mesh(gemGeo(Math.floor(hash(v) * 6)));
+    m.position.set(x, y, z); this.push(m, hex, { rz: rz, ry: hash(v * 2) * 3, k: 'gloss' }); m.scale.set(r, h, r); m.userData.ls.set(r, h, r);
+    return m;
+  };
   Bag.prototype.cone = function (r, h, hex, x, y, z, o) {
+    if (o && o.stone && h > 1.4 && h > r * 1.5) return this.peak(r * 1.1, h, hex, 0, hex, x, y - h / 2, z, x * 3 + h + (o.ry || 0));      // a spire of rock, not a party hat
     return this.push(CS.cone(r, h, {}, x, y, z, (o && o.seg) || 12), hex, o);
   };
   Bag.prototype.ring = function (R, tube, arc, hex, x, y, z, o) {
-    return this.push(CS.torus(R, tube, arc, {}, x, y, z), hex, o);
+    var m = this.push(CS.torus(R, tube, arc, {}, x, y, z), hex, o);
+    m.userData.warp = 0;                  // a hoop bent out of true just looks broken
+    return m;
   };
   /* Anything with leaves, or a flag: see GROW in nature.js. */
   Bag.prototype.plant = function (kind, hex, x, y, z, s, o) {
@@ -6859,6 +7145,7 @@ window.CS = window.CS || {};
      anim(group, t, seed) turns it about. */
   Bag.prototype.move = function (x, y, z, fn, anim) {
     var b = new Bag(), m = new THREE.Object3D();
+    b.still = true;                       // it turns, so it must not be bent out of true
     fn(b); m.position.set(x, y, z);
     m.userData = { bag: b, anim: anim };
     this.mover.push(m);
@@ -6878,6 +7165,7 @@ window.CS = window.CS || {};
         m.updateMatrix();
         m.matrix.premultiply(M);
         m.matrix.decompose(m.position, m.quaternion, m.scale);
+        if (m.userData.warp) m.userData.warp *= s;
       }
     });
     return this;
@@ -6961,8 +7249,8 @@ window.CS = window.CS || {};
     if (extra) extra(c, h);
   }
   function bedOf(c, i, edge, soil, fn) {
-    c.box(3.2, 0.24, 0.9, edge, 0, 0.12, 0, { stone: true });
-    c.box(3.0, 0.06, 0.7, soil, 0, 0.25, 0, { round: 0, k: 'bark' });
+    c.cyl(1, 1.05, 0.24, edge, 0, 0.12, 0, { stone: true, sx: 1.66, sz: 0.52, seg: 28 });
+    c.ball(1.52, 0.1, 0.42, soil, 0, 0.22, 0, { k: 'bark' });
     for (var k = 0; k < 7; k++) fn(c, -1.32 + k * 0.44, (hash(k + i * 7) - 0.5) * 0.35, k);
   }
   function flower(c, x, z, hex, h) {
@@ -7255,7 +7543,7 @@ window.CS = window.CS || {};
       else { c.cone(0.9, 4.5, 0x5a5060, 0, 2.2, 0, { stone: true, seg: 7 }); c.cone(0.6, 2.2, 0x6a6070, 0.7, 1.1, 0.3, { stone: true, seg: 7 }); }
     },
     tall: function (c, i) { block(c, 3 + hash(i) * 1.2, 4 + hash(i * 3) * 4, 2.6, of([0xa85a48, 0x8a4a5a, 0x9a6a48, 0x6a5878], i), i); },
-    bush: function (c, i) { if (i % 2) { c.box(1.3, 0.5, 0.6, 0x8c4a38, 0, 0.25, 0, { stone: true }); [-0.35, 0, 0.35].forEach(function (x) { c.ball(0.28, 0.26, 0.26, 0x7fcc48, x, 0.62, 0); }); } else { c.cyl(0.3, 0.3, 0.8, 0xc8302e, 0, 0.4, 0); c.ball(0.3, 0.2, 0.3, 0xc8302e, 0, 0.82, 0); c.cyl(0.14, 0.14, 0.7, 0xe0b040, 0, 0.55, 0, { rz: 1.57 }); } },
+    bush: function (c, i) { if (i % 2) { c.cyl(0.72, 0.6, 0.5, 0x8c4a38, 0, 0.25, 0, { stone: true, sz: 0.55 }); [-0.35, 0, 0.35].forEach(function (x) { c.ball(0.28, 0.26, 0.26, 0x7fcc48, x, 0.62, 0); }); } else { c.cyl(0.3, 0.3, 0.8, 0xc8302e, 0, 0.4, 0); c.ball(0.3, 0.2, 0.3, 0xc8302e, 0, 0.82, 0); c.cyl(0.14, 0.14, 0.7, 0xe0b040, 0, 0.55, 0, { rz: 1.57 }); } },
     bed: function (c, i) { bedOf(c, i, 0x8c4a38, 0x4a3a34, function (c, x, z, k) { if (k % 2) { c.cyl(0.14, 0.14, 0.1, 0x93ad36, x, 0.36, z, { rx: 1.2 }); } else { c.ball(0.2, 0.16, 0.2, 0x7fcc48, x, 0.38, z); } }); },
     lamp: function (c) { c.cyl(0.07, 0.1, 2.8, 0x2c2a38, 0, 1.4, 0, { seg: 8 }); [-0.34, 0.34].forEach(function (x, k) { c.cyl(0.03, 0.03, 0.36, 0x2c2a38, x / 2, 2.7, 0, { rz: 1.57 }); c.ball(0.18, 0.18, 0.18, k ? 0xffd27a : 0xffb05a, x, 2.8, 0, { glow: true }); }); },
     stall: function (c, i) { stallOf(c, 0x5a3a34, of([0xd8542a, 0xe0a030], i), 0xffe8b0, [0xe08a2a, 0xd9a35a, 0x6fbf3a]); c.box(2.2, 0.5, 0.1, of(NEON, i), 0, 2.9, 0.6, { glow: true }); c.box(2.0, 0.34, 0.12, 0x2a1c28, 0, 2.9, 0.62); },
@@ -7304,8 +7592,8 @@ window.CS = window.CS || {};
 
   function crystal(c, hex, h, i) {
     [[0, 0, 1, 0, 0.13], [0.22, 0.08, 0.66, -0.35, 0.1], [-0.2, 0, 0.55, 0.4, 0.09], [0.06, 0.2, 0.42, -0.1, 0.07], [-0.1, -0.16, 0.7, 0.15, 0.1]].forEach(function (s, k) {
-      var L = s[2] * h, r = s[4] * h, hx = CS.shade(hex, (k % 3 - 1) * 14), x = s[0] * h, z = s[1] * h, q = L * 0.72;     // a prism with a point on it
-      c.cyl(r, r * 0.8, q, hx, x + Math.sin(-s[3]) * q / 2, Math.cos(s[3]) * q / 2, z, { seg: 6, rz: s[3], k: 'gloss' }); c.cone(r, L - q, CS.shade(hx, 22), x + Math.sin(-s[3]) * (q + L) / 2, Math.cos(s[3]) * (q + L) / 2, z, { seg: 6, rz: s[3], k: 'gloss' });
+      var L = s[2] * h, r = s[4] * h, hx = CS.shade(hex, (k % 3 - 1) * 14);
+      c.gem(r * 1.15, L, hx, s[0] * h, -0.04 * h, s[1] * h, (i || 0) + k * 1.7, s[3]);
     });
   }
   function snowman(c) { c.ball(0.6, 0.55, 0.6, 0xffffff, 0, 0.5, 0, { k: 'snow' }); c.ball(0.44, 0.42, 0.44, 0xffffff, 0, 1.25, 0, { k: 'snow' }); c.ball(0.32, 0.31, 0.32, 0xffffff, 0, 1.85, 0, { k: 'snow' }); c.plant('flag', 0xc8302e, 0.3, 1.5, 0.05, [0.7, 0.36, 1]); [-1, 1].forEach(function (s) { c.cyl(0.02, 0.03, 0.8, 0x6a4428, s * 0.66, 1.45, 0, { rz: -s * 1.1, seg: 5, k: 'bark' }); }); c.cone(0.06, 0.34, 0xf0802a, 0, 1.85, 0.42, { rx: 1.57 }); [-0.11, 0.11].forEach(function (x) { c.ball(0.04, 0.05, 0.03, 0x1e1828, x, 1.95, 0.29); }); c.ring(0.34, 0.08, 0, 0xc8302e, 0, 1.56, 0, { rx: 1.57 }); c.cyl(0.24, 0.24, 0.36, 0x2c2a38, 0, 2.28, 0); c.cyl(0.38, 0.38, 0.05, 0x2c2a38, 0, 2.11, 0); }
@@ -7330,7 +7618,12 @@ window.CS = window.CS || {};
     }
   };
 
-  function bolt(c, s) { c.box(0.34 * s, 1.5 * s, 0.14 * s, 0xfff06a, 0.1 * s, 2.5 * s, 0, { rz: -0.35, glow: true, round: 0 }); c.box(0.95 * s, 0.24 * s, 0.14 * s, 0xfff06a, 0.02 * s, 1.75 * s, 0, { rz: 0.15, glow: true, round: 0 }); c.box(0.26 * s, 1.5 * s, 0.14 * s, 0xfff06a, -0.12 * s, 0.95 * s, 0, { rz: -0.35, glow: true, round: 0 }); }
+  function bolt(c, s) {                        // one forked stroke, thick at the elbow and fine at both ends
+    [[0.42, 3.3, -0.12, 1.95, 0.03, 0.17], [-0.12, 1.95, 0.34, 2.02, 0.17, 0.15], [0.34, 2.02, -0.42, 0.15, 0.15, 0.015]].forEach(function (p) {
+      var dx = (p[2] - p[0]) * s, dy = (p[3] - p[1]) * s;
+      c.cyl(p[5] * s, p[4] * s, Math.sqrt(dx * dx + dy * dy) + 0.06 * s, 0xfff06a, (p[0] + p[2]) / 2 * s, (p[1] + p[3]) / 2 * s, 0, { rz: Math.atan2(-dx, dy), sz: 0.6, glow: true });
+    });
+  }
   K.thunder = {
     tree: function (c, i) { if (i % 2) { c.cone(1.1, 3.4, 0x6a6c80, 0, 1.7, 0, { seg: 6, stone: true, ry: i }); c.cone(0.7, 2.0, 0x7a7c92, 0.9, 1.0, 0.3, { seg: 6, stone: true }); } else { deadTree(c, i, 3.0); } },
     tall: function (c, i) { mountain(c, 2.4 + hash(i), 5 + hash(i * 2) * 2, of([0x666880, 0x5a5c74], i), 0.3, 0xb8bcd8); },
@@ -7360,7 +7653,7 @@ window.CS = window.CS || {};
     tree: function (c, i) { deadTree({ cyl: c.cyl.bind(c), ball: function () {}, plant: function () {} }, i, 2.8); c.cyl(0.06, 0.1, 0.8, 0xff6a1a, 0, 0.5, 0.26, { glow: true }); c.at(0, 0, 0.8, 0, function () { flame(c, 1); }, 2.8); },
     tall: function (c, i) { mountain(c, 2.4, 4.6 + hash(i) * 2, of([0x4c3838, 0x5a403c], i), 0.22, 0xff7a2a); },
     bush: function (c, i) { rock(c, 0x5a4644, i, 0.7); if (i % 2) c.at(0.2, 0.4, 0.5, 0, function () { flame(c, 1); }); else c.ball(0.3, 0.08, 0.2, 0xff6a1a, 0.1, 0.62, 0.2, { glow: true }); },
-    bed: function (c, i) { c.box(3.2, 0.24, 0.9, 0x4c3838, 0, 0.12, 0, { stone: true }); c.box(3.0, 0.06, 0.7, 0xff6a1a, 0, 0.25, 0, { glow: true, round: 0 }); for (var k = 0; k < 5; k++) c.ball(0.2, 0.1, 0.16, 0x4a3434, -1.2 + k * 0.6, 0.28, (hash(k + i) - 0.5) * 0.4); },
+    bed: function (c, i) { c.cyl(1, 1.05, 0.24, 0x4c3838, 0, 0.12, 0, { stone: true, sx: 1.66, sz: 0.52, seg: 28 }); c.ball(1.5, 0.09, 0.4, 0xff6a1a, 0, 0.22, 0, { glow: true }); for (var k = 0; k < 5; k++) c.ball(0.2, 0.1, 0.16, 0x4a3434, -1.2 + k * 0.6, 0.28, (hash(k + i) - 0.5) * 0.4); },
     lamp: function (c) { c.cyl(0.09, 0.14, 2.2, 0x3c2c2e, 0, 1.1, 0, { seg: 7 }); c.cyl(0.4, 0.18, 0.36, 0x2c2226, 0, 2.35, 0); c.at(0, 0, 0.75, 0, function () { flame(c, 1); }, 2.45); },
     stall: function (c, i) {            // a forge
       c.box(2.4, 1.2, 1.4, 0x5a4644, 0, 0.6, 0, { stone: true }); c.box(1.2, 0.7, 0.2, 0xff7a1e, 0, 0.6, 0.66, { glow: true }); c.cyl(0.5, 0.8, 2.2, 0x4c3a3a, 0, 2.2, -0.2, { stone: true }); c.ball(0.4, 0.14, 0.4, 0xff9a3a, 0, 3.3, -0.2, { glow: true }); c.smoke(0, 3.3, -0.2, 0.5, 3.4, { lit: 0xc89a88, dim: 0x3a2a34, alpha: 0.7 }); c.box(0.9, 0.3, 0.4, 0x34353b, 1.6, 0.8, 0.7); c.box(0.4, 0.7, 0.4, 0x7a5232, 1.6, 0.35, 0.7);
@@ -7462,7 +7755,17 @@ window.CS = window.CS || {};
   function tri(x, cx, by, w, h, col) { x.fillStyle = col; x.beginPath(); x.moveTo(cx - w, by); x.lineTo(cx, by - h); x.lineTo(cx + w, by); x.fill(); }
   function dot(x, cx, cy, r, col) { x.fillStyle = col; x.beginPath(); x.arc(cx, cy, r, 0, 6.2832); x.fill(); }
   function rect(x, a, b, w, h, col) { x.fillStyle = col; x.fillRect(a, b, w, h); }
-  function puffs(x, cx, cy, s, col) { [[0, 0, 1], [1, 0.2, 0.75], [-1, 0.25, 0.8], [0.45, -0.45, 0.7]].forEach(function (p) { dot(x, cx + p[0] * s, cy + p[1] * s, p[2] * s, col); }); }
+  /* A painted cloud: forty faint smudges, heaped in the middle, trailing off
+     downwind, and never the same twice. */
+  function puffs(x, cx, cy, s, col) {
+    var v = cx * 0.37 + cy * 0.71, was = x.globalAlpha;
+    for (var i = 0; i < 40; i++) {
+      var u = (hash(v + i) + hash(v + i * 2.3) - 1) * 2.1, up = hash(v + i * 1.7) * (1 - Math.abs(u) * 0.42), r = s * (0.3 + hash(v + i * 3.1) * 0.5) * (1 - Math.abs(u) * 0.28);
+      x.globalAlpha = was * 0.075;
+      for (var k = 1; k <= 4; k++) dot(x, cx + (u + 0.15 * Math.sin(v)) * s, cy + (0.35 - up) * s * 0.8, r * k / 4, col);
+    }
+    x.globalAlpha = was;
+  }
   function stars(x, W, H, n, top) { for (var i = 0; i < n; i++) rect(x, hash(i) * W, hash(i * 3.3) * H * (top || 0.6), i % 5 ? 1.6 : 3, i % 5 ? 1.6 : 3, 'rgba(255,255,240,' + (0.4 + (i % 3) * 0.2) + ')'); }
 
   /* u: a unit that scales with the picture; b: the horizon; q(col): the
@@ -7859,6 +8162,22 @@ window.CS = window.CS || {};
 
   function add(p, m) { p.add(m); return m; }
 
+  /* The shapes they are cut from. A body is a pear, narrow where it runs up
+     under the chin and wide at the hip, so head and tummy flow together
+     instead of sitting one ball on another; a head is fullest at the cheeks. */
+  var SHAPES = {}, FORMS = {
+    pear: [[0, 0.54, 0.06, 0.06], [0, 0.48, 0.15, 0.13], [0, 0.36, 0.212, 0.185], [0.005, 0.22, 0.28, 0.245], [0.01, 0.08, 0.298, 0.262], [0, -0.04, 0.225, 0.2], [0, -0.1, 0.06, 0.05]],
+    head: [[0, 0.47, 0.03, 0.03], [0, 0.45, 0.13, 0.12], [0, 0.365, 0.245, 0.222], [0, 0.23, 0.304, 0.275], [0, 0.11, 0.316, 0.276], [0, 0.0, 0.25, 0.222], [0, -0.055, 0.15, 0.135], [0, -0.08, 0.04, 0.04]],
+    dropBody: [[0, 0.5, 0.06, 0.06], [0, 0.42, 0.2, 0.18], [0, 0.26, 0.3, 0.265], [0, 0.08, 0.35, 0.305], [0, -0.06, 0.28, 0.24], [0, -0.12, 0.08, 0.07]],
+    dropHead: [[0.06, 0.64, 0.012, 0.012], [0.03, 0.57, 0.052, 0.052], [0.0, 0.46, 0.125, 0.115], [0, 0.32, 0.25, 0.225], [0, 0.14, 0.335, 0.295], [0, -0.01, 0.26, 0.235], [0, -0.08, 0.06, 0.06]],
+    puffBody: [[0, 0.5, 0.1, 0.08], [0, 0.45, 0.19, 0.155], [0, 0.31, 0.26, 0.215], [0, 0.12, 0.275, 0.23], [0, -0.02, 0.24, 0.2], [0, -0.07, 0.08, 0.07]],
+    puffHead: [[0, 0.475, 0.06, 0.05], [0, 0.445, 0.19, 0.16], [0, 0.32, 0.285, 0.232], [0, 0.17, 0.31, 0.25], [0, 0.03, 0.272, 0.222], [0, -0.055, 0.13, 0.11], [0, -0.075, 0.04, 0.04]]
+  };
+  function form(name) { return SHAPES[name] || (SHAPES[name] = CS.plumage.loft(FORMS[name])); }
+  function cut(name, m, furry) {
+    return furry ? CS.plumage.coated('folk-' + name, function () { return form(name); }, m.color, [7, 3.5], 0.02) : new THREE.Mesh(form(name), CS.mat(m));
+  }
+
   CS.models.customer = function (speciesIdx, seed) {
     var C = CS.CRITTERS[speciesIdx % CS.CRITTERS.length];
     var g = new THREE.Group(), parts = { species: C };
@@ -7868,6 +8187,7 @@ window.CS = window.CS || {};
     var SKIN = C.skin ? { color: C.skin, rough: 0.85 } : FUR;
     var EYE = { color: 0x1e1828, rough: 0.15 }, SHINE = { color: 0xffffff, rough: 0.2 }, BLUSH = { color: 0xff9db2, rough: 0.9 };
     var WHITE = { color: 0xffffff, rough: 0.6 };
+    var FURRY = !C.smooth && !C.metal && !C.hot;
     function glow(hex) { return CS.mat({ color: hex, basic: true }); }
 
     /* ---- legs ---- */
@@ -7887,18 +8207,19 @@ window.CS = window.CS || {};
 
     /* ---- body ---- */
     var body = parts.body = add(g, new THREE.Group()); body.position.y = 0.26;
-    if (C.shape === 'box') {
-      add(body, CS.box(0.5, 0.46, 0.4, { color: C.fur, rough: R, metal: M, round: C.metal ? 0.06 : 0.14 }, 0, 0.22, 0));
+    if (C.shape === 'box' && !C.metal) add(body, cut('puffBody', FUR));
+    else if (C.shape === 'box') {
+      add(body, CS.box(0.5, 0.46, 0.4, { color: C.fur, rough: R, metal: M, round: 0.15 }, 0, 0.22, 0));
       if (C.metal) { add(body, CS.box(0.3, 0.22, 0.03, BELLY, 0, 0.24, 0.2)); [0xff6a5a, 0xffe04a, 0x7dffb0].forEach(function (h, k) { add(body, CS.ball(0.025, 0.025, 0.02, glow(h), -0.08 + k * 0.08, 0.28, 0.22)); }); }
     } else if (C.shape === 'drop') {
-      add(body, CS.ball(0.32, 0.3, 0.28, FUR, 0, 0.16, 0));
-      add(body, CS.ball(0.2, 0.18, 0.08, BELLY, 0, 0.13, 0.22));
+      add(body, cut('dropBody', FUR));
+      add(body, CS.ball(0.2, 0.18, 0.07, BELLY, 0, 0.12, 0.25));
     } else if (C.shape === 'bean') {
       add(body, CS.ball(0.25, 0.34, 0.23, FUR, 0, 0.22, 0)).rotation.z = 0.12;
       add(body, CS.ball(0.05, 0.16, 0.03, BELLY, -0.12, 0.3, 0.19)).rotation.z = 0.2;
     } else {
-      add(body, CS.ball(0.29, 0.29, 0.25, C.suit ? WHITE : FUR, 0, 0.20, 0));
-      add(body, CS.ball(0.19, 0.20, 0.08, C.suit ? TRIM : BELLY, 0, 0.17, 0.19));
+      add(body, cut('pear', C.suit ? WHITE : FUR, FURRY && !C.suit));
+      add(body, CS.ball(0.195, 0.19, 0.07, C.suit ? TRIM : BELLY, 0, 0.14, FURRY ? 0.226 : 0.208));
     }
     if (C.iced) [0.08, 0.2, 0.32].forEach(function (y, k) { add(body, CS.ball(0.032, 0.032, 0.02, { color: [0xe8304a, 0x4ab04a, 0x3a90e0][k] }, 0, y, 0.27 - Math.abs(k - 1) * 0.015)); });
     if (C.buttons) [0.1, 0.22].forEach(function (y) { add(body, CS.ball(0.03, 0.03, 0.02, { color: C.buttons }, 0, y, 0.27)); });
@@ -7976,10 +8297,11 @@ window.CS = window.CS || {};
     head.position.set(0, 0.52, 0.01);
     parts.eyes = add(head, new THREE.Group());
     var top = 0.48, HZ = 0.28;
-    if (C.shape === 'box') { add(head, CS.box(0.56, 0.42, 0.46, { color: C.fur, rough: R, metal: M, round: C.metal ? 0.07 : 0.16 }, 0, 0.2, 0)); HZ = 0.235; }
-    else if (C.shape === 'drop') { add(head, CS.ball(0.33, 0.28, 0.29, FUR, 0, 0.16, 0)); add(head, CS.cone(0.2, 0.26, FUR, 0, 0.47, 0)); HZ = 0.29; }
-    else { add(head, CS.ball(0.31, 0.27, 0.28, SKIN, 0, 0.20, 0)); }
-    if (C.whiteface) add(head, CS.ball(0.24, 0.21, 0.12, BELLY, 0, 0.17, 0.18));
+    if (C.shape === 'box' && !C.metal) { add(head, cut('puffHead', FUR)); HZ = 0.24; }
+    else if (C.shape === 'box') { add(head, CS.box(0.56, 0.42, 0.46, { color: C.fur, rough: R, metal: M, round: 0.16 }, 0, 0.2, 0)); HZ = 0.235; }
+    else if (C.shape === 'drop') { add(head, cut('dropHead', FUR)); HZ = 0.285; }
+    else { add(head, cut('head', SKIN, FURRY && !C.skin)); }
+    if (C.whiteface) add(head, CS.ball(0.24, 0.21, 0.12, BELLY, 0, 0.17, 0.196));
     if (C.stripes) [-0.1, 0, 0.1].forEach(function (x) { add(head, CS.ball(0.025, 0.02, 0.1, { color: C.stripes, rough: 0.9 }, x, 0.44 - Math.abs(x) * 0.2, 0.08)).rotation.x = 0.5; });
     if (C.patch) add(head, CS.ball(0.11, 0.11, 0.06, { color: C.patch, rough: 0.9 }, 0.14, 0.28, 0.22));
     if (C.moon) add(head, CS.torus(0.06, 0.02, 3.6, glow(0xffe87a), 0, 0.37, 0.215)).rotation.z = 1;
@@ -9170,7 +9492,7 @@ window.CS = window.CS || {};
      lip. It stands `proud` out from the face. */
   function band(out, cx, cz, nx, nz, w, y, h, proud, tint) {
     var tx = Math.abs(nz), tz = Math.abs(nx), d = 0.3;
-    var m = CS.box(tx ? w : d, h, tz ? w : d, { round: 0.035 },
+    var m = CS.box(tx ? w : d, h, tz ? w : d, { round: 0.075 },
       cx + nx * (proud - d / 2), y + h / 2, cz + nz * (proud - d / 2));
     out.push(tinted(m, tint));
   }
@@ -9193,7 +9515,7 @@ window.CS = window.CS || {};
       stoneCourses(parts, cx, cz, nx, nz, T, from === 0 ? 0.26 : from, h);
       band(parts, cx, cz, nx, nz, T, h, 0.15, 0.12, COPING_TINT);
     });
-    parts.push(tinted(CS.box(T, 0.15, T, { round: 0.035 }, x, h + 0.075, z), COPING_TINT));
+    parts.push(tinted(CS.box(T, 0.15, T, { round: 0.075 }, x, h + 0.075, z), COPING_TINT));
     scene.add(stoneMesh(parts));
   }
 
@@ -12331,9 +12653,20 @@ window.CS = window.CS || {};
 
   /* A flat membrane through a fan of points -- a dragon's wing. */
   function membrane(parent, pts, m) {
-    var pos = [];
+    // each panel bellies out like a sail, and is scooped between the fingers
+    var pos = [], N = 7, O = pts[0];
+    function at(b, c, n, u, v) {
+      var k = u * (1 - 0.2 * 4 * v * (1 - v) * u), q = Math.sin(v * Math.PI) * Math.sin(u * 2.2) * 0.2;
+      return [0, 1, 2].map(function (a) { return O[a] + (b[a] + (c[a] - b[a]) * v - O[a]) * k + n[a] * q; });
+    }
     for (var i = 1; i < pts.length - 1; i++) {
-      pos.push(pts[0][0], pts[0][1], pts[0][2], pts[i][0], pts[i][1], pts[i][2], pts[i + 1][0], pts[i + 1][1], pts[i + 1][2]);
+      var b = pts[i], c = pts[i + 1], n = new THREE.Vector3(b[0] - O[0], b[1] - O[1], b[2] - O[2]).cross(new THREE.Vector3(c[0] - O[0], c[1] - O[1], c[2] - O[2])).normalize();
+      if (n.z > 0) n.negate();
+      n = [n.x, n.y, n.z];
+      for (var j = 0; j < N; j++) for (var k = 0; k < N; k++) {
+        var p = at(b, c, n, j / N, k / N), q = at(b, c, n, (j + 1) / N, k / N), r = at(b, c, n, (j + 1) / N, (k + 1) / N), s = at(b, c, n, j / N, (k + 1) / N);
+        pos = pos.concat(p, q, r, p, r, s);
+      }
     }
     var geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -12409,12 +12742,13 @@ window.CS = window.CS || {};
     var tp = [[0, 0.5, 0], [0.7, 0.4, -0.45], [1.45, 0.34, -0.45], [2.05, 0.3, -0.05], [2.35, 0.27, 0.6], [2.25, 0.25, 1.25]];
     tp.forEach(function (p, i) {
       var r = 0.5 * (1 - i * 0.13);
-      add(tail, CS.ball(r, r * 0.85, r, SCALE, p[0], p[1], p[2]));
       if (i < tp.length - 1) {
         var sp = add(tail, CS.cone(0.09, 0.3, SCALE_D, p[0], p[1] + r * 0.8, p[2], 6));
         sp.rotation.z = -0.3;
       }
     });
+    var bend = new THREE.CatmullRomCurve3(tp.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); }));
+    for (var tb = 0; tb <= 18; tb++) { var bp = bend.getPoint(tb / 18), br = 0.52 - tb / 18 * 0.36; add(tail, CS.ball(br, br, br, SCALE, bp.x, bp.y, bp.z)); }
     var spade = add(tail, CS.cone(0.32, 0.6, SCALE_D, 2.2, 0.25, 1.75, 4));
     spade.rotation.x = Math.PI / 2; spade.scale.z = 0.3;
 
@@ -12508,13 +12842,15 @@ window.CS = window.CS || {};
     add(body, CS.ball(1.15, 1.2, 1.05, PLUME, 0, 1.05, -0.1));
     add(body, CS.ball(0.9, 0.95, 0.72, PLUME_L, 0, 1.2, 0.45));
     var tail = P.tail = pivot(body, 0, 1.3, -0.95);
-    for (var i = 0; i < 7; i++) {
-      var f = pivot(tail, 0, 0, 0);
-      f.rotation.z = (i - 3) * 0.3;
-      f.rotation.x = -0.55;
-      add(f, CS.ball(0.17, 1.45, 0.07, i % 2 ? IRID : PLUME, 0, 1.25, 0));
-      add(f, CS.ball(0.12, 0.3, 0.05, i % 2 ? PLUME_L : IRID, 0, 2.55, 0.02));
+    var H = CS.plumage, C = new CS.nature.Cards(), NIGHT = 0x4a3c74, i;
+    for (i = 0; i < 15; i++) {                                    // sickle feathers, arching over and down
+      var fa = (i - 7) * 0.17, hi = i % 2;
+      H.feather(C, [Math.sin(fa) * 0.15, 0, hi * 0.06], [Math.sin(fa) * 1.1, 1, -0.75 + Math.abs(fa) * 0.3], [Math.sin(fa) * 0.4, 0.6, 1], 0.26, 2.7 - Math.abs(fa) * 0.5 - hi * 0.4, 0, H.lin([0x3fae7a, 0x5a4a94, 0x2f8a8e][i % 3]), -0.32, 6);
     }
+    add(tail, H.mesh(C.geometry(), CS.nature.plume()));
+    H.coat(body, [0, 1.05, -0.1], [1.16, 1.21, 1.06], NIGHT, { rows: 11, a0: 0.5, a1: 2.8, w: 0.14, len: 0.36 });
+    H.coat(body, [0, 1.2, 0.45], [0.91, 0.96, 0.73], 0x6a58a4, { rows: 9, a0: 0.4, a1: 2.6, w: 0.12, len: 0.3, skip: function (a) { return Math.abs(a) > 1.5; } });
+    H.coat(body, [0, 2.3, 0.25], [0.57, 0.64, 0.52], 0x3f9a78, { rows: 7, a0: 0.5, a1: 2.9, w: 0.085, len: 0.3 });
     var cape = add(body, CS.shell(1.32, 1.5, 1.2, CAPE_OUT, Math.PI, Math.PI, 0.25, 1.35));
     cape.position.set(0, 1.25, -0.05);
     var lining = add(body, CS.shell(1.26, 1.44, 1.14, CAPE_IN, Math.PI, Math.PI, 0.25, 1.35));
@@ -12529,14 +12865,16 @@ window.CS = window.CS || {};
       var s = i ? 1 : -1;
       var w = P[id] = pivot(body, s * 1.02, 1.6, -0.05);
       add(w, CS.ball(0.32, 0.85, 0.85, PLUME, 0, -0.38, -0.1));
-      for (var k = 0; k < 4; k++) {
-        add(w, CS.ball(0.08, 0.42, 0.18, IRID, 0, -1.0 - k * 0.04, 0.3 - k * 0.3));
-      }
+      var wc = new CS.nature.Cards();
+      for (var k = 0; k < 8; k++) H.feather(wc, [s * 0.12, -0.85 + k * 0.02, 0.5 - k * 0.15], [s * 0.05, -1, -0.1 - k * 0.1], [s, 0.2, 0], 0.15, 0.75, 0, H.lin(k % 2 ? 0x3fae7a : 0x2f8a6e), 0.06, 3);
+      add(w, H.mesh(wc.geometry(), CS.nature.plume()));
+      H.coat(w, [0, -0.38, -0.1], [0.33, 0.86, 0.86], NIGHT, { rows: 9, a0: 0.3, a1: 2.7, w: 0.12, len: 0.32 });
     });
 
     add(body, CS.ball(0.55, 0.62, 0.5, PLUME_L, 0, 2.3, 0.25));
     var head = P.head = pivot(body, 0, 2.95, 0.42);
     add(head, CS.ball(0.52, 0.5, 0.5, PLUME, 0, 0, 0));
+    H.coat(head, [0, 0, 0], [0.53, 0.51, 0.51], NIGHT, { rows: 8, a0: 0.3, a1: 2.7, w: 0.06, len: 0.17, skip: function (a, t) { return Math.abs(a) < 0.75 && t > 0.9; } });
     [[-0.28, 0.42, 0.16], [-0.1, 0.55, 0.2], [0.08, 0.62, 0.22], [0.25, 0.55, 0.2], [0.4, 0.4, 0.15]].forEach(function (c) {
       add(head, CS.ball(c[2], c[2] * 1.15, 0.1, COMB, 0, c[1], c[0]));
     });
@@ -12644,6 +12982,7 @@ window.CS = window.CS || {};
     spawn: function (def) {
       CS.bosses.clear();
       var m = LOOKS[def.look]();
+      CS.melt(m.group);
       CS.bake(m.group);
       var root = new THREE.Group();
       root.add(m.group);
@@ -13110,9 +13449,8 @@ window.CS = window.CS || {};
     [-1, 1].forEach(function (s) { add(g, CS.ball(0.55, 0.38, 0.7, { color: 0x7a4428, rough: 0.35 }, s * 0.7, 0.3, 0.2)); add(g, CS.ball(0.5, 0.12, 0.62, { color: 0xffe4f0, rough: 0.5 }, s * 0.7, 0.58, 0.2)); });
     var body = P.body = pivot(g, 0, 0.6, 0);
     // layers: a gobstopper, sucked down to show its colours
-    for (var i = 0; i < 7; i++) { var y = -1.2 + i * 0.4, r = Math.sqrt(Math.max(0.05, 1 - y * y / 2.4)); add(body, CS.ball(1.62 * r, 0.32, 1.5 * r, { color: STRIPE[i], rough: 0.12 }, 0, 1.45 + y, 0)); }
-    add(body, CS.ball(1.46, 1.38, 1.36, PINK, 0, 1.45, 0));
-    for (var d = 0; d < 26; d++) { var a = d * 2.4, v = -0.9 + (d / 26) * 1.8, rr = Math.sqrt(1 - v * v * 0.8); add(body, CS.ball(0.1, 0.1, 0.1, { color: STRIPE[(d * 2) % 7], rough: 0.15 }, Math.sin(a) * 1.48 * rr, 1.45 + v * 1.3, Math.cos(a) * 1.4 * rr)); }
+    for (var i = 0; i < 9; i++) add(body, CS.shell(1.62, 1.5, 1.5, { color: STRIPE[i % 7], rough: 0.12 }, 0, 6.2832, i * 0.34907, 0.35)).position.y = 1.45;
+    for (var d = 0; d < 26; d++) { var a = d * 2.4, v = -0.9 + (d / 26) * 1.8, rr = Math.sqrt(1 - v * v * 0.8); add(body, CS.ball(0.1, 0.1, 0.1, { color: STRIPE[(d * 2) % 7], rough: 0.15 }, Math.sin(a) * 1.62 * rr, 1.45 + v * 1.34, Math.cos(a) * 1.5 * rr)); }
     // the royal cape of candyfloss
     [[-1.2, 2.5], [-0.7, 2.75], [0, 2.8], [0.7, 2.75], [1.2, 2.5]].forEach(function (c) { add(body, CS.ball(0.42, 0.34, 0.5, { color: 0xffc8e4, tex: 'fluff', rough: 1 }, c[0], c[1], 0.1)); });
     add(body, CS.shell(1.7, 2.0, 1.5, { color: 0xa85aff, rough: 0.8, side: true }, Math.PI, Math.PI, 0.35, 1.35)).position.set(0, 1.0, -0.2);
@@ -13225,13 +13563,32 @@ window.CS = window.CS || {};
     return { group: g, parts: P, scale: 1.08, arrive: 'drop', lightColor: 0xffc46a, lightY: 3.4, puff: 0xffe0a0 };
   };
 
+  /* A band of a headcloth: one long curve over the crown, behind the ears and
+     out over the shoulders, open in front for the face. t0, t1: how far down. */
+  function drape(t0, t1) {
+    var A = 44, P = [], U = [], I = [];
+    for (var j = 0; j <= 4; j++) for (var i = 0; i <= A; i++) {
+      var t = t0 + (t1 - t0) * j / 4, gap = 0.62 + 0.18 * Math.sin(t * 3.1), a = 3.14159 + (i / A - 0.5) * 2 * (3.14159 - gap * Math.min(1, Math.max(0, t - 0.12) * 7));
+      var r = 1.02 * Math.sqrt(1 - Math.pow(1 - Math.min(1, t * 2.6), 2)) + 0.34 * Math.pow(t, 1.4) + Math.sin(a * 9) * 0.018 * t, y = 1.06 - 2.25 * Math.pow(t, 1.25);
+      P.push(Math.sin(a) * r, y, Math.cos(a) * r * 0.88 - 0.04); U.push(i / A, t);
+      if (i < A && j < 4) { var q = j * (A + 1) + i; I.push(q, q + A + 1, q + 1, q + 1, q + A + 1, q + A + 2); }
+    }
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); g.userData.baked = true;
+    return g;
+  }
+  /* A horn, or anything else that tapers along a bend: melts into one. */
+  function horn(p, pts, r0, r1, m) {
+    var c = new THREE.CatmullRomCurve3(pts.map(function (q) { return new THREE.Vector3(q[0], q[1], q[2]); })), n = 16;
+    for (var i = 0; i <= n; i++) { var v = c.getPoint(i / n), r = r0 + (r1 - r0) * i / n; add(p, CS.ball(r, r, r, m, v.x, v.y, v.z)); }
+  }
+
   /* ---------------------------------------------- 7. QUEEN NEFERTITBIT */
   LOOKS.sphinx = function () {
     var R = rig(), g = R.g, P = R.P;
     var SAND = { color: 0xe0b06a, tex: 'grain', rough: 0.8 }, SAND_D = { color: 0xc08c48, tex: 'grain', rough: 0.85 }, LAP = { color: 0x2a5ac0, rough: 0.35 }, TEAL = { color: 0x2aa8a0, rough: 0.35 };
-    add(g, CS.box(4.0, 0.5, 3.2, SAND_D, 0, 0.25, 0)); add(g, CS.box(3.6, 0.2, 2.9, GOLD, 0, 0.58, 0));
+    add(g, CS.cyl(2.15, 2.35, 0.5, SAND_D, 0, 0.25, 0, 40)).scale.z = 0.84; add(g, CS.cyl(1.95, 2.0, 0.2, GOLD, 0, 0.58, 0, 40)).scale.z = 0.84;
     add(g, CS.ball(1.35, 1.1, 1.5, SAND, 0, 1.45, -0.5)); [-1, 1].forEach(function (s) { add(g, CS.ball(0.6, 0.62, 0.85, SAND, s * 1.15, 1.1, -0.6)); });
-    var tail = P.tail = pivot(g, 1.2, 1.1, -1.4); for (var t = 0; t < 7; t++) add(tail, CS.ball(0.14, 0.2, 0.14, t === 6 ? LAP : SAND, 0.3 + Math.sin(t * 0.5) * 0.5, t * 0.28, -0.2));
+    var tail = P.tail = pivot(g, 1.2, 1.1, -1.4); horn(tail, [0, 1, 2, 3, 4, 5].map(function (t) { return [0.3 + Math.sin(t * 0.55) * 0.5, t * 0.3, -0.2]; }), 0.17, 0.11, SAND); add(tail, CS.ball(0.17, 0.26, 0.17, LAP, 0.48, 1.7, -0.2));
     var body = P.body = pivot(g, 0, 0.7, 0.2);
     add(body, CS.ball(1.05, 1.35, 0.95, SAND, 0, 1.3, 0.1));
     // the great collar
@@ -13240,7 +13597,7 @@ window.CS = window.CS || {};
     var head = P.head = pivot(body, 0, 3.05, 0.2);
     add(head, CS.ball(0.8, 0.84, 0.74, { color: 0xecc080, rough: 0.6 }, 0, 0.12, 0.06));
     // the striped headcloth
-    for (var i = 0; i < 9; i++) { var m = i % 2 ? LAP : GOLD, y = 0.95 - i * 0.24, w = 0.72 + Math.min(i, 5) * 0.11; [-1, 1].forEach(function (s) { if (i > 1) add(head, CS.box(0.3, 0.25, 0.75, m, s * (w + 0.08), y, -0.12)); }); add(head, CS.ball(w + 0.16, 0.16, 0.82, m, 0, y, -0.3)); }
+    for (var i = 0; i < 12; i++) add(head, new THREE.Mesh(drape(i / 12, (i + 1) / 12), CS.mat({ color: (i % 2 ? LAP : GOLD).color, rough: 0.4, metal: i % 2 ? 0 : 0.3, side: true })));
     add(head, CS.cyl(0.86, 0.86, 0.18, GOLD, 0, 0.72, 0.02, 24)); strut(head, [0, 0.74, 0.84], [0, 1.2, 0.95], 0.09, 0.06, GOLD); add(head, CS.ball(0.16, 0.2, 0.1, TEAL, 0, 1.24, 0.95));
     eyes(head, 0.32, 0.26, 0.66, 0.2, { iris: 0x2a8a60, lash: true }); [-1, 1].forEach(function (s) { var k = add(head, CS.box(0.5, 0.05, 0.06, INK, s * 0.46, 0.46, 0.68)); k.rotation.z = s * 0.12; k = add(head, CS.box(0.34, 0.045, 0.06, INK, s * 0.62, 0.2, 0.62)); k.rotation.z = -s * 0.25; add(head, CS.cone(0.22, 0.4, { color: 0xecc080, rough: 0.7 }, s * 0.55, 1.1, -0.1, 4)); });
     add(head, CS.ball(0.12, 0.09, 0.1, { color: 0x8a4a3a, rough: 0.4 }, 0, 0.02, 0.8)); maw(P, head, 0.3, -0.24, 0.72, { color: 0xecc080, rough: 0.6 }); add(head, CS.ball(0.26, 0.06, 0.1, { color: 0xc83a4a, rough: 0.3 }, 0, -0.18, 0.82));
@@ -13265,8 +13622,8 @@ window.CS = window.CS || {};
       else { add(a, CS.cyl(0.72, 0.72, 0.12, { color: 0xf2d09a, rough: 0.6 }, 0, -1.2, 0.36, 24)).rotation.x = Math.PI / 2; add(a, CS.torus(0.72, 0.08, 0, STEEL, 0, -1.2, 0.38)); add(a, CS.ball(0.2, 0.2, 0.1, { color: 0xe8203a, rough: 0.15 }, 0, -1.2, 0.46)); }
     });
     var head = P.head = pivot(body, 0, 4.0, 0);
-    scoop(head, 1.14, 0.15, 0xffb8d0, 10); eyes(head, 0.4, 0.28, 0.86, 0.25, { brow: STEEL }); [-1, 1].forEach(function (s) { add(head, CS.ball(0.17, 0.11, 0.07, { color: 0xff7aa0, rough: 0.7 }, s * 0.74, 0.02, 0.82)); });
-    maw(P, head, 0.4, -0.18, 0.92, { color: 0xffb8d0, rough: 0.45 });
+    scoop(head, 1.14, 0.15, 0xffb8d0, 10); eyes(head, 0.4, 0.28, 1.04, 0.25, { brow: STEEL }); [-1, 1].forEach(function (s) { add(head, CS.ball(0.17, 0.11, 0.07, { color: 0xff7aa0, rough: 0.7 }, s * 0.76, 0.02, 0.96)); });
+    maw(P, head, 0.4, -0.18, 1.1, { color: 0xffb8d0, rough: 0.45 });
     scoop(head, 0.84, 1.12, 0xfff4dc, 9); for (var sp = 0; sp < 16; sp++) { var sa = sp * 2.4; add(head, CS.box(0.16, 0.05, 0.05, { color: [0xff5a8a, 0x5ac8ff, 0xffd03a, 0x7ad86a][sp % 4], rough: 0.4 }, Math.sin(sa) * 0.62, 1.5 - (sp % 5) * 0.07, Math.cos(sa) * 0.62)).rotation.set(0, sa, 0.5); }
     add(head, CS.ball(0.32, 0.31, 0.32, { color: 0xe8183a, rough: 0.08 }, 0, 1.98, 0)); var stem = add(head, CS.cyl(0.03, 0.03, 0.5, { color: 0x5a8a34 }, 0.1, 2.4, 0, 6)); stem.rotation.z = -0.4;
     var waf = add(head, CS.box(0.12, 1.0, 0.5, WAF, -0.75, 1.6, -0.2)); waf.rotation.z = 0.5;
@@ -13279,10 +13636,10 @@ window.CS = window.CS || {};
     var R = rig(), g = R.g, P = R.P;
     var FUR = { color: 0xe8e4f4, tex: 'fluff', rough: 0.95 }, FUR_D = { color: 0xb8b0d8, tex: 'fluff', rough: 0.95 }, HORN = { color: 0x5a5478, rough: 0.35 }, HOOF = { color: 0x34304a, rough: 0.4 };
     var Z = P.zap = glow(0xfff06a);
-    function bolt(p, x, y, z, s, rz) { var b = add(p, new THREE.Group()); b.position.set(x, y, z); b.scale.setScalar(s); b.rotation.z = rz || 0; [[0.12, 0.5, -0.4], [0, 0, 0.95], [-0.12, -0.5, -0.4]].forEach(function (k, i) { var m = add(b, CS.box(i === 1 ? 0.5 : 0.16, i === 1 ? 0.15 : 0.75, 0.1, Z, k[0], k[1], 0, 0)); m.rotation.z = i === 1 ? 0.2 : k[2]; }); return b; }
+    function bolt(p, x, y, z, s, rz) { var b = add(p, new THREE.Group()); b.position.set(x, y, z); b.scale.setScalar(s); b.rotation.z = rz || 0; [[0.28, 0.85, -0.12, 0.02, 0.02, 0.12], [-0.12, 0.02, 0.2, 0.07, 0.12, 0.11], [0.2, 0.07, -0.3, -0.9, 0.11, 0.01]].forEach(function (q) { var dx = q[2] - q[0], dy = q[3] - q[1], m = add(b, CS.cyl(q[5], q[4], Math.sqrt(dx * dx + dy * dy) + 0.05, Z, (q[0] + q[2]) / 2, (q[1] + q[3]) / 2, 0, 14)); m.rotation.z = Math.atan2(-dx, dy); m.scale.z = 0.6; }); return b; }
     [-1, 1].forEach(function (s) { add(g, CS.ball(0.5, 0.75, 0.55, FUR, s * 0.68, 1.0, -0.05)); add(g, CS.cyl(0.2, 0.22, 0.6, FUR_D, s * 0.72, 0.45, 0.05, 12)); add(g, CS.ball(0.32, 0.2, 0.42, HOOF, s * 0.72, 0.16, 0.14)); });
     var body = P.body = pivot(g, 0, 1.1, 0);
-    add(body, CS.ball(1.3, 1.35, 1.12, FUR, 0, 1.1, 0)); for (var i = 0; i < 16; i++) { var a = i * 2.4; add(body, CS.ball(0.4, 0.34, 0.36, i % 2 ? FUR : FUR_D, Math.sin(a) * 1.08, 0.5 + (i % 5) * 0.4, Math.cos(a) * 0.9 - 0.15)); }
+    add(body, CS.ball(1.3, 1.35, 1.12, FUR, 0, 1.1, 0)); for (var i = 0; i < 16; i++) { var a = i * 2.4; add(body, CS.ball(0.4, 0.34, 0.36, FUR, Math.sin(a) * 1.08, 0.5 + (i % 5) * 0.4, Math.cos(a) * 0.9 - 0.15)); }
     bolt(body, 0, 1.15, 1.22, 1.15);
     // copper coils round the middle: he ate them, they stayed
     [0.1, 0.28, 0.46].forEach(function (y) { add(body, CS.torus(1.28, 0.07, 0, { color: 0xc87a4a, rough: 0.25, metal: 0.7 }, 0, y + 0.1, 0)).rotation.x = Math.PI / 2; });
@@ -13295,7 +13652,7 @@ window.CS = window.CS || {};
       var e = add(head, new THREE.Mesh(CS.ball(1, 1, 1).geometry, P.eyeMat)); e.position.set(s * 0.34, 0.26, 0.58); e.scale.set(0.19, 0.2, 0.1); add(head, CS.box(0.2, 0.06, 0.05, INK, s * 0.33, 0.25, 0.68)); var b = add(head, CS.box(0.42, 0.13, 0.2, FUR_D, s * 0.34, 0.5, 0.6)); b.rotation.z = s * 0.4;
       var ear = add(head, CS.ball(0.4, 0.14, 0.2, FUR_D, s * 0.95, 0.1, -0.05)); ear.rotation.z = -s * 0.3;
       // horns, swept back, ringed, crackling at the tips
-      var pts = [[0.34, 0.65, 0.05], [0.6, 1.15, -0.1], [0.95, 1.5, -0.35], [1.4, 1.6, -0.55], [1.75, 1.4, -0.6]]; for (var h = 0; h < 4; h++) strut(head, [s * pts[h][0], pts[h][1], pts[h][2]], [s * pts[h + 1][0], pts[h + 1][1], pts[h + 1][2]], 0.24 - h * 0.05, 0.19 - h * 0.05, HORN);
+      var pts = [[0.34, 0.65, 0.05], [0.6, 1.15, -0.1], [0.95, 1.5, -0.35], [1.4, 1.6, -0.55], [1.75, 1.4, -0.6]]; horn(head, pts.map(function (q) { return [s * q[0], q[1], q[2]]; }), 0.25, 0.075, HORN);
       var tip = add(head, new THREE.Mesh(CS.ball(1, 1, 1).geometry, Z)); tip.position.set(s * 1.78, 1.36, -0.6); tip.scale.setScalar(0.15);
     });
     [[-0.2, 0.8, 0.3], [0, 0.95, 0.15], [0.22, 0.82, 0.25]].forEach(function (c) { var m = add(head, CS.cone(0.16, 0.6, FUR, c[0], c[1], c[2], 6)); m.rotation.z = -c[0] * 1.6; });
@@ -13335,7 +13692,7 @@ window.CS = window.CS || {};
     var R = rig(), g = R.g, P = R.P;
     var SK = { color: 0x5ad88a, rough: 0.25 }, SK_D = { color: 0x38a868, rough: 0.3 }, ROBE = { color: 0x5a2ab8, rough: 0.5 }, ROBE_D = { color: 0x3a1880, rough: 0.55 }, CHROME = { color: 0xc8c4e8, rough: 0.2, metal: 0.6 };
     // tentacles for feet, under a flying saucer of a collar
-    P.tents = []; for (var i = 0; i < 8; i++) { var a = i / 8 * 6.283, t = pivot(g, Math.sin(a) * 0.95, 1.0, Math.cos(a) * 0.85); t.rotation.y = a; for (var k = 0; k < 5; k++) { add(t, CS.ball(0.34 - k * 0.05, 0.26, 0.36 - k * 0.04, k % 2 ? SK_D : SK, 0, -0.15 - k * 0.17, 0.12 + k * 0.28)); } P.tents.push(t); }
+    P.tents = []; for (var i = 0; i < 8; i++) { var a = i / 8 * 6.283, t = pivot(g, Math.sin(a) * 0.95, 1.0, Math.cos(a) * 0.85); t.rotation.y = a; for (var k = 0; k < 5; k++) { add(t, CS.ball(0.34 - k * 0.05, 0.26, 0.36 - k * 0.04, SK, 0, -0.15 - k * 0.17, 0.12 + k * 0.28)); } P.tents.push(t); }
     var body = P.body = pivot(g, 0, 0.8, 0);
     add(body, CS.ball(1.4, 1.25, 1.25, ROBE, 0, 1.05, 0)); add(body, CS.ball(1.0, 0.95, 0.55, SK, 0, 1.0, 0.88)); for (var b = 0; b < 4; b++) add(body, CS.ball(0.62 - b * 0.08, 0.07, 0.12, SK_D, 0, 0.5 + b * 0.32, 1.42 - Math.abs(b - 1.5) * 0.07));
     for (var s1 = 0; s1 < 20; s1++) { var sa = 1.0 + s1 * 0.22; add(body, CS.ball(0.06, 0.06, 0.06, { color: 0xfff4b0, rough: 0.4, emissive: 0x6a5a20 }, Math.sin(sa) * 1.36, 0.6 + hash(s1) * 1.0, Math.cos(sa) * 1.22)); }
@@ -13643,7 +14000,7 @@ window.CS = window.CS || {};
             'You are still a chicken. The turkeys are relieved.</p>'
           : '<h1>CHICKEN SANDY</h1>' +
             '<h2>&#9829; GOOD FOOD &#183; HAPPY CHICKEN &#9829;</h2>' +
-            '<p>Twelve islands. Twelve hungry bosses. One princess to rescue. You are the chef. You are also a chicken.</p>') +
+            '<p>Twelve lands. Twelve hungry bosses. One princess to rescue. You are the chef. You are also a chicken.</p>') +
         (CS.daylight ? '<p class="timeofday">' + CS.daylight.greeting() + '</p>' : '') +
         (saved
           ? '<p style="color:var(--gold)">Sandy is at ' + CS.levelTag(saved.reached) + ', ' + CS.worldOf(saved.reached).name +
@@ -14676,10 +15033,10 @@ window.CS = window.CS || {};
   /* ---------------------------------------------------------- the princess */
   /* A flounce: cloth hung in folds from a waist (r0, y0) to a hem (r1, y1),
      gathered tight at the top and swinging wide at the bottom. */
-  function flounce(r0, y0, r1, y1, folds, deep, ph) {
+  function flounce(r0, y0, r1, y1, folds, deep, ph, t0, off) {
     var A = folds * 8, H = 8, P = [], U = [], I = [];
     for (var j = 0; j <= H; j++) for (var i = 0; i <= A; i++) {
-      var t = j / H, a = i / A * 6.28318, w = Math.sin(a * folds + ph), r = r0 + (r1 - r0) * Math.pow(t, 0.62) + (w * 0.7 + Math.sin(a * folds * 2 + ph) * 0.2) * deep * (0.15 + t * 0.85);
+      var t = (t0 || 0) + j / H * (1 - (t0 || 0)), a = i / A * 6.28318, w = Math.sin(a * folds + ph), r = r0 + (r1 - r0) * Math.sin(t * 1.4) / 0.985 + (off || 0) + (w * 0.7 + Math.sin(a * folds * 2 + ph) * 0.2) * deep * (0.15 + t * 0.85);
       P.push(Math.sin(a) * r, y0 + (y1 - y0) * t + w * deep * 0.22 * t, Math.cos(a) * r * 0.93); U.push(i / A * 4, t);
       if (i < A && j < H) { var q = j * (A + 1) + i; I.push(q, q + A + 1, q + A + 2, q, q + A + 2, q + 1); }
     }
@@ -14690,21 +15047,20 @@ window.CS = window.CS || {};
     var g = new THREE.Group(), P = {}, H = CS.plumage;
     var GOWN = { color: 0xe8628f, rough: 0.5, side: true }, DEEP = { color: 0xc8457a, rough: 0.5, side: true }, PALE = { color: 0xffa8c4, rough: 0.5, side: true }, LACE = { color: 0xfff6f2, rough: 0.86, side: true };
     var GOLD = { color: 0xf2bf3e, rough: 0.22, metal: 0.75, emissive: 0x2a1a00 }, GEM = { color: 0x58d0f0, rough: 0.05, emissive: 0x0a3a50 }, PEARL = { color: 0xfffaf2, rough: 0.12 };
-    var hen = { hex: 0xf4b860, neck: 0xffd288, hex3: 0xd98c34, pattern: 0, fine: true, eyes: 'sweet', plump: 1.16, comb: 0.05, up: -0.09, head: 1.62 };
+    var hen = { hex: 0xfad08c, neck: 0xffd795, hex3: 0xf2bb70, pattern: 0, fine: true, eyes: 'sweet', plump: 1.16, up: -0.15, head: 1.66 };
     function cloth(geo, m) { return add(g, H.mesh(geo, CS.mat(m))); }
 
     // the gown: three flounces, each with a deep band of lace at its hem
-    [[0.48, 0.38, 0.82, 0.03, 14, 0.055, GOWN, 0], [0.42, 0.6, 0.7, 0.27, 13, 0.045, PALE, 1], [0.37, 0.8, 0.585, 0.49, 12, 0.036, GOWN, 2]].forEach(function (f) {
+    [[0.5, 0.36, 0.82, 0.03, 14, 0.075, GOWN, 0], [0.47, 0.55, 0.7, 0.25, 13, 0.062, PALE, 1], [0.42, 0.72, 0.6, 0.45, 12, 0.05, GOWN, 2]].forEach(function (f) {
       cloth(flounce(f[0], f[1], f[2], f[3], f[4], f[5], f[7]), f[6]);
-      var k = 0.8, r = f[0] + (f[2] - f[0]) * Math.pow(k, 0.62), y = f[1] + (f[3] - f[1]) * k;
-      cloth(flounce(r + 0.004, y, f[2] + 0.016, f[3] - 0.018, f[4], f[5] * 1.02, f[7]), LACE);
-      for (var i = 0; i < f[4]; i++) { var a = (i / f[4]) * 6.28318 + (1.5708 - f[7]) / f[4], R = r + f[5] * 0.72; add(g, CS.ball(0.014, 0.014, 0.012, GOLD, Math.sin(a) * R, y + 0.012, Math.cos(a) * R * 0.93)); }
+      var k = 0.8, r = f[0] + (f[2] - f[0]) * Math.sin(k * 1.4) / 0.985, y = f[1] + (f[3] - f[1]) * k;
+      cloth(flounce(f[0], f[1], f[2], f[3], f[4], f[5], f[7], k, 0.007), LACE);
+      for (var i = 0; i < f[4]; i++) { var a = (i / f[4]) * 6.28318 + (1.5708 - f[7]) / f[4], R = r + f[5] * 0.72; add(g, CS.ball(0.013, 0.013, 0.012, PEARL, Math.sin(a) * R, y + 0.012, Math.cos(a) * R * 0.93)); }
     });
     var body = P.body = new THREE.Group(); body.position.y = 0.62; g.add(body);
-    add(body, CS.ball(0.425, 0.37, 0.4, GOWN, 0, 0.22, 0));                        // plump, and laced in about it
-    add(body, CS.shell(0.44, 0.385, 0.415, LACE, 0, 6.2832, 0.86, 0.14)).position.y = 0.22;
-    var sash = add(body, CS.torus(0.4, 0.036, 0, GOLD, 0, 0.1, 0)); sash.rotation.x = Math.PI / 2; sash.scale.y = 0.94;
-    for (var q = 0; q < 4; q++) [-1, 1].forEach(function (s) { add(body, CS.cyl(0.006, 0.006, 0.12, GOLD, 0, 0.18 + q * 0.06, 0.405 - q * 0.012, 6)).rotation.z = s * 0.95; });
+    add(body, CS.ball(0.485, 0.39, 0.46, GOWN, 0, 0.17, 0));                        // plump, and laced in about it
+    [[0, PALE], [0.72, LACE]].forEach(function (f) { add(body, H.mesh(flounce(0.37, 0.485, 0.5, 0.31, 16, 0.024, 0, f[0], f[0] ? 0.005 : 0), CS.mat(f[1]))); });      // a soft frill off the shoulder
+    for (var q = 0; q < 4; q++) [-1, 1].forEach(function (s) { add(body, CS.cyl(0.006, 0.006, 0.12, GOLD, 0, 0.12 + q * 0.05, 0.458 - Math.abs(q * 0.05 - 0.05) * 0.06, 6)).rotation.z = s * 0.95; });
     [-1, 1].forEach(function (s) {                                                 // the bow, with its tails flying
       add(body, CS.ball(0.17, 0.1, 0.06, DEEP, s * 0.17, 0.12, -0.44)).rotation.z = s * 0.4;
       add(body, CS.box(0.11, 0.42, 0.02, DEEP, s * 0.09, -0.1, -0.5)).rotation.set(0.25, 0, s * 0.18);
@@ -14712,26 +15068,26 @@ window.CS = window.CS || {};
     add(body, CS.ball(0.06, 0.06, 0.05, GOLD, 0, 0.12, -0.46));
 
     ['wingL', 'wingR'].forEach(function (id, k) {
-      var s = k ? 1 : -1, w = P[id] = new THREE.Group(), in_ = H.wing(hen, s);
+      var s = k ? 1 : -1, w = P[id] = new THREE.Group(), in_ = new THREE.Group();
       w.position.set(s * 0.37, 0.4, 0.05); body.add(w);
-      in_.scale.setScalar(1.35); in_.rotation.set(-1.08, 0, 0); in_.position.set(s * 0.03, -0.02, 0); w.add(in_);
-      add(w, CS.ball(0.14, 0.12, 0.15, PALE, 0, 0.0, 0)); add(w, CS.torus(0.11, 0.028, 0, LACE, s * 0.01, -0.07, 0)).rotation.x = Math.PI / 2;      // puffed sleeves
+      H.softWing(in_, s, hen.neck, hen.hex3); in_.rotation.set(-0.35, s * 0.15, s * 0.2); w.add(in_);
+      add(w, CS.ball(0.155, 0.14, 0.165, PALE, 0, 0.0, 0)); add(w, CS.torus(0.11, 0.028, 0, LACE, s * 0.01, -0.07, 0)).rotation.x = Math.PI / 2;      // puffed sleeves
     });
     var tl = H.tail(hen); tl.scale.setScalar(1.45); tl.position.set(0, 0.2, -0.36); body.add(tl); P.tail = tl;
 
     var head = P.head = new THREE.Group(); head.position.set(0, 0.42, 0); body.add(head);
     var nk = H.neckHead(hen); nk.g.scale.setScalar(1.95); nk.g.position.set(0, 0.06, -0.12); head.add(nk.g); P.jaw = nk.jaw;
-    for (var p = 0; p < 17; p++) { var pa = (p - 8) * 0.17; add(head, CS.ball(0.026, 0.026, 0.026, PEARL, Math.sin(pa) * 0.335, 0.085 - Math.cos(pa) * 0.075, -0.1 + Math.cos(pa) * 0.36)); }
-    add(head, CS.ball(0.045, 0.06, 0.026, GEM, 0, -0.05, 0.285)); add(head, CS.torus(0.05, 0.01, 0, GOLD, 0, -0.05, 0.28));
+    for (var p = 0; p < 17; p++) { var pa = (p - 8) * 0.17; add(head, CS.ball(0.026, 0.026, 0.026, PEARL, Math.sin(pa) * 0.4, 0.11 - Math.cos(pa) * 0.07, -0.07 + Math.cos(pa) * 0.475)); }
+    add(head, CS.ball(0.045, 0.06, 0.026, GEM, 0, -0.02, 0.45)); add(head, CS.torus(0.05, 0.01, 0, GOLD, 0, -0.02, 0.445));
     // the tiara, set in front of her comb, and a pearl at each ear
-    var ti = nk.skull.add(new THREE.Group()).children.slice(-1)[0]; ti.position.set(0, 0.066, 0.03); ti.rotation.x = -0.12;
+    var ti = nk.skull.add(new THREE.Group()).children.slice(-1)[0]; ti.position.set(0, 0.078, 0.034); ti.rotation.x = 0.16; ti.scale.setScalar(0.95);
     add(ti, CS.torus(0.058, 0.005, 0, GOLD, 0, 0, 0)).rotation.x = Math.PI / 2;
     [-3, -2, -1, 0, 1, 2, 3].forEach(function (k) {
-      var an = k * 0.34, h = 0.062 - Math.abs(k) * 0.012, x = Math.sin(an) * 0.058, z = Math.cos(an) * 0.058;
-      add(ti, CS.cone(0.0085, h, GOLD, x, h / 2, z, 8)); add(ti, CS.ball(0.006, 0.006, 0.006, k ? PEARL : GEM, x, h + 0.003, z));
+      var an = k * 0.34, h = 0.034 - Math.abs(k) * 0.006, x = Math.sin(an) * 0.058, z = Math.cos(an) * 0.058;
+      add(ti, CS.cone(0.0075, h, GOLD, x, h / 2, z, 8)); add(ti, CS.ball(0.006, 0.006, 0.006, k ? PEARL : GEM, x, h + 0.003, z));
     });
     add(ti, CS.ball(0.0095, 0.012, 0.006, GEM, 0, 0.016, 0.062));
-    [-1, 1].forEach(function (s) { add(nk.skull, CS.ball(0.0105, 0.013, 0.0105, PEARL, s * 0.08, -0.035, 0.0)); });
+    [-1, 1].forEach(function (s) { add(nk.skull, CS.ball(0.0105, 0.013, 0.0105, PEARL, s * 0.106, -0.03, 0.012)); });
     g.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     CS.bake(g);
     return { group: g, parts: P };

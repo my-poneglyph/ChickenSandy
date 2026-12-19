@@ -100,9 +100,8 @@ window.CS = window.CS || {};
     [-1, 1].forEach(function (s) { add(g, CS.ball(0.55, 0.38, 0.7, { color: 0x7a4428, rough: 0.35 }, s * 0.7, 0.3, 0.2)); add(g, CS.ball(0.5, 0.12, 0.62, { color: 0xffe4f0, rough: 0.5 }, s * 0.7, 0.58, 0.2)); });
     var body = P.body = pivot(g, 0, 0.6, 0);
     // layers: a gobstopper, sucked down to show its colours
-    for (var i = 0; i < 7; i++) { var y = -1.2 + i * 0.4, r = Math.sqrt(Math.max(0.05, 1 - y * y / 2.4)); add(body, CS.ball(1.62 * r, 0.32, 1.5 * r, { color: STRIPE[i], rough: 0.12 }, 0, 1.45 + y, 0)); }
-    add(body, CS.ball(1.46, 1.38, 1.36, PINK, 0, 1.45, 0));
-    for (var d = 0; d < 26; d++) { var a = d * 2.4, v = -0.9 + (d / 26) * 1.8, rr = Math.sqrt(1 - v * v * 0.8); add(body, CS.ball(0.1, 0.1, 0.1, { color: STRIPE[(d * 2) % 7], rough: 0.15 }, Math.sin(a) * 1.48 * rr, 1.45 + v * 1.3, Math.cos(a) * 1.4 * rr)); }
+    for (var i = 0; i < 9; i++) add(body, CS.shell(1.62, 1.5, 1.5, { color: STRIPE[i % 7], rough: 0.12 }, 0, 6.2832, i * 0.34907, 0.35)).position.y = 1.45;
+    for (var d = 0; d < 26; d++) { var a = d * 2.4, v = -0.9 + (d / 26) * 1.8, rr = Math.sqrt(1 - v * v * 0.8); add(body, CS.ball(0.1, 0.1, 0.1, { color: STRIPE[(d * 2) % 7], rough: 0.15 }, Math.sin(a) * 1.62 * rr, 1.45 + v * 1.34, Math.cos(a) * 1.5 * rr)); }
     // the royal cape of candyfloss
     [[-1.2, 2.5], [-0.7, 2.75], [0, 2.8], [0.7, 2.75], [1.2, 2.5]].forEach(function (c) { add(body, CS.ball(0.42, 0.34, 0.5, { color: 0xffc8e4, tex: 'fluff', rough: 1 }, c[0], c[1], 0.1)); });
     add(body, CS.shell(1.7, 2.0, 1.5, { color: 0xa85aff, rough: 0.8, side: true }, Math.PI, Math.PI, 0.35, 1.35)).position.set(0, 1.0, -0.2);
@@ -215,13 +214,32 @@ window.CS = window.CS || {};
     return { group: g, parts: P, scale: 1.08, arrive: 'drop', lightColor: 0xffc46a, lightY: 3.4, puff: 0xffe0a0 };
   };
 
+  /* A band of a headcloth: one long curve over the crown, behind the ears and
+     out over the shoulders, open in front for the face. t0, t1: how far down. */
+  function drape(t0, t1) {
+    var A = 44, P = [], U = [], I = [];
+    for (var j = 0; j <= 4; j++) for (var i = 0; i <= A; i++) {
+      var t = t0 + (t1 - t0) * j / 4, gap = 0.62 + 0.18 * Math.sin(t * 3.1), a = 3.14159 + (i / A - 0.5) * 2 * (3.14159 - gap * Math.min(1, Math.max(0, t - 0.12) * 7));
+      var r = 1.02 * Math.sqrt(1 - Math.pow(1 - Math.min(1, t * 2.6), 2)) + 0.34 * Math.pow(t, 1.4) + Math.sin(a * 9) * 0.018 * t, y = 1.06 - 2.25 * Math.pow(t, 1.25);
+      P.push(Math.sin(a) * r, y, Math.cos(a) * r * 0.88 - 0.04); U.push(i / A, t);
+      if (i < A && j < 4) { var q = j * (A + 1) + i; I.push(q, q + A + 1, q + 1, q + 1, q + A + 1, q + A + 2); }
+    }
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); g.userData.baked = true;
+    return g;
+  }
+  /* A horn, or anything else that tapers along a bend: melts into one. */
+  function horn(p, pts, r0, r1, m) {
+    var c = new THREE.CatmullRomCurve3(pts.map(function (q) { return new THREE.Vector3(q[0], q[1], q[2]); })), n = 16;
+    for (var i = 0; i <= n; i++) { var v = c.getPoint(i / n), r = r0 + (r1 - r0) * i / n; add(p, CS.ball(r, r, r, m, v.x, v.y, v.z)); }
+  }
+
   /* ---------------------------------------------- 7. QUEEN NEFERTITBIT */
   LOOKS.sphinx = function () {
     var R = rig(), g = R.g, P = R.P;
     var SAND = { color: 0xe0b06a, tex: 'grain', rough: 0.8 }, SAND_D = { color: 0xc08c48, tex: 'grain', rough: 0.85 }, LAP = { color: 0x2a5ac0, rough: 0.35 }, TEAL = { color: 0x2aa8a0, rough: 0.35 };
-    add(g, CS.box(4.0, 0.5, 3.2, SAND_D, 0, 0.25, 0)); add(g, CS.box(3.6, 0.2, 2.9, GOLD, 0, 0.58, 0));
+    add(g, CS.cyl(2.15, 2.35, 0.5, SAND_D, 0, 0.25, 0, 40)).scale.z = 0.84; add(g, CS.cyl(1.95, 2.0, 0.2, GOLD, 0, 0.58, 0, 40)).scale.z = 0.84;
     add(g, CS.ball(1.35, 1.1, 1.5, SAND, 0, 1.45, -0.5)); [-1, 1].forEach(function (s) { add(g, CS.ball(0.6, 0.62, 0.85, SAND, s * 1.15, 1.1, -0.6)); });
-    var tail = P.tail = pivot(g, 1.2, 1.1, -1.4); for (var t = 0; t < 7; t++) add(tail, CS.ball(0.14, 0.2, 0.14, t === 6 ? LAP : SAND, 0.3 + Math.sin(t * 0.5) * 0.5, t * 0.28, -0.2));
+    var tail = P.tail = pivot(g, 1.2, 1.1, -1.4); horn(tail, [0, 1, 2, 3, 4, 5].map(function (t) { return [0.3 + Math.sin(t * 0.55) * 0.5, t * 0.3, -0.2]; }), 0.17, 0.11, SAND); add(tail, CS.ball(0.17, 0.26, 0.17, LAP, 0.48, 1.7, -0.2));
     var body = P.body = pivot(g, 0, 0.7, 0.2);
     add(body, CS.ball(1.05, 1.35, 0.95, SAND, 0, 1.3, 0.1));
     // the great collar
@@ -230,7 +248,7 @@ window.CS = window.CS || {};
     var head = P.head = pivot(body, 0, 3.05, 0.2);
     add(head, CS.ball(0.8, 0.84, 0.74, { color: 0xecc080, rough: 0.6 }, 0, 0.12, 0.06));
     // the striped headcloth
-    for (var i = 0; i < 9; i++) { var m = i % 2 ? LAP : GOLD, y = 0.95 - i * 0.24, w = 0.72 + Math.min(i, 5) * 0.11; [-1, 1].forEach(function (s) { if (i > 1) add(head, CS.box(0.3, 0.25, 0.75, m, s * (w + 0.08), y, -0.12)); }); add(head, CS.ball(w + 0.16, 0.16, 0.82, m, 0, y, -0.3)); }
+    for (var i = 0; i < 12; i++) add(head, new THREE.Mesh(drape(i / 12, (i + 1) / 12), CS.mat({ color: (i % 2 ? LAP : GOLD).color, rough: 0.4, metal: i % 2 ? 0 : 0.3, side: true })));
     add(head, CS.cyl(0.86, 0.86, 0.18, GOLD, 0, 0.72, 0.02, 24)); strut(head, [0, 0.74, 0.84], [0, 1.2, 0.95], 0.09, 0.06, GOLD); add(head, CS.ball(0.16, 0.2, 0.1, TEAL, 0, 1.24, 0.95));
     eyes(head, 0.32, 0.26, 0.66, 0.2, { iris: 0x2a8a60, lash: true }); [-1, 1].forEach(function (s) { var k = add(head, CS.box(0.5, 0.05, 0.06, INK, s * 0.46, 0.46, 0.68)); k.rotation.z = s * 0.12; k = add(head, CS.box(0.34, 0.045, 0.06, INK, s * 0.62, 0.2, 0.62)); k.rotation.z = -s * 0.25; add(head, CS.cone(0.22, 0.4, { color: 0xecc080, rough: 0.7 }, s * 0.55, 1.1, -0.1, 4)); });
     add(head, CS.ball(0.12, 0.09, 0.1, { color: 0x8a4a3a, rough: 0.4 }, 0, 0.02, 0.8)); maw(P, head, 0.3, -0.24, 0.72, { color: 0xecc080, rough: 0.6 }); add(head, CS.ball(0.26, 0.06, 0.1, { color: 0xc83a4a, rough: 0.3 }, 0, -0.18, 0.82));
@@ -255,8 +273,8 @@ window.CS = window.CS || {};
       else { add(a, CS.cyl(0.72, 0.72, 0.12, { color: 0xf2d09a, rough: 0.6 }, 0, -1.2, 0.36, 24)).rotation.x = Math.PI / 2; add(a, CS.torus(0.72, 0.08, 0, STEEL, 0, -1.2, 0.38)); add(a, CS.ball(0.2, 0.2, 0.1, { color: 0xe8203a, rough: 0.15 }, 0, -1.2, 0.46)); }
     });
     var head = P.head = pivot(body, 0, 4.0, 0);
-    scoop(head, 1.14, 0.15, 0xffb8d0, 10); eyes(head, 0.4, 0.28, 0.86, 0.25, { brow: STEEL }); [-1, 1].forEach(function (s) { add(head, CS.ball(0.17, 0.11, 0.07, { color: 0xff7aa0, rough: 0.7 }, s * 0.74, 0.02, 0.82)); });
-    maw(P, head, 0.4, -0.18, 0.92, { color: 0xffb8d0, rough: 0.45 });
+    scoop(head, 1.14, 0.15, 0xffb8d0, 10); eyes(head, 0.4, 0.28, 1.04, 0.25, { brow: STEEL }); [-1, 1].forEach(function (s) { add(head, CS.ball(0.17, 0.11, 0.07, { color: 0xff7aa0, rough: 0.7 }, s * 0.76, 0.02, 0.96)); });
+    maw(P, head, 0.4, -0.18, 1.1, { color: 0xffb8d0, rough: 0.45 });
     scoop(head, 0.84, 1.12, 0xfff4dc, 9); for (var sp = 0; sp < 16; sp++) { var sa = sp * 2.4; add(head, CS.box(0.16, 0.05, 0.05, { color: [0xff5a8a, 0x5ac8ff, 0xffd03a, 0x7ad86a][sp % 4], rough: 0.4 }, Math.sin(sa) * 0.62, 1.5 - (sp % 5) * 0.07, Math.cos(sa) * 0.62)).rotation.set(0, sa, 0.5); }
     add(head, CS.ball(0.32, 0.31, 0.32, { color: 0xe8183a, rough: 0.08 }, 0, 1.98, 0)); var stem = add(head, CS.cyl(0.03, 0.03, 0.5, { color: 0x5a8a34 }, 0.1, 2.4, 0, 6)); stem.rotation.z = -0.4;
     var waf = add(head, CS.box(0.12, 1.0, 0.5, WAF, -0.75, 1.6, -0.2)); waf.rotation.z = 0.5;
@@ -269,10 +287,10 @@ window.CS = window.CS || {};
     var R = rig(), g = R.g, P = R.P;
     var FUR = { color: 0xe8e4f4, tex: 'fluff', rough: 0.95 }, FUR_D = { color: 0xb8b0d8, tex: 'fluff', rough: 0.95 }, HORN = { color: 0x5a5478, rough: 0.35 }, HOOF = { color: 0x34304a, rough: 0.4 };
     var Z = P.zap = glow(0xfff06a);
-    function bolt(p, x, y, z, s, rz) { var b = add(p, new THREE.Group()); b.position.set(x, y, z); b.scale.setScalar(s); b.rotation.z = rz || 0; [[0.12, 0.5, -0.4], [0, 0, 0.95], [-0.12, -0.5, -0.4]].forEach(function (k, i) { var m = add(b, CS.box(i === 1 ? 0.5 : 0.16, i === 1 ? 0.15 : 0.75, 0.1, Z, k[0], k[1], 0, 0)); m.rotation.z = i === 1 ? 0.2 : k[2]; }); return b; }
+    function bolt(p, x, y, z, s, rz) { var b = add(p, new THREE.Group()); b.position.set(x, y, z); b.scale.setScalar(s); b.rotation.z = rz || 0; [[0.28, 0.85, -0.12, 0.02, 0.02, 0.12], [-0.12, 0.02, 0.2, 0.07, 0.12, 0.11], [0.2, 0.07, -0.3, -0.9, 0.11, 0.01]].forEach(function (q) { var dx = q[2] - q[0], dy = q[3] - q[1], m = add(b, CS.cyl(q[5], q[4], Math.sqrt(dx * dx + dy * dy) + 0.05, Z, (q[0] + q[2]) / 2, (q[1] + q[3]) / 2, 0, 14)); m.rotation.z = Math.atan2(-dx, dy); m.scale.z = 0.6; }); return b; }
     [-1, 1].forEach(function (s) { add(g, CS.ball(0.5, 0.75, 0.55, FUR, s * 0.68, 1.0, -0.05)); add(g, CS.cyl(0.2, 0.22, 0.6, FUR_D, s * 0.72, 0.45, 0.05, 12)); add(g, CS.ball(0.32, 0.2, 0.42, HOOF, s * 0.72, 0.16, 0.14)); });
     var body = P.body = pivot(g, 0, 1.1, 0);
-    add(body, CS.ball(1.3, 1.35, 1.12, FUR, 0, 1.1, 0)); for (var i = 0; i < 16; i++) { var a = i * 2.4; add(body, CS.ball(0.4, 0.34, 0.36, i % 2 ? FUR : FUR_D, Math.sin(a) * 1.08, 0.5 + (i % 5) * 0.4, Math.cos(a) * 0.9 - 0.15)); }
+    add(body, CS.ball(1.3, 1.35, 1.12, FUR, 0, 1.1, 0)); for (var i = 0; i < 16; i++) { var a = i * 2.4; add(body, CS.ball(0.4, 0.34, 0.36, FUR, Math.sin(a) * 1.08, 0.5 + (i % 5) * 0.4, Math.cos(a) * 0.9 - 0.15)); }
     bolt(body, 0, 1.15, 1.22, 1.15);
     // copper coils round the middle: he ate them, they stayed
     [0.1, 0.28, 0.46].forEach(function (y) { add(body, CS.torus(1.28, 0.07, 0, { color: 0xc87a4a, rough: 0.25, metal: 0.7 }, 0, y + 0.1, 0)).rotation.x = Math.PI / 2; });
@@ -285,7 +303,7 @@ window.CS = window.CS || {};
       var e = add(head, new THREE.Mesh(CS.ball(1, 1, 1).geometry, P.eyeMat)); e.position.set(s * 0.34, 0.26, 0.58); e.scale.set(0.19, 0.2, 0.1); add(head, CS.box(0.2, 0.06, 0.05, INK, s * 0.33, 0.25, 0.68)); var b = add(head, CS.box(0.42, 0.13, 0.2, FUR_D, s * 0.34, 0.5, 0.6)); b.rotation.z = s * 0.4;
       var ear = add(head, CS.ball(0.4, 0.14, 0.2, FUR_D, s * 0.95, 0.1, -0.05)); ear.rotation.z = -s * 0.3;
       // horns, swept back, ringed, crackling at the tips
-      var pts = [[0.34, 0.65, 0.05], [0.6, 1.15, -0.1], [0.95, 1.5, -0.35], [1.4, 1.6, -0.55], [1.75, 1.4, -0.6]]; for (var h = 0; h < 4; h++) strut(head, [s * pts[h][0], pts[h][1], pts[h][2]], [s * pts[h + 1][0], pts[h + 1][1], pts[h + 1][2]], 0.24 - h * 0.05, 0.19 - h * 0.05, HORN);
+      var pts = [[0.34, 0.65, 0.05], [0.6, 1.15, -0.1], [0.95, 1.5, -0.35], [1.4, 1.6, -0.55], [1.75, 1.4, -0.6]]; horn(head, pts.map(function (q) { return [s * q[0], q[1], q[2]]; }), 0.25, 0.075, HORN);
       var tip = add(head, new THREE.Mesh(CS.ball(1, 1, 1).geometry, Z)); tip.position.set(s * 1.78, 1.36, -0.6); tip.scale.setScalar(0.15);
     });
     [[-0.2, 0.8, 0.3], [0, 0.95, 0.15], [0.22, 0.82, 0.25]].forEach(function (c) { var m = add(head, CS.cone(0.16, 0.6, FUR, c[0], c[1], c[2], 6)); m.rotation.z = -c[0] * 1.6; });
@@ -325,7 +343,7 @@ window.CS = window.CS || {};
     var R = rig(), g = R.g, P = R.P;
     var SK = { color: 0x5ad88a, rough: 0.25 }, SK_D = { color: 0x38a868, rough: 0.3 }, ROBE = { color: 0x5a2ab8, rough: 0.5 }, ROBE_D = { color: 0x3a1880, rough: 0.55 }, CHROME = { color: 0xc8c4e8, rough: 0.2, metal: 0.6 };
     // tentacles for feet, under a flying saucer of a collar
-    P.tents = []; for (var i = 0; i < 8; i++) { var a = i / 8 * 6.283, t = pivot(g, Math.sin(a) * 0.95, 1.0, Math.cos(a) * 0.85); t.rotation.y = a; for (var k = 0; k < 5; k++) { add(t, CS.ball(0.34 - k * 0.05, 0.26, 0.36 - k * 0.04, k % 2 ? SK_D : SK, 0, -0.15 - k * 0.17, 0.12 + k * 0.28)); } P.tents.push(t); }
+    P.tents = []; for (var i = 0; i < 8; i++) { var a = i / 8 * 6.283, t = pivot(g, Math.sin(a) * 0.95, 1.0, Math.cos(a) * 0.85); t.rotation.y = a; for (var k = 0; k < 5; k++) { add(t, CS.ball(0.34 - k * 0.05, 0.26, 0.36 - k * 0.04, SK, 0, -0.15 - k * 0.17, 0.12 + k * 0.28)); } P.tents.push(t); }
     var body = P.body = pivot(g, 0, 0.8, 0);
     add(body, CS.ball(1.4, 1.25, 1.25, ROBE, 0, 1.05, 0)); add(body, CS.ball(1.0, 0.95, 0.55, SK, 0, 1.0, 0.88)); for (var b = 0; b < 4; b++) add(body, CS.ball(0.62 - b * 0.08, 0.07, 0.12, SK_D, 0, 0.5 + b * 0.32, 1.42 - Math.abs(b - 1.5) * 0.07));
     for (var s1 = 0; s1 < 20; s1++) { var sa = 1.0 + s1 * 0.22; add(body, CS.ball(0.06, 0.06, 0.06, { color: 0xfff4b0, rough: 0.4, emissive: 0x6a5a20 }, Math.sin(sa) * 1.36, 0.6 + hash(s1) * 1.0, Math.cos(sa) * 1.22)); }

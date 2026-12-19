@@ -96,13 +96,128 @@ window.CS = window.CS || {};
 
   /* Head and neck on one pivot at the foot of the neck. o.eyes: 'hen' (set on
      the sides, beady), 'cross' (Bertha) or 'sweet' (the Princess). */
+  /* Down: fine plush, for the softest birds. The shape is drawn a dozen
+     times over, each a hair further out than the last and showing only the
+     strands long enough to reach it, so it has a soft fuzzy edge and not one
+     feather outline. `reach(p, n)` says how long, and which way it lies. */
+  var DOWN = {}, STRANDS = null;
+  function strands() {
+    if (STRANDS) return STRANDS;
+    var c = document.createElement('canvas'), x = c.getContext('2d'), k; c.width = c.height = 256;
+    x.fillStyle = '#000'; x.fillRect(0, 0, 256, 256);
+    for (k = 0; k < 3600; k++) {
+      var u = hash(k) * 256, v = hash(k + 0.37) * 256, r = 2.2 + hash(k * 1.7) * 2.2, l = Math.round(110 + 145 * hash(k * 2.3));
+      for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) {
+        var X = u + a * 256, Y = v + b * 256; if (X < -6 || X > 262 || Y < -6 || Y > 262) continue;
+        var g = x.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, 'rgba(' + l + ',' + l + ',' + l + ',1)'); g.addColorStop(1, 'rgba(' + l + ',' + l + ',' + l + ',0)');
+        x.fillStyle = g; x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill();
+      }
+    }
+    STRANDS = new THREE.CanvasTexture(c); STRANDS.wrapS = STRANDS.wrapT = THREE.RepeatWrapping;
+    return STRANDS;
+  }
+  function downMat(hex) {
+    if (DOWN[hex]) return DOWN[hex];
+    var m = DOWN[hex] = new THREE.MeshStandardMaterial({ color: CS.linear(hex), roughness: 1, envMapIntensity: 0.4 });
+    m.onBeforeCompile = function (s) {
+      s.uniforms.strands = { value: strands() };
+      s.vertexShader = 'attribute vec3 tuft;\nvarying vec3 vTuft;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvTuft = tuft;');
+      s.fragmentShader = 'uniform sampler2D strands;\nvarying vec3 vTuft;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif (vTuft.z > 0.01 && texture2D(strands, vTuft.xy).g < vTuft.z * 0.9 + 0.08) discard;\ndiffuseColor.rgb *= 0.88 + 0.16 * vTuft.z;');
+    };
+    return m;
+  }
+  function down(geo, hex, density, reach, layers) {
+    var S = layers || (CS.platform && CS.platform.mobile ? 6 : 13), p = geo.attributes.position, n = geo.attributes.normal, u = geo.attributes.uv, ix = geo.index, P = [], Q = [], T = [], I = [];
+    for (var s = 0; s <= S; s++) {
+      var t = s / S, at0 = s * p.count;
+      for (var i = 0; i < p.count; i++) {
+        var a = [p.getX(i), p.getY(i), p.getZ(i)], b = [n.getX(i), n.getY(i), n.getZ(i)], r = reach(a, b);
+        P.push(a[0] + (b[0] * t + r[1][0] * t * t) * r[0], a[1] + (b[1] * t + r[1][1] * t * t) * r[0], a[2] + (b[2] * t + r[1][2] * t * t) * r[0]);
+        Q.push(b[0], b[1], b[2]); T.push(u.getX(i) * density[0], u.getY(i) * density[1], t);
+      }
+      for (i = 0; i < ix.count; i++) I.push(ix.getX(i) + at0);
+    }
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('tuft', new THREE.Float32BufferAttribute(T, 3)); g.setIndex(I);
+    g.userData.baked = true;
+    var m = new THREE.Mesh(g, downMat(hex)); m.userData.noBake = true;
+    return m;
+  }
+  /* The same, for a crowd: `name` is the shape, kept and shared. */
+  var COATS = {};
+  function coated(name, make, hex, density, len) {
+    var low = CS.platform && CS.platform.mobile, g = COATS[name];
+    if (!g) {
+      g = make();
+      if (!low) { g = down(g, hex, density, function (p, n) { return [len, [0, -0.7, 0]]; }, 7).geometry; g.userData.baked = false; }
+      COATS[name] = g;
+    }
+    var m = new THREE.Mesh(g, low ? CS.mat({ color: hex, tex: 'fluff', rough: 0.95 }) : downMat(hex));
+    if (!low) m.userData.noBake = true;
+    return m;
+  }
+  /* A smooth shape through a run of rings [z, y, rx, rz], top to bottom. */
+  function loft(rings) {
+    var A = 40, H = 20, P = [], U = [], I = [], R = rings.map(function (q) { return new THREE.Vector4(q[0], q[1], q[2], q[3]); });
+    function cr(a, b, c, d, t) { return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); }
+    for (var j = 0; j <= H; j++) {
+      var f = Math.min(R.length - 1.0001, j / H * (R.length - 1)), k = Math.floor(f), t = f - k, q = ['x', 'y', 'z', 'w'].map(function (e) { return cr(R[Math.max(0, k - 1)][e], R[k][e], R[k + 1][e], R[Math.min(R.length - 1, k + 2)][e], t); });
+      for (var i = 0; i <= A; i++) { var a = i / A * 6.28318 + 3.14159; P.push(Math.sin(a) * q[2], q[1], q[0] + Math.cos(a) * q[3]); U.push(i / A, 1 - j / H); if (i < A && j < H) { var o = j * (A + 1) + i; I.push(o, o + A + 1, o + 1, o + 1, o + A + 1, o + A + 2); } }
+    }
+    var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
+    return g;
+  }
+
+  /* The Princess's face. Everything on it is round: a wide soft head with
+     full cheeks, big dark eyes that rest half smiling, a small beak, and a
+     low comb of soft lobes. No whites to the eyes and no points anywhere:
+     those are what make a hen look startled or cross. */
+  function sweetFace(g, h, o) {
+    var R = [0.102, 0.1, 0.1], CORAL = { color: 0xf2909a, rough: 0.7 }, LASH = { color: 0x5a3626, rough: 0.8 }, k;
+    // one soft shape, with the cheeks swelling out of it
+    function skin(n, out) {
+      var d = Math.pow(Math.abs(n[0]) - 0.62, 2) + Math.pow(n[1] + 0.36, 2) + Math.pow(n[2] - 0.7, 2), q = (1 + 0.13 * Math.exp(-d * 5)) * out;
+      return [n[0] * R[0] * q, 0.01 + n[1] * R[1] * q, n[2] * R[2] * q];
+    }
+    function on(a, y, out) { var q = Math.sqrt(1 - y * y); return skin([Math.sin(a) * q, y, Math.cos(a) * q], out); }
+    var ball = new THREE.SphereGeometry(1, 44, 32), bp = ball.attributes.position;
+    for (k = 0; k < bp.count; k++) { var b = skin([bp.getX(k), bp.getY(k), bp.getZ(k)], 0.97); bp.setXYZ(k, b[0], b[1], b[2]); }
+    ball.computeVertexNormals();
+    add(h, down(ball, o.neck, [9, 4.5], function (p, n) {                    // short about the face, deeper behind
+      var f = CS.clamp((n[2] + 0.35) * 1.1, 0, 1);
+      return [0.016 - 0.0075 * f - 0.004 * CS.clamp(-n[1] * 2, 0, 1) * f, [n[0] * 0.3, -0.35, -0.5]];
+    }));
+    [[0.012, 0.0135], [-0.012, 0.0165], [-0.038, 0.015], [-0.06, 0.0115]].forEach(function (b) {
+      add(h, CS.ball(0.0095, b[1] * 1.15, b[1], CORAL, 0, 0.01 + R[1] * Math.sqrt(1 - Math.pow(b[0] / R[2], 2)) + b[1] * 0.45, b[0]));
+    });
+    var BILL = { color: 0xf6b25e, rough: 0.55 }, beak = add(h, at(0, -0.012, 0.102)), jaw = add(h, at(0, -0.021, 0.1));
+    add(beak, CS.ball(0.0185, 0.0125, 0.023, BILL, 0, 0, 0.004)).rotation.x = 0.22;
+    add(jaw, CS.ball(0.013, 0.0075, 0.0165, { color: 0xe89a4c, rough: 0.6 }, 0, 0, 0.002));
+    [-1, 1].forEach(function (s) {
+      var p = on(s * 0.43, 0.02, 1.055), E = add(h, at(p[0], p[1], p[2])); E.rotation.y = s * 0.4; E.scale.setScalar(1.12);
+      add(E, CS.ball(0.0165, 0.02, 0.0075, { color: 0x3a2018, rough: 0.12 }, 0, 0, 0));
+      add(E, CS.ball(0.0115, 0.0085, 0.004, { color: 0x8a5232, rough: 0.2 }, 0, -0.0095, 0.0042));            // light pooling low in the eye
+      add(E, CS.ball(0.0052, 0.0058, 0.002, { color: 0xffffff, basic: true }, -0.005, 0.0075, 0.0075));
+      add(E, CS.ball(0.0024, 0.0024, 0.0015, { color: 0xffffff, basic: true }, 0.006, -0.006, 0.0075));
+      var lid = add(E, new THREE.Mesh(new THREE.TorusGeometry(0.0182, 0.0017, 6, 18, 2.5), CS.mat(LASH)));     // one soft lash line
+      lid.position.set(0, 0.0025, 0.003); lid.rotation.z = 0.32; lid.scale.y = 1.06;
+      for (k = 0; k < 3; k++) { var t = 0.28 + k * 0.3, l = add(E, CS.ball(0.0055, 0.0013, 0.0013, LASH, s * Math.cos(t) * 0.0222, 0.0025 + Math.sin(t) * 0.0232, 0.003)); l.rotation.z = s * (t + 0.12); }
+      p = on(s * 0.74, -0.27, 1.05); var B = add(h, CS.ball(0.0185, 0.0115, 0.004, { color: 0xffb9a8, rough: 1 }, p[0], p[1], p[2])); B.rotation.set(0.25, s * 0.74, 0);
+      add(h, CS.ball(0.0065, 0.0105, 0.0065, CORAL, s * 0.0065, -0.039, 0.1));
+    });
+    return { g: g, skull: h, jaw: jaw, mouth: add(h, at(0, -0.015, 0.14)) };
+  }
+
   function neckHead(o) {
     var g = at(0, 0, 0), plump = o.plump || 1, up = o.up || 0, hs = o.head || 1;
-    swept(g, [[0.135, 0.44 + up, 0.02, 0.02], [0.13, 0.4 + up, 0.072 * hs, 0.08 * hs], [0.115, 0.3 + up * 0.8, 0.084 * plump, 0.088 * plump], [0.075, 0.17 + up * 0.4, 0.115 * plump, 0.12 * plump], [0.02, 0.04, 0.16 * plump, 0.15 * plump], [-0.03, -0.07, 0.17 * plump, 0.15 * plump]],
+    var sweet = o.eyes === 'sweet';
+    if (sweet) add(g, down(loft([[0.15, 0.42 + up, 0.13, 0.12], [0.143, 0.32 + up, 0.156, 0.15], [0.112, 0.23 + up, 0.172, 0.17], [0.06, 0.14 + up, 0.198, 0.188], [0, 0.05 + up, 0.2, 0.185]]), o.neck, [12, 4], function (p, n) { return [0.026, [n[0] * 0.2, -0.8, 0]]; }));
+    else swept(g, [[0.135, 0.44 + up, 0.02, 0.02], [0.13, 0.4 + up, 0.072 * hs, 0.08 * hs], [0.115, 0.3 + up * 0.8, 0.084 * plump, 0.088 * plump], [0.075, 0.17 + up * 0.4, 0.115 * plump, 0.12 * plump], [0.02, 0.04, 0.16 * plump, 0.15 * plump], [-0.03, -0.07, 0.17 * plump, 0.15 * plump]],
       { hex: o.neck, hex2: o.hex, rows: o.fine ? 17 : 12, w: o.fine ? 0.021 : 0.026, len: o.fine ? 0.1 : 0.11, pattern: o.pattern === 2 ? 2 : o.neckPattern || 0, lift: 0.1 });
     var h = add(g, at(0, 0.42 + up, 0.15)); h.scale.setScalar(hs);
+    if (sweet) return sweetFace(g, h, o);
     add(h, CS.ball(0.078, 0.082, 0.098, { color: o.neck, tex: 'fluff', rough: 0.92 }, 0, 0.01, 0));
-    var sweet = o.eyes === 'sweet', cross_ = o.eyes === 'cross', k;
+    var cross_ = o.eyes === 'cross', k;
     var C = new N.Cards(), nc = lin(CS.shade(o.neck, 8));
     for (k = 0; k < 70; k++) {                                              // a close cap of tiny feathers
       var y = 0.96 - k / 70 * 1.5, a = k * 2.4, q = Math.sqrt(Math.max(0, 1 - y * y)), n = [Math.sin(a) * q, y, Math.cos(a) * q];
@@ -110,34 +225,25 @@ window.CS = window.CS || {};
       feather(C, [n[0] * 0.077, 0.01 + n[1] * 0.08, n[2] * 0.096], [n[0] * 0.2, -0.25 - y * 0.3, -1], n, 0.017, 0.055, 0, mul(nc, 0.86 + hash(k) * 0.3));
     }
     add(h, mesh(C.geometry(), N.plume()));
-    var cb = add(h, new THREE.Mesh(comb(5, o.comb || 0.07), CS.mat(sweet ? { color: 0xe84a66, rough: 0.4 } : RED))); cb.castShadow = true;
+    var cb = add(h, new THREE.Mesh(comb(5, o.comb || 0.07), CS.mat(RED))); cb.castShadow = true;
     cb.position.set(0, 0.072, 0.085); cb.rotation.x = 0.1;                                            // the comb runs back from the beak
     // the beak: a hooked upper half, and a lower one that opens
-    var beak = add(h, at(0, -0.008, 0.088)); if (sweet) beak.scale.set(0.9, 0.95, 0.72);
+    var beak = add(h, at(0, -0.008, 0.088));
     add(beak, CS.ball(0.03, 0.026, 0.05, BEAK, 0, 0.002, 0.012)); add(beak, CS.cone(0.026, 0.085, BEAK, 0, -0.003, 0.058, 12)).rotation.x = 1.72;
     var jaw = add(h, at(0, -0.026, 0.085)); add(jaw, CS.cone(0.021, 0.075, { color: 0xc98a28, rough: 0.4 }, 0, -0.002, 0.034, 10)).rotation.x = 1.6;
     [-1, 1].forEach(function (s) {
       add(h, CS.ball(0.005, 0.005, 0.008, { color: 0x6a4414, rough: 0.6 }, s * 0.014, 0.012, 0.128));
-      if (!sweet) {
-        add(h, CS.ball(0.014, 0.042, 0.046, RED, s * 0.064, 0.014, 0.038)).rotation.z = -s * 0.1;        // bare red face
-        add(h, CS.ball(0.012, 0.026, 0.019, { color: 0xf6ece0, rough: 0.6 }, s * 0.078, -0.03, -0.012));      // ear lobe
-        var w = add(h, CS.ball(0.015, 0.05 * (o.wattle || 1), 0.026, RED, s * 0.023, -0.09, 0.08)); w.rotation.z = s * 0.12;
-      }
+      add(h, CS.ball(0.014, 0.042, 0.046, RED, s * 0.064, 0.014, 0.038)).rotation.z = -s * 0.1;        // bare red face
+      add(h, CS.ball(0.012, 0.026, 0.019, { color: 0xf6ece0, rough: 0.6 }, s * 0.078, -0.03, -0.012));      // ear lobe
+      var w = add(h, CS.ball(0.015, 0.05 * (o.wattle || 1), 0.026, RED, s * 0.023, -0.09, 0.08)); w.rotation.z = s * 0.12;
       var E = add(h, new THREE.Group());
       if (cross_) { E.position.set(s * 0.052, 0.036, 0.068); E.rotation.y = s * 0.62; E.scale.setScalar(1.75); }
-      else if (sweet) { E.position.set(s * 0.054, 0.02, 0.06); E.rotation.y = s * 0.66; E.scale.set(1.9, 2.1, 1.6); }
       else { E.position.set(s * 0.074, 0.028, 0.042); E.rotation.y = s * 1.15; }
-      add(E, CS.ball(0.0205, 0.0205, 0.012, sweet ? WHITE : { color: cross_ ? 0xffc23a : 0xf09a28, rough: 0.1 }, 0, 0, 0));
-      if (sweet) add(E, CS.ball(0.0165, 0.018, 0.01, { color: 0x7a3f1e, rough: 0.06 }, -s * 0.002, 0, 0.0055));
-      add(E, CS.ball(sweet ? 0.011 : 0.0115, sweet ? 0.0125 : 0.0125, 0.008, INK, sweet ? -s * 0.002 : 0, 0, sweet ? 0.0098 : 0.0068));
-      add(E, CS.ball(0.0046, 0.0046, 0.003, { color: 0xffffff, basic: true }, -0.006, 0.0075, sweet ? 0.017 : 0.0135)); add(E, CS.ball(0.0022, 0.0022, 0.002, { color: 0xffffff, basic: true }, 0.006, -0.005, sweet ? 0.017 : 0.0135));
-      var lid = add(E, CS.ball(0.022, sweet ? 0.0042 : 0.0085, 0.014, { color: sweet ? 0xe88a98 : CS.shade(o.neck, -40), rough: 0.7 }, 0, sweet ? 0.0185 : 0.0165, 0.001)); lid.rotation.z = cross_ ? s * 0.42 : -s * 0.1;
+      add(E, CS.ball(0.0205, 0.0205, 0.012, { color: cross_ ? 0xffc23a : 0xf09a28, rough: 0.1 }, 0, 0, 0));
+      add(E, CS.ball(0.0115, 0.0125, 0.008, INK, 0, 0, 0.0068));
+      add(E, CS.ball(0.0046, 0.0046, 0.003, { color: 0xffffff, basic: true }, -0.006, 0.0075, 0.0135)); add(E, CS.ball(0.0022, 0.0022, 0.002, { color: 0xffffff, basic: true }, 0.006, -0.005, 0.0135));
+      var lid = add(E, CS.ball(0.022, 0.0085, 0.014, { color: CS.shade(o.neck, -40), rough: 0.7 }, 0, 0.0165, 0.001)); lid.rotation.z = cross_ ? s * 0.42 : -s * 0.1;
       if (cross_) lid.position.y = 0.0135;
-      if (sweet) {
-        for (k = 0; k < 4; k++) add(E, CS.cone(0.0017, 0.02, INK, s * (0.006 + k * 0.0056), 0.0245 - k * 0.0035, 0.008 - k * 0.001, 5)).rotation.z = -s * (0.25 + k * 0.32);
-        add(h, CS.ball(0.02, 0.012, 0.006, { color: 0xff8f9f, rough: 0.9 }, s * 0.072, -0.025, 0.052)).rotation.y = s * 0.95;
-        add(h, CS.ball(0.009, 0.02, 0.013, { color: 0xe84a66, rough: 0.4 }, s * 0.014, -0.066, 0.092)).rotation.z = s * 0.2;
-      }
     });
     return { g: g, skull: h, jaw: jaw, mouth: add(h, at(0, -0.015, 0.15)) };
   }
@@ -151,7 +257,7 @@ window.CS = window.CS || {};
     for (j = 0; j < 7; j++) for (k = 0; k < 8; k++) {                                                                   // coverts, tiled over them
       var z = -0.21 + j * 0.052, y = -0.178 + k * 0.03 + (j % 2) * 0.014, q = Math.sqrt(Math.max(0.05, 1 - Math.pow((y + 0.075) / 0.14, 2) - Math.pow((z + 0.12) / 0.24, 2)));
       feather(C, [s * (0.022 + q * 0.042), y, z], [s * 0.12, -0.22, -1], [s, (y + 0.075) * 4, 0.1], 0.029, 0.13 - j * 0.008, o.pattern, mul(c, 0.82 + hash(k + j * 9) * 0.34));
-      feather(C, [s * (0.006 - q * 0.044), y, z], [s * -0.1, -0.22, -1], [-s, (y + 0.075) * 4, 0.1], 0.03, 0.13, 0, mul(c, 0.66 + hash(k + j * 5) * 0.2));        // and the lining
+      feather(C, [s * (0.006 - q * 0.044), y, z], [s * -0.1, -0.22, -1], [-s, (y + 0.075) * 4, 0.1], 0.03, 0.13, 0, mul(c, (o.fine ? 0.86 : 0.66) + hash(k + j * 5) * 0.2));        // and the lining
     }
     add(g, mesh(C.geometry(), N.plume()));
     return g;
@@ -229,24 +335,37 @@ window.CS = window.CS || {};
     }
     add(g, mesh(C.geometry(), N.plume()));
   }
-  /* Sandy's own feathers, laid over the model in models.js: a yellow coat
-     that stops at the apron and the face, real wings, and a proper tail. */
+  /* Sandy's own down, laid over the model in models.js: a yellow coat that
+     stops at the apron and the face, soft wings, and a proper tail. */
   function dress(P) {
     var gold = 0xffc935, pale = 0xffe07a, C, k;
-    coat(P.body, [0, 0.4, 0], [0.475, 0.445, 0.435], gold, { rows: 9, a0: 0.75, a1: 2.85, w: 0.058, len: 0.15,
-      skip: function (a, t) { a = Math.abs(a); return t > 1.32 && t < 2.42 ? a < 1.02 : t <= 1.32 && a < 0.62; } });
-    coat(P.head, [0, 0.2, 0], [0.405, 0.355, 0.375], gold, { rows: 7, a0: 0.75, a1: 2.5, w: 0.05, len: 0.12,
-      skip: function (a, t) { return Math.abs(a) < (t > 1.95 ? 0.75 : 0.98); } });
-    [[P.wingL, -1], [P.wingR, 1]].forEach(function (w) {
-      var s = w[1]; C = new N.Cards();
-      for (k = 0; k < 7; k++) feather(C, [s * (0.07 + k * 0.004), -0.2, 0.13 - k * 0.04], [s * 0.3, -1, -0.1 - k * 0.07], [s, 0.3, 0], 0.036, 0.27 - Math.abs(k - 3) * 0.015, 0, mul(lin(k % 2 ? pale : gold), 0.95), 0.1, 3);
-      add(w[0], mesh(C.geometry(), N.plume()));
-      coat(w[0], [s * 0.04, -0.14, 0.02], [0.112, 0.21, 0.18], gold, { rows: 5, a0: 0.3, a1: 2.3, w: 0.042, len: 0.12 });
-    });
+    // down, shaved to nothing where the apron and the face go
+    function fluff(g, y, r, skip, len) {
+      var b = new THREE.SphereGeometry(1, 44, 30); b.scale(r[0], r[1], r[2]);
+      var m = down(b, gold, [9, 4.5], function (p, n) {
+        var d = unit([p[0] / r[0], p[1] / r[1], p[2] / r[2]]), k = skip(Math.abs(Math.atan2(d[0], d[2])), Math.acos(d[1]));
+        return [0.001 + len * CS.clamp(k * 5, 0, 1), [n[0] * 0.2, -0.75, -0.1]];
+      }, CS.platform && CS.platform.mobile ? 5 : 10);
+      m.position.y = y; add(g, m);
+    }
+    fluff(P.body, 0.4, [0.468, 0.438, 0.428], function (a, t) { return t > 1.32 && t < 2.42 ? a - 1.0 : t <= 1.32 ? a - 0.62 : t - 2.42; }, 0.05);
+    fluff(P.head, 0.2, [0.401, 0.351, 0.371], function (a, t) { return a - (t > 1.95 ? 0.7 : 0.9); }, 0.042);
+    [[P.wingL, -1], [P.wingR, 1]].forEach(function (w) { var g = add(w[0], at(w[1] * 0.04, 0.0, 0.02)); g.scale.set(1.35, 1.0, 1.3); softWing(g, w[1], gold, pale); });
     C = new N.Cards();
     for (k = 0; k < 9; k++) { var q = (k - 4) * 0.2; feather(C, [Math.sin(q) * 0.03, 0.0, 0], [Math.sin(q) * 0.75, 1, -0.75 + Math.abs(q) * 0.3], [Math.sin(q) * 0.4, 0.5, 1], 0.05, 0.36 - Math.abs(k - 4) * 0.02, 0, lin(k % 2 ? pale : gold), -0.2, 3); }
     add(P.tail, mesh(C.geometry(), N.plume()));
   }
 
-  CS.plumage = { coat: coat, dress: dress, feather: feather, neckHead: neckHead, wing: wing, tail: tail, leg: leg, swept: swept, lin: lin, mul: mul, mesh: mesh, add: add, at: at };
+  /* A soft folded wing for someone in a gown: plump, and feathered all round. */
+  function softWing(g, s, hex, tip) {
+    var C = new N.Cards(), k;
+    var b = new THREE.SphereGeometry(1, 28, 22), p = b.attributes.position;
+    for (k = 0; k < p.count; k++) { var y = p.getY(k), f = 1 - 0.25 * Math.max(0, -y); p.setXYZ(k, p.getX(k) * 0.08 * f, y * 0.2 - 0.14, p.getZ(k) * 0.135 * f); }
+    b.computeVertexNormals();
+    add(g, down(b, hex, [6, 3], function (q, n) { return [0.024, [0, -0.9, -0.2]]; }));
+    for (k = 0; k < 7; k++) feather(C, [s * (0.05 - k * 0.004), -0.22, 0.08 - k * 0.03], [s * 0.1, -1, -0.15 - k * 0.06], [s, 0.2, 0], 0.036, 0.22 - Math.abs(k - 3) * 0.016, 0, lin(tip), 0.06, 3);
+    add(g, mesh(C.geometry(), N.plume()));
+  }
+
+  CS.plumage = { loft: loft, down: down, coated: coated, softWing: softWing, coat: coat, dress: dress, feather: feather, neckHead: neckHead, wing: wing, tail: tail, leg: leg, swept: swept, lin: lin, mul: mul, mesh: mesh, add: add, at: at };
 })(window.CS);

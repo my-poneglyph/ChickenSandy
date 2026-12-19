@@ -283,7 +283,7 @@ window.CS = window.CS || {};
             'You are still a chicken. The turkeys are relieved.</p>'
           : '<h1>CHICKEN SANDY</h1>' +
             '<h2>&#9829; GOOD FOOD &#183; HAPPY CHICKEN &#9829;</h2>' +
-            '<p>Twelve islands. Twelve hungry bosses. One princess to rescue. You are the chef. You are also a chicken.</p>') +
+            '<p>Twelve lands. Twelve hungry bosses. One princess to rescue. You are the chef. You are also a chicken.</p>') +
         (CS.daylight ? '<p class="timeofday">' + CS.daylight.greeting() + '</p>' : '') +
         (saved
           ? '<p style="color:var(--gold)">Sandy is at ' + CS.levelTag(saved.reached) + ', ' + CS.worldOf(saved.reached).name +
