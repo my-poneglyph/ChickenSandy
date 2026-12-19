@@ -1,5 +1,7 @@
 # Chicken Sandy — Sandwich Shift
 
+![Chicken Sandy: Biscuit flips a cutlet for Princess Chicken Sandy at sunset](Images/banner.png)
+
 An Overcooked-inspired restaurant game built with **Three.js**. You are a round
 little yellow chick in chef's whites running the fry line of a travelling kitchen: take
 the tickets, fry the chicken and the fries, stack the toppings and sauces, and get
@@ -414,6 +416,8 @@ and trophies are kept, and Biscuit starts on the map about as far along as befor
 ### The bosses
 
 ![Sir Scoops-a-Lot of Frostbite Isle](Images/worlds/boss.jpg)
+
+![All twelve bosses](Images/worlds/bosses.jpg)
 
 On the fifth plate of every island somebody enormous comes to be fed. There are no
 ordinary customers. The boss's **courses** go onto the rail a few at a time as gold
