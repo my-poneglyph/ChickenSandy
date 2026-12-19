@@ -494,7 +494,7 @@ window.CS = window.CS || {};
     cow.rotation.z = 0.5;
 
     // happy closed eyes: two little upward arcs, with rosy cheeks below
-    var face = new THREE.Group(); face.position.set(0, 0.25, 0); head.add(face);
+    var face = new THREE.Group(); face.position.set(0, 0.25, 0); head.add(face); parts.face = face;
     [-1, 1].forEach(function (s) {
       var eye = add(face, CS.torus(0.055, 0.014, Math.PI, INK, s * 0.15, 0, 0.34));
       eye.rotation.y = s * 0.42;

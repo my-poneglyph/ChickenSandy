@@ -155,7 +155,7 @@ window.CS = window.CS || {};
   }
 
   /* The Golden Princess: a big round golden hen with a tiara and a full
-     skirt, on a marble plinth. Sandy polishes it personally. */
+     skirt, on a marble plinth. Biscuit polishes it personally. */
   function statue(scene, x, z) {
     var g = new THREE.Group();
     g.position.set(x, 0, z);

@@ -41,7 +41,7 @@ window.CS = window.CS || {};
         .forEach(function (id) { el[id] = $(id); });
     },
 
-    /* Sandy's level and how far she is through it. */
+    /* Biscuit's level and how far he is through it. */
     setChef: function (c) {
       if (!el.chefLv) return;
       el.chefLv.textContent = 'Lv ' + c.level;
@@ -265,7 +265,7 @@ window.CS = window.CS || {};
         '<div class="col"><h3>GROWING</h3><ul>' +
         '<li>Walk the <b>map</b>, plate to plate</li>' +
         '<li>Feed the <b>boss</b> to clear the clouds</li>' +
-        '<li>Orders earn Sandy <b>XP</b></li>' +
+        '<li>Orders earn Biscuit <b>XP</b></li>' +
         '<li>Level up, spend <b>skill points</b></li>' +
         '<li>Hire <b>helpers</b> in the shop</li>' +
         '</ul></div>' +
@@ -286,7 +286,7 @@ window.CS = window.CS || {};
             '<p>Twelve lands. Twelve hungry bosses. One princess to rescue. You are the chef. You are also a chicken.</p>') +
         (CS.daylight ? '<p class="timeofday">' + CS.daylight.greeting() + '</p>' : '') +
         (saved
-          ? '<p style="color:var(--gold)">Sandy is at ' + CS.levelTag(saved.reached) + ', ' + CS.worldOf(saved.reached).name +
+          ? '<p style="color:var(--gold)">Biscuit is at ' + CS.levelTag(saved.reached) + ', ' + CS.worldOf(saved.reached).name +
             ', with ' + CS.money(saved.wallet) + ' in the till.</p>'
           : '') +
         this.howToHTML() +

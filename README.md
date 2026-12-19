@@ -6,13 +6,13 @@ the tickets, fry the chicken and the fries, stack the toppings and sauces, and g
 the plate through the window before the customer walks out.
 
 It plays as a **storybook campaign across twelve lands**. A hungry spaceship has
-carried off **Princess Brioche**, the plumpest, loveliest, best-mannered hen in all
-the Twelve Isles, who once told Sandy that their chicken sandy was the best she had
-ever tasted. Sandy has not stopped sighing since. So the kitchen goes on the road:
+carried off **Princess Chicken Sandy**, the plumpest, loveliest, best-mannered hen in all
+the Twelve Isles, who once told Biscuit that his chicken sandwich was the best she had
+ever tasted. Biscuit has not stopped sighing since. So the kitchen goes on the road:
 cook your way over every island, feed each island's boss, follow the golden feathers
 she leaves behind, and become a chef worthy of the rescue.
 
-![Princess Brioche meets Sandy](Images\/worlds\/princess.jpg)
+![Princess Chicken Sandy meets Biscuit](Images/worlds/princess.jpg)
 
 The look is a storybook kitchen: a polished marble checker floor, walls of real dressed stone, honey-oak cabinets with blue-and-white tiled worktops,
 stone stoves with iron skillets over glowing coals, duckling banners and an arched
@@ -43,7 +43,7 @@ A few touches worth knowing about:
   Sunrise and sunset move with the calendar, so November evenings draw in early.
   The time shows under the shift clock (desktop) and on the start and pause cards.
   Add `?hour=21` to the URL to pin the clock for testing.
-* **The HUD gets out of the way.** When the chef, or the station she is working, is
+* **The HUD gets out of the way.** When the chef, or the station he is working, is
   under a panel (the held-item card, the hint line, the fryer gauges, the tickets
   or the thumb buttons), that panel fades almost to nothing until she moves on, so
   kit along the bottom of the kitchen is never hidden. The camera also frames the
@@ -202,7 +202,7 @@ you out of the shop.
 
 The dash cooldown and your remaining flaps are shown in the bottom-left panel.
 
-**Everyone is solid.** Sandy and her helpers bump into each other rather than walking
+**Everyone is solid.** Biscuit and his helpers bump into each other rather than walking
 through one another; an overlapping pair is pushed apart with a little sideways slip,
 so two of them meeting head-on in a one-tile aisle step round each other instead of
 wedging. Hop and you sail over a helper. Customers in the dining room do the same
@@ -210,9 +210,9 @@ among themselves.
 
 ### Levelling up
 
-Sandy earns **XP** for every order that goes out of the window (more for fussier
+Biscuit earns **XP** for every order that goes out of the window (more for fussier
 orders and for tips), and a chunk for a day that pays its way. Each level is a
-**skill point**, spent in the shop under *Chef Sandy*:
+**skill point**, spent in the shop under *Chef Biscuit*:
 
 | Skill | Ranks | Per rank |
 | --- | --- | --- |
@@ -357,7 +357,7 @@ are tipped, not what you are paid.
 
 ![The map](Images/worlds/map.jpg)
 
-Between shifts Sandy stands on the **world map**. There are twelve lands in one connected country, joined by
+Between shifts Biscuit stands on the **world map**. There are twelve lands in one connected country, joined by
 roads, a boat, a rainbow and a rocket, with five plates on each: four shifts and a boss. Walk with the arrow keys
 or WASD, or tap a plate to stroll over to it, and press `E` (or the button) to cook.
 
@@ -409,7 +409,7 @@ and wages simply banks nothing. You can cook any shift again to save up, and the
 thing that starts over is `NEW STORY` on the title screen, when you ask for it.
 
 Saves from before the world map are carried over: your wallet, crew, kitchen, chef level
-and trophies are kept, and Sandy starts on the map about as far along as before.
+and trophies are kept, and Biscuit starts on the map about as far along as before.
 
 ### The bosses
 
@@ -421,7 +421,7 @@ tickets. Each one you serve flies over the counter into its mouth and fills its
 **hunger meter**. Let a course go cold and it roars, shakes the kitchen, and gets
 hungrier: the meter drops by one.
 
-* **Fill the meter before closing** and it pays a **bounty**, tells Sandy what it saw
+* **Fill the meter before closing** and it pays a **bounty**, tells Biscuit what it saw
   of the princess, and the first time leaves a **trophy**: a permanent perk.
 * **Run out of time** and it is still hungry. You keep every penny you took (there is
   no rent on a boss plate) and can try again or go and get stronger.
@@ -436,10 +436,16 @@ The shared behaviour is in `src/bosses.js`, most of the models are in
 
 ### The story
 
-`src/story.js` draws the scenes: a prologue, a few words on arriving at each island, a
-clue from each boss, and the rescue. They are played by the same models as the game,
-can be skipped, and play once; the map's `STORY` button plays them again. After the
-rescue the princess walks the map with Sandy.
+The opening is a short animated film in twelve scenes: a golden bun coach, a swoon that
+only happens inside Biscuit's head, a princess with stars in her eyes, a ship of starlight,
+and one round window with the whole galaxy behind it. After that come a few words on
+arriving at each island, a clue from each boss, and the rescue.
+
+`src/film.js` directs the scenes (who stands where, what they do, where the camera is) on
+the sets in `src/sets.js`, with the cast from `src/story.js`. To direct a new one, add a
+function to `SHOTS` and name it as a page's `shot` in `src/worlds.js`. Scenes can be
+skipped, and play once; the map's `STORY` button plays them again. After the
+rescue the princess walks the map with Biscuit.
 
 ---
 
@@ -489,7 +495,7 @@ Between days you are in the shop, spending the profit. Here's what you can buy:
   steps between stations. See *The compact kitchen*.
 * **Helpers** — listed first, since hiring is the biggest decision before a day. See
   below.
-* **Chef Sandy** — spend skill points; see *Levelling up*.
+* **Chef Biscuit** — spend skill points; see *Levelling up*.
 
 Everything is saved to `localStorage` under `chickenSandy.shop.v1` the moment it
 changes, so the shop is still there when you come back. Telegram webviews can clear
@@ -528,7 +534,7 @@ and every boss trophy you have won adds one more.
 | Wallpaper | 1–3 | Blue damask, harvest stripe or rose garden |
 | Slushie Bar | 3 | Three swirling slushie tanks by the back wall |
 | Pom the Slushie Server | 2 | A bunny who walks free slushies out to the queue |
-| Golden Princess Statue | 4 | Princess Brioche in gleaming gold on a marble plinth |
+| Golden Princess Statue | 4 | Princess Chicken Sandy in gleaming gold on a marble plinth |
 
 **Pom** picks whoever in the queue is closest to giving up and hands them a slushie.
 That customer gets back over a fifth of their patience, holds the slushie while they
@@ -667,7 +673,9 @@ src/
   staff.js                    assistant pathfinding and the job board
   bosses.js                   the bosses: reactions, tricks, hunger meter, boss cam
   bossmodels.js               the boss models
-  story.js                    the story scenes, and Princess Brioche herself
+  story.js                    the story's cast: Princess Chicken Sandy herself
+  sets.js                     the story's sets: skies, lands, deep space, coach and ship
+  film.js                     the story scenes: acting, cameras and thought bubbles
   worldmap.js                 the world map: one country, its roads, boat, rocket and fog
   nature.js                   leaves, feathers, water, fog and everything the wind moves
   hens.js                     hens, the princess's face, and soft plush down

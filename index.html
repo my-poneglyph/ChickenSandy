@@ -614,19 +614,17 @@
   .krow .btn{align-self:center;}
 
   /* ---------- the story cards ---------- */
-  .card.storycard{width:min(760px,96vw);padding:0 0 20px;overflow:hidden;background:linear-gradient(180deg,#2c1a3e,#1a1230);border-color:#e0b04a;}
-  .stpic{position:relative;width:100%;aspect-ratio:720/320;overflow:hidden;border-bottom:3px solid #e0b04a;background:#2c1a3e;}
+  .card.storycard{width:min(960px,96vw,118vh);padding:0 0 20px;overflow:hidden;background:linear-gradient(180deg,#2c1a3e,#1a1230);border-color:#e0b04a;}
+  .stpic{position:relative;width:100%;aspect-ratio:16/9;max-height:58vh;overflow:hidden;border-bottom:3px solid #e0b04a;background:#2c1a3e;}
   .stpic canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto;}
-  .stfx{position:absolute;inset:0;pointer-events:none;}
-  .stfx b{position:absolute;bottom:16%;color:#ff5a8a;text-shadow:0 2px 6px #5a102a88;opacity:0;animation:stheart 3.4s ease-out infinite;}
-  .stfx b.spk{bottom:auto;color:#ffe9a0;text-shadow:0 0 8px #ffd24a;font-size:17px;animation:stspark 2.2s ease-in-out infinite;}
-  @keyframes stheart{0%{opacity:0;transform:translateY(0) scale(.5);}20%{opacity:1;}100%{opacity:0;transform:translateY(-190px) scale(1.15) rotate(14deg);}}
-  @keyframes stspark{0%,100%{opacity:0;transform:scale(.4);}50%{opacity:1;transform:scale(1.1);}}
+  .stpic::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 90px #1a083055;}
+  .stcut{position:absolute;inset:0;z-index:2;pointer-events:none;background:#1a0c28;opacity:0;animation:stcut .45s ease-out;}
+  @keyframes stcut{from{opacity:1;}to{opacity:0;}}
   .stname{font-size:10px;letter-spacing:3px;color:#c9a6e8;margin:10px 0 8px;text-transform:uppercase;}
   .stwho{display:inline-block;font-size:13px;letter-spacing:1px;color:#2a1708;background:var(--gold);border-radius:999px;padding:3px 18px;}
   .stwho.none{visibility:hidden;height:0;padding:0;display:block;}
   .stwho.pr{background:#ff9cc0;}
-  .card .sttext{font-size:16px;line-height:1.65;min-height:5.2em;max-width:620px;margin:10px auto 4px;padding:0 24px;color:#fff4e0;}
+  .card .sttext{font-size:16px;line-height:1.65;min-height:3.4em;max-width:720px;margin:10px auto 4px;padding:0 24px;color:#fff4e0;}
   .sttext i{color:#ffb0cc;}
   .stdots i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#5a4a78;margin:0 3px;}
   .stdots i.on{background:var(--gold);}
@@ -674,6 +672,7 @@
   body.mobile .mline b{font-size:14px;}
   body.mobile .mside{font-size:18px !important;padding:10px !important;}
   body.mobile .card.storycard{padding:0 0 14px;}
+  body.mobile .stpic{aspect-ratio:1/1;max-height:50vh;}
   body.mobile .card .sttext{font-size:13px;padding:0 14px;min-height:7em;}
 </style>
 </head>
@@ -774,6 +773,8 @@
 <script src="./src/editor.js"></script>
 <script src="./src/touch.js"></script>
 <script src="./src/story.js"></script>
+<script src="./src/sets.js"></script>
+<script src="./src/film.js"></script>
 <script src="./src/worldmap.js"></script>
 <script src="./src/game.js"></script>
 <script>

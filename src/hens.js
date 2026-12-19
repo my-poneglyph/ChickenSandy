@@ -173,7 +173,7 @@ window.CS = window.CS || {};
      low comb of soft lobes. No whites to the eyes and no points anywhere:
      those are what make a hen look startled or cross. */
   function sweetFace(g, h, o) {
-    var R = [0.102, 0.1, 0.1], CORAL = { color: 0xf2909a, rough: 0.7 }, LASH = { color: 0x5a3626, rough: 0.8 }, k;
+    var R = [0.102, 0.098, 0.1], eyes = [], CORAL = { color: 0xf2909a, rough: 0.7 }, LASH = { color: 0x5a3626, rough: 0.8 }, k;
     // one soft shape, with the cheeks swelling out of it
     function skin(n, out) {
       var d = Math.pow(Math.abs(n[0]) - 0.62, 2) + Math.pow(n[1] + 0.36, 2) + Math.pow(n[2] - 0.7, 2), q = (1 + 0.13 * Math.exp(-d * 5)) * out;
@@ -191,10 +191,10 @@ window.CS = window.CS || {};
       add(h, CS.ball(0.0095, b[1] * 1.15, b[1], CORAL, 0, 0.01 + R[1] * Math.sqrt(1 - Math.pow(b[0] / R[2], 2)) + b[1] * 0.45, b[0]));
     });
     var BILL = { color: 0xf6b25e, rough: 0.55 }, beak = add(h, at(0, -0.012, 0.102)), jaw = add(h, at(0, -0.021, 0.1));
-    add(beak, CS.ball(0.0185, 0.0125, 0.023, BILL, 0, 0, 0.004)).rotation.x = 0.22;
-    add(jaw, CS.ball(0.013, 0.0075, 0.0165, { color: 0xe89a4c, rough: 0.6 }, 0, 0, 0.002));
+    add(beak, CS.ball(0.0155, 0.0108, 0.0195, BILL, 0, 0, 0.003)).rotation.x = 0.22;
+    add(jaw, CS.ball(0.0108, 0.0062, 0.0135, { color: 0xe89a4c, rough: 0.6 }, 0, 0, 0.002));
     [-1, 1].forEach(function (s) {
-      var p = on(s * 0.43, 0.02, 1.055), E = add(h, at(p[0], p[1], p[2])); E.rotation.y = s * 0.4; E.scale.setScalar(1.12);
+      var p = on(s * 0.43, 0.02, 1.055), H = add(h, at(p[0], p[1], p[2])), E = add(H, at(0, 0, 0)), Z = add(H, at(0, 0, 0)); H.rotation.y = s * 0.4; H.scale.setScalar(1.16);
       add(E, CS.ball(0.0165, 0.02, 0.0075, { color: 0x3a2018, rough: 0.12 }, 0, 0, 0));
       add(E, CS.ball(0.0115, 0.0085, 0.004, { color: 0x8a5232, rough: 0.2 }, 0, -0.0095, 0.0042));            // light pooling low in the eye
       add(E, CS.ball(0.0052, 0.0058, 0.002, { color: 0xffffff, basic: true }, -0.005, 0.0075, 0.0075));
@@ -202,19 +202,25 @@ window.CS = window.CS || {};
       var lid = add(E, new THREE.Mesh(new THREE.TorusGeometry(0.0182, 0.0017, 6, 18, 2.5), CS.mat(LASH)));     // one soft lash line
       lid.position.set(0, 0.0025, 0.003); lid.rotation.z = 0.32; lid.scale.y = 1.06;
       for (k = 0; k < 3; k++) { var t = 0.28 + k * 0.3, l = add(E, CS.ball(0.0055, 0.0013, 0.0013, LASH, s * Math.cos(t) * 0.0222, 0.0025 + Math.sin(t) * 0.0232, 0.003)); l.rotation.z = s * (t + 0.12); }
+      // and the same eye shut: a lash line resting downward, for batting
+      var rest = add(Z, new THREE.Mesh(new THREE.TorusGeometry(0.0172, 0.0018, 6, 18, 2.3), CS.mat(LASH))); rest.position.set(0, 0.009, 0.0045); rest.rotation.z = 3.56; rest.scale.y = 0.72;
+      for (k = 0; k < 4; k++) { var zt = -0.45 - k * 0.36, zl = add(Z, CS.ball(0.006, 0.0013, 0.0013, LASH, s * Math.cos(zt) * 0.0215, 0.009 + Math.sin(zt) * 0.0168, 0.0055)); zl.rotation.z = s * (zt - 0.05); }
+      Z.visible = false; eyes.push({ open: E, shut: Z });
       p = on(s * 0.74, -0.27, 1.05); var B = add(h, CS.ball(0.0185, 0.0115, 0.004, { color: 0xffb9a8, rough: 1 }, p[0], p[1], p[2])); B.rotation.set(0.25, s * 0.74, 0);
-      add(h, CS.ball(0.0065, 0.0105, 0.0065, CORAL, s * 0.0065, -0.039, 0.1));
+      add(h, CS.ball(0.0048, 0.0072, 0.005, CORAL, s * 0.0052, -0.0365, 0.1));
     });
-    return { g: g, skull: h, jaw: jaw, mouth: add(h, at(0, -0.015, 0.14)) };
+    return { g: g, skull: h, jaw: jaw, mouth: add(h, at(0, -0.015, 0.14)), eyes: eyes,
+      /* How far her lids are down: 0 wide awake, 1 shut. */
+      lids: function (v) { eyes.forEach(function (e) { e.shut.visible = v > 0.8; e.open.visible = !e.shut.visible; e.open.scale.y = 1 - v * 0.85; e.open.position.y = v * -0.004; }); } };
   }
 
   function neckHead(o) {
     var g = at(0, 0, 0), plump = o.plump || 1, up = o.up || 0, hs = o.head || 1;
     var sweet = o.eyes === 'sweet';
-    if (sweet) add(g, down(loft([[0.15, 0.42 + up, 0.13, 0.12], [0.143, 0.32 + up, 0.156, 0.15], [0.112, 0.23 + up, 0.172, 0.17], [0.06, 0.14 + up, 0.198, 0.188], [0, 0.05 + up, 0.2, 0.185]]), o.neck, [12, 4], function (p, n) { return [0.026, [n[0] * 0.2, -0.8, 0]]; }));
+    if (sweet) add(g, down(loft([[0.09, 0.2, 0.085, 0.085], [0.084, 0.1, 0.098, 0.094], [0.074, 0.03, 0.118, 0.112], [0.062, -0.035, 0.16, 0.145], [0.055, -0.11, 0.176, 0.156]]), o.neck, [12, 4], function (p, n) { return [0.02, [n[0] * 0.2, -0.8, 0]]; }));        // a slip of a neck, then soft shoulders
     else swept(g, [[0.135, 0.44 + up, 0.02, 0.02], [0.13, 0.4 + up, 0.072 * hs, 0.08 * hs], [0.115, 0.3 + up * 0.8, 0.084 * plump, 0.088 * plump], [0.075, 0.17 + up * 0.4, 0.115 * plump, 0.12 * plump], [0.02, 0.04, 0.16 * plump, 0.15 * plump], [-0.03, -0.07, 0.17 * plump, 0.15 * plump]],
       { hex: o.neck, hex2: o.hex, rows: o.fine ? 17 : 12, w: o.fine ? 0.021 : 0.026, len: o.fine ? 0.1 : 0.11, pattern: o.pattern === 2 ? 2 : o.neckPattern || 0, lift: 0.1 });
-    var h = add(g, at(0, 0.42 + up, 0.15)); h.scale.setScalar(hs);
+    var h = add(g, at(0, 0.42 + up, sweet ? 0.098 : 0.15)); h.scale.setScalar(hs);
     if (sweet) return sweetFace(g, h, o);
     add(h, CS.ball(0.078, 0.082, 0.098, { color: o.neck, tex: 'fluff', rough: 0.92 }, 0, 0.01, 0));
     var cross_ = o.eyes === 'cross', k;
@@ -335,7 +341,7 @@ window.CS = window.CS || {};
     }
     add(g, mesh(C.geometry(), N.plume()));
   }
-  /* Sandy's own down, laid over the model in models.js: a yellow coat that
+  /* Biscuit's own down, laid over the model in models.js: a yellow coat that
      stops at the apron and the face, soft wings, and a proper tail. */
   function dress(P) {
     var gold = 0xffc935, pale = 0xffe07a, C, k;

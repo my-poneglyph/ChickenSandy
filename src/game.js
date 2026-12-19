@@ -32,7 +32,7 @@ window.CS = window.CS || {};
      is running, `cd` while it recharges. */
   var FR = { t: 0, cd: 0 };
 
-  /* Re-read Sandy's skills into the movement constants. Called whenever a
+  /* Re-read Biscuit's skills into the movement constants. Called whenever a
      day starts, since the shop between days is where ranks are bought. */
   function applySkills() {
     var E = CS.econ;
@@ -131,9 +131,9 @@ window.CS = window.CS || {};
   /* ------------------------------------------------------ see-through HUD
      Kit moved down the bottom of the kitchen ends up under the held-item
      card, the hint line, the fryer gauges or the thumb buttons. A few times
-     a second, check whether the chef or the station she is working sits
+     a second, check whether the chef or the station he is working sits
      under any of those panels, and if so fade that panel right back so the
-     food underneath can be seen. It comes back the moment she moves away. */
+     food underneath can be seen. It comes back the moment he moves away. */
   var PEEK_IDS = ['leftstack', 'hint', 'fryers', 'pad', 'tickets', 'topbar', 'bossHud'];
   var peekEls = null, peekT = 0, peekV = new THREE.Vector3();
 
@@ -327,7 +327,7 @@ window.CS = window.CS || {};
       heldMesh.position.set(0, 0, 0.14);
       chef.parts.hands.add(heldMesh);
     }
-    // she puts the wooden spoon away while her wings are full
+    // he puts the wooden spoon away while his wings are full
     if (chef.parts.spoon) chef.parts.spoon.visible = !S.held;
     CS.ui.setHeld(S.held);
     setInspectItem(S.held);
@@ -394,7 +394,7 @@ window.CS = window.CS || {};
   /* ---------------------------------------------------------- the till */
   /* `hand` is the helper doing the serving, if it was not the chef -- a
      runner carries plates out of the window too, and their plate is in
-     their own arms rather than Sandy's wings. */
+     their own arms rather than Biscuit's wings. */
   function serve(plate, hand) {
     var o = CS.orders.findMatch(plate);
     if (!o) {
@@ -451,7 +451,7 @@ window.CS = window.CS || {};
       CS.audio.levelUp();
       CS.fx.burst(P.x, P.y + 1.6, P.z, 22, { color: 0xffe27a, life: 1.0, vy: 2.6 });
       setTimeout(function () {
-        CS.ui.toast('LEVEL UP!  Sandy is level ' + CS.econ.state.chef.level +
+        CS.ui.toast('LEVEL UP!  Biscuit is level ' + CS.econ.state.chef.level +
           ' -- spend the skill point in the shop', 'tip');
       }, 500);
     }
@@ -737,11 +737,11 @@ window.CS = window.CS || {};
   }
 
   /* -------------------------------------------------------- collisions
-     Sandy and her helpers are solid to each other. Every overlapping pair is
+     Biscuit and his helpers are solid to each other. Every overlapping pair is
      pushed apart, half each, plus a little sideways slip so two of them
      meeting head-on in a one-tile aisle step round each other instead of
      wedging. Helpers are kept off solid tiles; the chef's own tile collision
-     runs straight after. While she is up in the air she sails over them. */
+     runs straight after. While he is up in the air he sails over them. */
   function solidAt(x, z) {
     return CS.isSolid(Math.floor((x - CS.OX) / T), Math.floor((z - CS.OZ) / T));
   }
@@ -962,7 +962,7 @@ window.CS = window.CS || {};
   }
 
   /* ----------------------------------------------------- the campaign
-     Sandy walks the map, and stops on a plate to cook there. Serve somebody
+     Biscuit walks the map, and stops on a plate to cook there. Serve somebody
      and the next plate opens; feed the boss at the end of an island and the
      clouds lift off the one after. Any plate already open can be cooked again
      as often as you like, and the money from it is just as good. */
@@ -982,7 +982,7 @@ window.CS = window.CS || {};
       shop: function () { leaveMap(); moveTo(CS.worldIndexOf(CS.econ.state.at)); openShop(); },
       menu: function () { leaveMap(); CS.econ.save(); quitRun(); },
       arrive: function (i) { leaveMap(); tell('arrive', i, openMap); },
-      // the story so far, from wherever Sandy is standing
+      // the story so far, from wherever Biscuit is standing
       story: function (i) {
         leaveMap();
         tell(i ? 'arrive' : 'prologue', i, function () {
@@ -1333,7 +1333,7 @@ window.CS = window.CS || {};
     var hfv = 2 * Math.atan(Math.tan(vfv / 2) * camera.aspect);
     // Overview frames the room, so it keeps a full margin. The follow cameras
     // care about the chef first: a tall phone screen sees only a slice of the
-    // kitchen, and a full margin would shove her into the corner of the frame.
+    // kitchen, and a full margin would shove him into the corner of the frame.
     var marg = cm.fit ? 1 : 0.5;
     var hw = camDist * Math.tan(hfv / 2) * 0.80 * marg;
     var hd = camDist * Math.tan(vfv / 2) / Math.max(0.35, Math.sin(cm.pitch)) * 0.62 * marg;

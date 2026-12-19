@@ -530,7 +530,7 @@ window.CS = window.CS || {};
         setState(B.full ? 'happy' : 'idle');
       }
 
-      /* ---- watching the chef: the head turns to follow Sandy round the kitchen ---- */
+      /* ---- watching the chef: the head turns to follow Biscuit round the kitchen ---- */
       var want = 0;
       if (ctx.player) {
         want = Math.atan2(ctx.player.x - B.g.position.x, ctx.player.z - B.g.position.z);

@@ -1,4 +1,4 @@
-/* The map of Sandy's journey.
+/* The map of Biscuit's journey.
 
    One long country, drawn by the main renderer in place of the kitchen. It is
    a single sculpted landscape: farmland runs into sugar fields, marsh into
@@ -7,7 +7,7 @@
    are reached by boat and by rainbow, and the last one is reached by rocket.
    The trees, lamps and landmarks are the same ones that stand outside the
    shop in each place (see scenery.js), and there are five plates in each.
-   Sandy waddles from plate to plate. A plate opens when the one before it has
+   Biscuit waddles from plate to plate. A plate opens when the one before it has
    been cooked, and country you have not reached yet is under a bank of fog,
    which blows away the first time the way to it opens.
 
@@ -162,7 +162,7 @@ window.CS = window.CS || {};
     isles.forEach(function (s) { ponds = ponds.concat(s.ponds); });
   }
 
-  /* How Sandy gets from place i to the next, and the points along the
+  /* How Biscuit gets from place i to the next, and the points along the
      crossing where the ride starts and stops. */
   function crossing(i) {
     var n = isles[i + 1], s = isles[i];
@@ -447,7 +447,7 @@ window.CS = window.CS || {};
     b.plant('flag', 0xffd24a, 0.02, 3.15, -0.75, [0.7, 0.4, 1], { point: true, ry: -0.5 });
     b.ball(0.12, 0.14, 0.12, 0xffd27a, 0, 0.75, 1.5, { glow: true });
     b.bake(boat, true).forEach(shade);
-    // the rocket: Sandy rides in the glass nose
+    // the rocket: Biscuit rides in the glass nose
     rocket = new THREE.Group();
     var body = rocket.userData.body = new THREE.Group(), fire = rocket.userData.fire = new THREE.Group(); rocket.add(body);
     b.ball(0.62, 1.15, 0.62, 0xf6f2ea, 0, 1.15, 0, { k: 'gloss' }); b.cyl(0.64, 0.64, 0.2, 0xe8483a, 0, 1.15, 0, { seg: 24, k: 'gloss' }); b.cyl(0.6, 0.63, 0.16, 0xf2bf3e, 0, 1.85, 0, { seg: 24, k: 'gloss' });
@@ -469,7 +469,7 @@ window.CS = window.CS || {};
   function drawRides(dt) {
     var r = riding(u), fly = r && r.by === 'rocket', i = r ? r.i : u < 2.5 * CS.SPOTS + 1 ? 1 : 2, w;
     if (r && !fly) { boat.position.copy(tmp); boat.rotation.y = yaw; }
-    else if (!r) {            // moored at whichever pier Sandy is nearer to
+    else if (!r) {            // moored at whichever pier Biscuit is nearer to
       w = crossing(i); span(i, u > (i + 1) * CS.SPOTS + 0.5 ? w.z - 0.055 : w.a + 0.055, boat.position);
       boat.rotation.y = Math.atan2(w.b[0] - w.e[0], w.b[1] - w.e[1]);
       boat.position.x += Math.cos(boat.rotation.y) * 1.4; boat.position.z -= Math.sin(boat.rotation.y) * 1.4;
@@ -547,7 +547,7 @@ window.CS = window.CS || {};
         b.box(0.46, 0.36, 0.2, 0x6a6a78, 0, 0.34, 0);
         b.ring(0.15, 0.05, Math.PI, 0x6a6a78, 0, 0.5, 0);
       }
-      // what is on the plate comes off it while Sandy is standing there
+      // what is on the plate comes off it while Biscuit is standing there
       p.top = new THREE.Group(); g.add(p.top);
       b.bake(p.top, true);
       if (done) { var sp = starSprite(st.done[n]); sp.position.set(0, boss ? 1.75 : 1.1, 0); p.top.add(sp); }
@@ -625,7 +625,7 @@ window.CS = window.CS || {};
     });
     if (best) go(here + best);
   }
-  /* A tap: walk to that plate, or cook if Sandy is already standing on it. */
+  /* A tap: walk to that plate, or cook if Biscuit is already standing on it. */
   function tap(px, py, w, h) {
     if (reveal) return;
     var best = 0, bd = Math.max(34, Math.min(w, h) * 0.06);
@@ -751,7 +751,7 @@ window.CS = window.CS || {};
     return moving;
   }
 
-  /* The princess: far off in her bubble, or right here at Sandy's side. */
+  /* The princess: far off in her bubble, or right here at Biscuit's side. */
   function placePrincess(moving) {
     var g = princess.group, P = princess.parts, home = CS.econ.state.rescued;
     bubble.visible = !home;
@@ -841,14 +841,14 @@ window.CS = window.CS || {};
           panels(true);
         }
       } else if (!moving && st.seen.indexOf('a' + i) < 0) {
-        // the first plate of somewhere new: Sandy has something to say
+        // the first plate of somewhere new: Biscuit has something to say
         st.seen.push('a' + i); st.at = at();
         CS.econ.save();
         act.arrive(i);
         return;
       }
 
-      // ---- camera: behind and above Sandy, or high enough to see everything
+      // ---- camera: behind and above Biscuit, or high enough to see everything
       zoomK += (zoom - zoomK) * Math.min(1, dt * 3);
       cam.aspect = vp.w / Math.max(1, vp.h);
       var ez = ease(zoomK), tall = cam.aspect < 1 ? 1 + (1 - cam.aspect) * 0.75 : 1;
@@ -860,7 +860,7 @@ window.CS = window.CS || {};
       cam.lookAt(look.x, look.y + 0.3, look.z);
       cam.updateProjectionMatrix();
 
-      // ---- the weather of wherever Sandy is standing
+      // ---- the weather of wherever Biscuit is standing
       var L = isles[i].w.look, kk = fresh ? 1 : Math.min(1, dt * 1.8);
       fresh = false;
       bg.lerp(CS.linear(ez > 0.5 ? 0x9fd0e8 : L.clear), kk);

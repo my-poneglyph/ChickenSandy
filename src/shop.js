@@ -150,11 +150,11 @@ window.CS = window.CS || {};
     }).join(', ');
   }
 
-  /* Sandy's level, her unspent points, and a row per skill. */
+  /* Biscuit's level, his unspent points, and a row per skill. */
   function chefHTML() {
     var c = CS.econ.state.chef;
     var need = CS.xpToNext(c.level);
-    var out = '<div class="buyrow hired"><div class="buyname">Chef Sandy &#183; Level ' + c.level +
+    var out = '<div class="buyrow hired"><div class="buyname">Chef Biscuit &#183; Level ' + c.level +
       '<span>' + c.xp + ' / ' + need + ' XP to the next level &#183; every order served earns XP</span></div>' +
       '<b class="skillpts">' + c.points + ' POINT' + (c.points === 1 ? '' : 'S') + '</b></div>';
     CS.SKILLS.forEach(function (s) {
@@ -274,7 +274,7 @@ window.CS = window.CS || {};
         // the helpers lead the list: hiring is the biggest decision before a day
         '<div class="shopscroll">' +
         '<h3>Helpers &#183; hire them before you open</h3><div id="sStaff"></div>' +
-        '<h3>Chef Sandy &#183; skills</h3><div id="sChef"></div>' +
+        '<h3>Chef Biscuit &#183; skills</h3><div id="sChef"></div>' +
         '<h3>Equipment</h3><div id="sGear"></div>' +
         '<h3>Kit &#183; buy it, then place it in the kitchen</h3><div id="sParts"></div>' +
         '<h3>The Dining Room &#183; make the customers happy</h3><div id="sDining"></div>' +

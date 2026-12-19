@@ -387,7 +387,7 @@ window.CS = window.CS || {};
   };
 
   /* ---------------------------------------------------------- the chef
-     Sandy levels up as she cooks. Every order served is experience, a level
+     Biscuit levels up as he cooks. Every order served is experience, a level
      is a skill point, and points buy ranks in the skills below from the shop.
      `per` is what one rank is worth; game.js and orders.js read the totals
      through CS.econ.skill(id). Feather Frenzy is the one active power: press
@@ -495,7 +495,7 @@ window.CS = window.CS || {};
       wage: { share: 0.05, min: 1.00, max: 14.00 },
       blurb: 'Hands out free slushies to the queue: that customer waits longer and tips 25% more.' },
     { id: 'statue', kind: 'decor', name: 'Golden Princess Statue', cost: 480, happy: 4,
-      blurb: 'Princess Brioche in gleaming gold on a marble plinth. Sandy polishes it twice a day.' }
+      blurb: 'Princess Chicken Sandy in gleaming gold on a marble plinth. Biscuit polishes it twice a day.' }
   ];
 
   /* What happiness is worth: each point of it. */

@@ -1,7 +1,7 @@
 /* The Twelve Isles: the campaign.
 
-   Sandy's kitchen travels from island to island on the trail of Princess
-   Brioche. There are twelve worlds, always in this order, and each is five
+   Biscuit's kitchen travels from island to island on the trail of Princess
+   Chicken Sandy. There are twelve worlds, always in this order, and each is five
    spots on the map: four shifts and a boss. Levels are numbered 1..60
    straight through -- 1-5 is the farm, 56-60 the galaxy -- and everything
    else in the game (the save, the map, the HUD) talks in those numbers.
@@ -22,7 +22,8 @@ window.CS = window.CS || {};
 (function (CS) {
   'use strict';
 
-  var PRINCESS = CS.PRINCESS = 'Princess Brioche';
+  var PRINCESS = CS.PRINCESS = 'Princess Chicken Sandy';
+  CS.CHEF = 'Biscuit';
   CS.SPOTS = 5;                // four shifts and a boss
 
   var TOPS = ['lettuce', 'tomato', 'pickle'];
@@ -55,9 +56,9 @@ window.CS = window.CS || {};
         cheers: ['Buk buk. Nice.', 'Pass it down the line!', 'Bertha approves.'],
         trophy: { id: 'trophy-herd', name: 'The Golden Egg', blurb: 'Customers wait 5% longer: the hens put in a word.', mod: { patience: 1.05 } }
       },
-      arrive: [['sandy', 'The grass is still warm where she stood. I will open the kitchen right here, and I will find her.']],
+      arrive: [['chef', 'The grass is still warm where she stood. I will open the kitchen right here, and I will find her.']],
       clue: [['Big Bertha', 'A ship made of starlight, dear. It took her up and away over the isles. She was brave about it. She dropped THIS.'],
-        ['sandy', 'A golden feather... it still smells of fresh bread. Hold on, Princess! I am coming, and I am bringing lunch!']]
+        ['chef', 'A golden feather... it still smells of fresh bread. Hold on, Princess! I am coming, and I am bringing lunch!']]
     },
     /* ------------------------------------------------------------ 2 */
     {
@@ -86,9 +87,9 @@ window.CS = window.CS || {};
         cheers: ['What IS this? It is WONDERFUL!', 'So... salty!', 'Crunchy AND kind.'],
         trophy: { id: 'trophy-candy', name: 'The Everlasting Lolly', blurb: 'Tips are 5% bigger.', mod: { tips: 1.05 } }
       },
-      arrive: [['sandy', 'It is all made of sugar! She would love it here. I bet she would share her ice lolly with me. *sigh*']],
+      arrive: [['chef', 'It is all made of sugar! She would love it here. I bet she would share her ice lolly with me. *sigh*']],
       clue: [['King Gobstopper', 'The pretty round one? She flew over in a silver ship. She threw me a feather and told me to eat a vegetable.'],
-        ['sandy', 'That is so like her. So caring. So wise. So... round.']]
+        ['chef', 'That is so like her. So caring. So wise. So... round.']]
     },
     /* ------------------------------------------------------------ 3 */
     {
@@ -116,9 +117,9 @@ window.CS = window.CS || {};
         cheers: ['Bravissima!', 'A standing ovation. All five.', 'I could SING!'],
         trophy: { id: 'trophy-starfish', name: 'The Singing Shell', blurb: 'Food sits 8% longer before it burns.', mod: { fryGrace: 1.08 } }
       },
-      arrive: [['sandy', 'I used to dream of walking her along a beach like this. Wing in wing. I would carry the sandwiches.']],
+      arrive: [['chef', 'I used to dream of walking her along a beach like this. Wing in wing. I would carry the sandwiches.']],
       clue: [['Stella Maris', 'Such a voice, your princess! She sang as they carried her inland, over the swamp. She sang about a chef, darling.'],
-        ['sandy', 'About... a chef? A-about... *swoons into the sand*']]
+        ['chef', 'About... a chef? A-about... *swoons into the sand*']]
     },
     /* ------------------------------------------------------------ 4 */
     {
@@ -147,9 +148,9 @@ window.CS = window.CS || {};
         cheers: ['Glorp. Good.', 'Squelchy AND crispy.', 'Mmmud-licious.'],
         trophy: { id: 'trophy-swamp', name: 'The Lucky Lily', blurb: 'Customers wait 5% longer.', mod: { patience: 1.05 } }
       },
-      arrive: [['sandy', 'Mud up to my apron strings. It is worth it. One look from her and I would fry a thousand drumsticks in a swamp.']],
+      arrive: [['chef', 'Mud up to my apron strings. It is worth it. One look from her and I would fry a thousand drumsticks in a swamp.']],
       clue: [['Old Mirebelly', 'Pretty bird went to the old wood. Left feather. Said "a true chef never gives up." Then she waved. At Mirebelly!'],
-        ['sandy', 'She WAVED at you? ...I am not jealous. I am HEROIC. Onward!']]
+        ['chef', 'She WAVED at you? ...I am not jealous. I am HEROIC. Onward!']]
     },
     /* ------------------------------------------------------------ 5 */
     {
@@ -166,7 +167,7 @@ window.CS = window.CS || {};
         id: 'rooster', look: 'rooster', css: '#7dff6a', pron: 'him',
         name: 'Count Cockatrix', title: 'The Shadow Rooster',
         story: [
-          'Every family has one. Sandy\'s is Uncle Cockatrix, who left the farm young, learnt a little dark magic in the wood, and turned a whole bakery to stone with one look because the croissants were dry.',
+          'Every family has one. Biscuit\'s is Uncle Cockatrix, who left the farm young, learnt a little dark magic in the wood, and turned a whole bakery to stone with one look because the croissants were dry.',
           'He thinks chasing a princess is foolish. He also thinks chefs never cook for their uncles. He would like to be wrong about one of those.'
         ],
         quirk: { name: 'Stone Glare', text: 'Every so often his glare turns one of your stations to stone for a few seconds.' },
@@ -178,9 +179,9 @@ window.CS = window.CS || {};
         cheers: ['Hm. Not dry.', 'The old family recipe...', 'Perhaps you ARE the best.'],
         trophy: { id: 'trophy-rooster', name: 'The Golden Comb', blurb: 'Customers wait 10% longer and food sits 10% longer before it burns.', mod: { patience: 1.10, fryGrace: 1.10 } }
       },
-      arrive: [['sandy', 'The trees keep whispering her name. Or that is me. It might be me.']],
+      arrive: [['chef', 'The trees keep whispering her name. Or that is me. It might be me.']],
       clue: [['Count Cockatrix', 'The star-ship went to ground at the old mine stair. There is a city down there. Go. And... call your uncle more often.'],
-        ['sandy', 'I will save her a seat at the family table. Next to me. If she likes. No pressure. *blushes*']]
+        ['chef', 'I will save her a seat at the family table. Next to me. If she likes. No pressure. *blushes*']]
     },
     /* ------------------------------------------------------------ 6 */
     {
@@ -208,9 +209,9 @@ window.CS = window.CS || {};
         cheers: ['Is this... what I taste like?', 'You have my vote.', 'Give this chef the key to the city!'],
         trophy: { id: 'trophy-mayor', name: 'The Key to the City', blurb: 'One more customer in the queue: the whole town eats here.', mod: { orders: 1 } }
       },
-      arrive: [['sandy', 'A whole city built on sandwiches! If I can be the best chef HERE, I can be the best chef anywhere. For her.']],
+      arrive: [['chef', 'A whole city built on sandwiches! If I can be the best chef HERE, I can be the best chef anywhere. For her.']],
       clue: [['Mayor Clubb', 'She left by the desert tunnel. Magnificent bird. Posture like a wedding cake. She said you would come.'],
-        ['sandy', 'She said... I would come? Then I had better not be LATE!']]
+        ['chef', 'She said... I would come? Then I had better not be LATE!']]
     },
     /* ------------------------------------------------------------ 7 */
     {
@@ -238,9 +239,9 @@ window.CS = window.CS || {};
         cheers: ['Golden. Crisp. Correct.', 'You have answered well.', 'The riddle is... seconds?'],
         trophy: { id: 'trophy-sphinx', name: 'The Sun Hourglass', blurb: 'Food sits 10% longer before it burns.', mod: { fryGrace: 1.10 } }
       },
-      arrive: [['sandy', 'It is so hot I can smell myself cooking. Must not think about that. Think about HER. ...Now I am even warmer.']],
+      arrive: [['chef', 'It is so hot I can smell myself cooking. Must not think about that. Think about HER. ...Now I am even warmer.']],
       clue: [['Queen Nefertitbit', 'She solved my riddle, then asked me one: "What grows larger the more of it you give away?" I have been thinking ever since.'],
-        ['sandy', 'Love. It is love. ...Or portions. With her, it could be portions!']]
+        ['chef', 'Love. It is love. ...Or portions. With her, it could be portions!']]
     },
     /* ------------------------------------------------------------ 8 */
     {
@@ -270,9 +271,9 @@ window.CS = window.CS || {};
         cheers: ['So WARM!', 'A drip of joy. Or of me.', 'By my cherry, that is good.'],
         trophy: { id: 'trophy-cone', name: 'The Never-Melt Cherry', blurb: 'Customers wait 6% longer.', mod: { patience: 1.06 } }
       },
-      arrive: [['sandy', 'My beak has frozen shut mid-sigh. I hope she is somewhere warm. I hope she has a blanket. I could BE a blanket.']],
+      arrive: [['chef', 'My beak has frozen shut mid-sigh. I hope she is somewhere warm. I hope she has a blanket. I could BE a blanket.']],
       clue: [['Sir Scoops-a-Lot', 'A lady most fair and most splendidly plump! She crossed my bridge toward the thunder, head held high.'],
-        ['sandy', 'Most fair and most splendid. Yes. Sir, you are a knight of taste. To the mountain!']]
+        ['chef', 'Most fair and most splendid. Yes. Sir, you are a knight of taste. To the mountain!']]
     },
     /* ------------------------------------------------------------ 9 */
     {
@@ -301,9 +302,9 @@ window.CS = window.CS || {};
         cheers: ['What a JOLT!', 'Baaa-rilliant.', 'Better than a fence post.'],
         trophy: { id: 'trophy-goat', name: 'Lightning in a Bottle', blurb: 'Fryers cook 5% faster.', mod: { fryCook: 0.95 } }
       },
-      arrive: [['sandy', 'Thunder all around, feathers on end, and my heart is STILL louder. That is how you know it is real.']],
-      clue: [['Billy Voltage', 'Zzzt! Saw her ship dive into the volcano isle. She was shouting something. Sounded like "Sandy". Or "sandwich".'],
-        ['sandy', 'Either one. EITHER ONE is the most beautiful thing anyone has ever shouted.']]
+      arrive: [['chef', 'Thunder all around, feathers on end, and my heart is STILL louder. That is how you know it is real.']],
+      clue: [['Billy Voltage', 'Zzzt! Saw her ship dive into the volcano isle. She was shouting something. Sounded like "Biscuit". Or "breakfast".'],
+        ['chef', 'Either one. EITHER ONE is the most beautiful thing anyone has ever shouted.']]
     },
     /* ----------------------------------------------------------- 10 */
     {
@@ -332,9 +333,9 @@ window.CS = window.CS || {};
         cheers: ['Ahh, crispy.', 'Spicy enough.', 'Delicious, little chicken.'],
         trophy: { id: 'trophy-dragon', name: 'An Ember Scale', blurb: 'Fryers cook 8% faster: a dragon scale under every pan.', mod: { fryCook: 0.92 } }
       },
-      arrive: [['sandy', 'A dragon. Naturally there is a dragon. Every hero has to have a dragon. Stand tall, Sandy. Fluff up. For HER.']],
+      arrive: [['chef', 'A dragon. Naturally there is a dragon. Every hero has to have a dragon. Stand tall, Biscuit. Fluff up. For HER.']],
       clue: [['Ignatia', 'I offered to eat the one who took her. She said no. She said, "He is only hungry." Remarkable creature. They went up, past the clouds.'],
-        ['sandy', 'Kind, even to him. How is anyone so beautiful on the inside AND so magnificently round on the outside?']]
+        ['chef', 'Kind, even to him. How is anyone so beautiful on the inside AND so magnificently round on the outside?']]
     },
     /* ----------------------------------------------------------- 11 */
     {
@@ -363,9 +364,9 @@ window.CS = window.CS || {};
         cheers: ['Oh, you dear thing.', 'Wish granted!', 'Seconds? Ten thousand and one!'],
         trophy: { id: 'trophy-fairy', name: 'The Wishing Wand', blurb: 'Tips are 10% bigger.', mod: { tips: 1.10 } }
       },
-      arrive: [['sandy', 'I am walking on clouds. I have been since the day we met, but this time it is ACTUALLY clouds.']],
+      arrive: [['chef', 'I am walking on clouds. I have been since the day we met, but this time it is ACTUALLY clouds.']],
       clue: [['Madame Gossamer', 'She made a wish as she passed, dear. I am not supposed to tell. But she wished for a sandwich, and for who makes it.'],
-        ['sandy', '...For me? She wished for ME? Godmother, point me at those stars. I have a princess to rescue!']]
+        ['chef', '...For me? She wished for ME? Godmother, point me at those stars. I have a princess to rescue!']]
     },
     /* ----------------------------------------------------------- 12 */
     {
@@ -394,8 +395,8 @@ window.CS = window.CS || {};
         cheers: ['It is... seasoned.', 'Zorp has feelings. In stomach.', 'Please. P-please. More, PLEASE.'],
         trophy: { id: 'trophy-alien', name: 'The Best Chef in the Universe', blurb: 'Customers wait 8% longer, tips are 10% bigger and fryers cook 5% faster.', mod: { patience: 1.08, tips: 1.10, fryCook: 0.95 } }
       },
-      arrive: [['princess', 'Sandy? Sandy, is that your fryer I can smell? I KNEW you would come!'],
-        ['sandy', 'Princess! Do not move! Well, you are in a bubble. But do not worry! I have hot oil and a dream!']],
+      arrive: [['princess', 'Biscuit? Biscuit, is that your fryer I can smell? I KNEW you would come!'],
+        ['chef', 'Princess! Do not move! Well, you are in a bubble. But do not worry! I have hot oil and a dream!']],
       clue: []
     }
   ];
@@ -506,23 +507,30 @@ window.CS = window.CS || {};
 
   /* ------------------------------------------------- the big scenes
      [who, line, picture]. `who` is sandy, princess, or a plain name; a line
-     in *stars* is drawn as a stage direction. The picture is a cast list for
-     story.js: who stands in it, and what mood they are in. */
+     in *stars* is drawn as a stage direction. The picture is either a `shot`,
+     one of the directed scenes in film.js, or a cast list: who stands in it,
+     and what mood they are in. */
   CS.PROLOGUE = [
-    ['', 'On Buttercup Farm there was a very small kitchen, and in it a very small chef called Sandy, who wanted to be the best cook in all the Twelve Isles.', { world: 'farm', cast: ['sandy'] }],
-    ['', 'One golden afternoon a royal carriage stopped for lunch. Out stepped ' + PRINCESS + ': plump as a Sunday loaf, bright as butter, the loveliest hen anyone had ever seen.', { world: 'farm', cast: ['princess'], sparkle: true }],
-    ['princess', 'Oh! This is the best chicken sandy I have ever tasted. What is your name, chef?', { world: 'farm', cast: ['sandy', 'princess'], hearts: true }],
-    ['sandy', 'Suh... Sah... San... *wobbles* ...dwich. *falls over*', { world: 'farm', cast: ['sandy'], hearts: true, swoon: true }],
-    ['', 'But that night a ship of starlight came down over the barn. Something very old and very hungry had smelt that sandwich too. And when the light went out, the princess was gone.', { world: 'farm', cast: ['ufo', 'princess'], night: true }],
-    ['sandy', 'She is out there somewhere, across the Twelve Isles. I am not a knight. I am a chicken with a frying pan. But I will feed every monster between here and the stars until I bring her HOME!', { world: 'farm', cast: ['sandy'], hero: true }]
+    ['', 'On Buttercup Farm there was a very small kitchen, and in it a very small chef called Biscuit, who dreamed of being the best cook in all the Twelve Isles.', { shot: 'farm' }],
+    ['', 'One golden afternoon a royal coach came rolling over the hill. It had smelt lunch from three fields away.', { shot: 'coach' }],
+    ['', 'And out stepped ' + PRINCESS + ': soft as new bread, shy as a daisy, and the loveliest hen anyone had ever seen.', { shot: 'reveal' }],
+    ['chef', '(Oh. Oh my. Oh my GRAVY.)', { shot: 'swoon' }],
+    ['chef', 'Afternoon, Your Highness. *does not fall over* Table for one?', { shot: 'cool' }],
+    ['princess', '(Goodness. What a very cool chef.)', { shot: 'daydream' }],
+    ['princess', 'Oh! It is perfect. Crisp, and kind, and still warm. Whatever do you call it?', { shot: 'taste' }],
+    ['chef', 'It never had a name. I think I was waiting for somebody worth naming it after. *tips hat* One... Chicken Sandy.', { shot: 'name' }],
+    ['', 'But that very night a ship of starlight came down over the barn. Something very old and very hungry had smelt that sandwich too. And it took the princess instead.', { shot: 'abduct' }],
+    ['', 'Up she went: past the moon, past the last star anybody had bothered to name, and away into a galaxy at the far edge of everything.', { shot: 'away' }],
+    ['princess', 'That little blue light is home. He will be wiping down the counter about now. ...He will come. A good chef always comes back to ask how everything was.', { shot: 'window' }],
+    ['chef', 'I am not a knight. I am a chicken with a frying pan. But I will feed every monster between here and the stars until I bring her HOME!', { shot: 'hero' }]
   ];
 
   CS.FINALE = [
     ['Emperor Zorp', 'Zorp is... full. Zorp has never been full. It is warm. Zorp is sorry about the princess. Please take back princess. P-please.', { world: 'galaxy', cast: ['alien'] }],
     ['', 'The bubble went pop. And down she floated, rosy and round and radiant, with starlight in her feathers.', { world: 'galaxy', cast: ['princess'], sparkle: true }],
-    ['princess', 'You crossed twelve lands. You fed a dragon. You are the bravest chef I ever met, Sandy. And the best.', { world: 'galaxy', cast: ['sandy', 'princess'], hearts: true }],
-    ['sandy', 'Princess, I... I only... you are so... *deep breath* ...Are you hungry? I made you a sandwich. I made it at the farm. I have been keeping it warm.', { world: 'galaxy', cast: ['sandy', 'princess'], hearts: true }],
-    ['princess', 'I have been thinking about that sandwich for twelve whole worlds. *takes a bite* ...Share it with me?', { world: 'galaxy', cast: ['sandy', 'princess'], hearts: true }],
-    ['', 'So they did. And if you listen on a quiet night, you can still hear Sandy\'s fryer singing somewhere over the isles, and two chickens laughing. THE END. (Every island is still open for lunch.)', { world: 'farm', cast: ['sandy', 'princess'], hearts: true, sparkle: true }]
+    ['princess', 'You crossed twelve lands. You fed a dragon. You are the bravest chef I ever met, Biscuit. And the best.', { world: 'galaxy', cast: ['chef', 'princess'], hearts: true }],
+    ['chef', 'Princess, I... I only... you are so... *deep breath* ...Are you hungry? I made you a sandwich. I made it at the farm. I have been keeping it warm.', { world: 'galaxy', cast: ['chef', 'princess'], hearts: true }],
+    ['princess', 'I have been thinking about that sandwich for twelve whole worlds. *takes a bite* ...Share it with me?', { world: 'galaxy', cast: ['chef', 'princess'], hearts: true }],
+    ['', 'So they did. And if you listen on a quiet night, you can still hear Biscuit\'s fryer singing somewhere over the isles, and two chickens laughing. THE END. (Every island is still open for lunch.)', { world: 'farm', cast: ['chef', 'princess'], hearts: true, sparkle: true }]
   ];
 })(window.CS);

@@ -77,7 +77,7 @@ window.CS = window.CS || {};
   }
 
   /* ======================================================== music =========
-     "Sandy's Kitchen" -- an original eight-bar piece in the manner of a
+     "Biscuit's Kitchen" -- an original eight-bar piece in the manner of a
      storybook adventure. The ingredients are the genre's, the tune is our own,
      and every island plays it in a key of its own:
 

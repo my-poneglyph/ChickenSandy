@@ -31,7 +31,7 @@ window.CS = window.CS || {};
       v: 1,
       wallet: 0,
       reached: 1,       // the newest plate open on the map, 1..CS.LEVEL_COUNT
-      at: 1,            // the plate Sandy is standing on
+      at: 1,            // the plate Biscuit is standing on
       done: {},         // level number -> best stars, for every one cooked
       seen: [],         // story beats told: 'p', 'r3' (island uncovered), 'a3' (arrived)
       rescued: false,
@@ -46,7 +46,7 @@ window.CS = window.CS || {};
     };
   }
 
-  /* Sandy's own progress: experience, level, unspent points, skill ranks. */
+  /* Biscuit's own progress: experience, level, unspent points, skill ranks. */
   function blankChef() { return { xp: 0, level: 1, points: 0, skills: {} }; }
 
   /* A shop from before there was a map counted days in one long line. Put it
@@ -111,7 +111,7 @@ window.CS = window.CS || {};
       if (d.career) for (var k in s.career) {
         if (typeof d.career[k] === 'number') s.career[k] = d.career[k];
       }
-      // saves from before the chef could level up simply start her at 1
+      // saves from before the chef could level up simply start him at 1
       if (d.chef && typeof d.chef === 'object') {
         s.chef.xp = Math.max(0, +d.chef.xp || 0);
         s.chef.level = Math.max(1, parseInt(d.chef.level, 10) || 1);
