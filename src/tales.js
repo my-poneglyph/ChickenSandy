@@ -1,0 +1,305 @@
+/* The tales of the twelve bosses.
+
+   Every boss on the road to the princess is royalty of some sort -- a king,
+   a queen, a duchess, a count, a knight, a lord mayor, a court jester -- and
+   every one of them has lost something. Not to a villain: to a bad summer,
+   a quarrel, a sneeze, a job that got too big. Biscuit cannot fix any of
+   that. What he can do is cook, and a good lunch turns out to be the
+   thing that lets each of them find their way back to it.
+
+   Each world gets two scenes here, about a minute of story between them:
+     meet   told the first time Biscuit reaches the boss: who they are, and
+            what is missing from their life
+     clue   told when they are fed: what the food brought back, the gift
+            they give in thanks, and where the princess went next
+   (Each world's first scene, `arrive`, is in worlds.js.)
+
+   And the gift itself: feeding a boss for the first time is how the shop
+   grows. The first four each send a helper to the kitchen; after that the
+   gifts are lessons, favours and a little magic. A gift is owned like a
+   trophy, so its `mod` folds into CS.econ.mod() the same way; `staff` opens
+   a helper for hire, `points` are skill points for Biscuit and `part` puts
+   a free piece of kit in the tray.                                         */
+window.CS = window.CS || {};
+(function (CS) {
+  'use strict';
+
+  var PRINCESS = CS.PRINCESS;
+
+  /* A page of the tale. `who` speaks (a boss by name, 'chef', 'princess' or
+     '' for the narrator); `look` is the boss of this world, so that, unless
+     a page says otherwise, a boss's line shows the boss with Biscuit. */
+  function tale(look, name, pages) {
+    return pages.map(function (p) {
+      var who = p[0] === 'B' ? name : p[0] === 'C' ? 'chef' : p[0] === 'P' ? 'princess' : '', o = p[2] || {};
+      if (!o.cast) o.cast = who === '' ? [look] : who === 'princess' ? ['princess'] : ['chef', look];
+      return [who, p[1], o];
+    });
+  }
+  function joins(kind, text) { return ['', text, { cast: ['chef', 'hand:' + kind], sparkle: true, hearts: true }]; }
+
+  var TALES = {
+    /* ------------------------------------------------ 1. the farm */
+    farm: {
+      speaker: 'Big Bertha',
+      gift: { name: 'Clucky Joins the Kitchen', staff: 'egg',
+        blurb: 'Clucky the hen can now be hired in the shop. She fries chicken and lays it on any bun that is waiting.' },
+      meet: [
+        ['', 'Big Bertha is the Dowager Duchess of the Henhouse. For forty summers she laid the long table for Sunday Supper, and every bird on Buttercup Farm came.'],
+        ['B', 'Then the light took the princess, and my hens were too frightened to sit down together. The long table has been bare for a week, dear.'],
+        ['C', 'Bare? On Buttercup Farm? Duchess, that is the saddest thing I have ever heard. *rolls up his sleeves*'],
+        ['B', 'Feed my flock, young chef. Every last beak. Then we shall talk about your princess.'],
+        ['C', '(Every hen in the county, on my very first boss day. For her. Deep breaths, Biscuit.)']
+      ],
+      clue: [
+        ['', 'Plate by plate, the hens came back to the long table. Somebody found the good tablecloth. Somebody else found a song.', { hearts: true }],
+        ['B', 'Look at them, Biscuit. Elbow to elbow, the way Sundays used to be. You did not just feed us. You gave us our supper back.'],
+        ['B', 'The ship of starlight went east, over the hill, down into the city under the old mine. She was brave about it. And she dropped THIS.'],
+        ['C', 'Her feather. *holds it as if it might break* It still smells of lavender and warm bread.'],
+        ['B', 'Now. My niece Clucky has fried for this flock since she was an egg, and she says you could use a wing at the fryer. Take her with you.'],
+        joins('egg', 'NEW HELPER: Clucky the hen comes to work at the chicken fryer. Hire her in the shop.')
+      ]
+    },
+
+    /* ------------------------------------- 2. Chicken Sandwich City */
+    city: {
+      gift: { name: 'Spud Joins the Kitchen', staff: 'potato',
+        blurb: 'Spud the potato can now be hired in the shop. He fries chips and drops them straight onto your plates.' },
+      meet: [
+        ['', 'Deep under the old mine there is a city built of sandwiches, and its Lord Mayor is the tallest sandwich of them all: Mayor Clubb, three buns high.'],
+        ['B', 'Long ago I had a little corner shop. One counter, one fryer, and a queue round the block. Then they made me Mayor, and I never cooked again.'],
+        ['B', 'Your princess asked me what I liked to eat. I could not remember. A sandwich who has forgotten the taste of sandwiches! I have not eaten since.'],
+        ['C', 'Then let me cook for you, Your Worship. Not a banquet. Just lunch, the way the corner shop made it.'],
+        ['B', 'Fully loaded, mind. I am a civic monument. I have standards.']
+      ],
+      clue: [
+        ['', 'At the first bite the Mayor went very quiet. Then he took off his top hat and held it over his heart.', { hearts: true }],
+        ['B', 'Crisp lettuce. Too much sauce. A pickle that falls out of the side. That is it. That is the corner shop. I remember.'],
+        ['B', 'I am opening it again tomorrow. The Lord Mayor will be in the kitchen on Tuesdays, and the council will simply have to cope.'],
+        ['B', 'Your princess left by the old drain, riding the starlight downstream to the bog. She hummed the whole way. Slightly out of tune. Charming.'],
+        ['B', 'And take Spud. He peeled potatoes in my corner shop for thirty years and has been sweeping the town hall ever since. He misses the fryer terribly.'],
+        joins('potato', 'NEW HELPER: Spud the potato comes to fry your chips. Hire him in the shop.')
+      ]
+    },
+
+    /* --------------------------------------------- 3. Swampy Valley */
+    swamp: {
+      gift: { name: 'Sprout Joins the Kitchen', staff: 'lettuce',
+        blurb: 'Sprout can now be hired in the shop, and dresses plated sandwiches with whatever toppings the ticket asks for.' },
+      meet: [
+        ['', 'Swampy Valley used to be full of music in the evenings, because the Big Frog of the Bog sang the whole marsh to sleep.', { dusk: true }],
+        ['B', 'Blub. Mirebelly had a garden. Lilies, cress, sweet little lettuces. Then came the hot summer. Garden went brown. Mirebelly stopped singing.'],
+        ['B', 'Now Mirebelly just sits. On the road. Being sad. Being hungry. Mostly hungry.'],
+        ['C', 'Baron, nobody can sing on an empty stomach. Let me fix the hungry part. Maybe the rest will follow.'],
+        ['B', 'Glorp. Big plates. Lots of sauce. Mirebelly is a BIG frog.']
+      ],
+      clue: [
+        ['', 'When the last plate was licked clean, the Big Frog of the Bog closed his sparkly eyes and took a very, very deep breath...', { dusk: true }],
+        ['', '...and sang. The reeds hummed along. The fireflies came out to listen. All over the valley, little frogs climbed onto their lily pads and joined in.', { dusk: true, sparkle: true, hearts: true }],
+        ['B', 'Glorrrp. Mirebelly forgot what a full belly sounds like. It sounds like singing.'],
+        ['B', 'One green thing kept growing in Mirebelly\'s garden, all through the hot summer. Little Sprout. Too clever for a bog. Take Sprout. Sprout makes salad beautiful.'],
+        ['B', 'Pretty bird flew over, east, to where the air smells of sugar. She left a feather on Mirebelly\'s nose. Said a true chef never gives up.'],
+        joins('lettuce', 'NEW HELPER: Sprout comes to dress your sandwiches. Hire Sprout in the shop.')
+      ]
+    },
+
+    /* ------------------------------------------------ 4. Candy Land */
+    candy: {
+      gift: { name: 'Dollop Joins the Kitchen', staff: 'tomato',
+        blurb: 'Dollop can now be hired in the shop. He sets out plates with the bun on and fills sauce cups for them.' },
+      meet: [
+        ['', 'King Gobstopper has ruled Candy Land for ninety-nine years and eaten nothing but sweets. His crown is toffee. His tummy aches something terrible.'],
+        ['B', 'When I was a little prince, Mother made me one savoury thing a year: a hot toastie, on my birthday. Then she went to live by the sea, and the recipe went with her.'],
+        ['B', 'Nobody here can cook anything that is not sugar! I have tried lollies with gravy. Do NOT try lollies with gravy.'],
+        ['C', 'Your Majesty, I am a chef who makes things that are SALTY. And crispy. And kind. Shall I?'],
+        ['B', 'ROYAL DECREE! Feed me something that is not sweet, and be quick about it, before I eat the throne.']
+      ],
+      clue: [
+        ['B', '*crunch* ...Oh. Oh my. It is warm and salty, and it tastes exactly like being seven years old on my birthday.', { hearts: true }],
+        ['B', 'I shall write to Mother tonight. On proper paper, not a wafer. I shall tell her I finally ate a vegetable. It was a pickle. It counts.'],
+        ['B', 'And you shall have Dollop! He cooked in Mother\'s kitchen, and has guarded the sauce cellar ever since. Nobody in the land fills a cup like Dollop.'],
+        ['B', 'The pretty round one? Her ship went down to the sea. She told my guard she had always wanted to see a beach. She threw me a feather, and told me to eat a vegetable.'],
+        ['C', 'That is four feathers. *tucks it in with the others* Hold on, Princess. I am coming.'],
+        joins('tomato', 'NEW HELPER: Dollop the tomato comes to set your plates and fill your sauce cups. Hire him in the shop.')
+      ]
+    },
+
+    /* ------------------------------------------ 5. Sunny Shell Beach */
+    beach: {
+      gift: { name: 'Stella\'s Encore', mod: { frenzyCool: 0.7 }, points: 1,
+        blurb: 'Stella teaches Biscuit her breathing trick: Feather Frenzy recharges 30% faster, and he gets a free skill point.' },
+      meet: [
+        ['', 'On Sunny Shell Beach stands the Coral Opera, and its queen is Stella Maris, who has sung the tide in every evening for a hundred years.'],
+        ['B', 'On every opening night, darling, my dear old friend the Pearl Chef made five little dishes, one for each of my arms. Then he went down to the deep to rest.'],
+        ['B', 'Five empty arms. One simply cannot sing with empty arms. The curtain has been down all season.'],
+        ['C', 'Madam Stella, I cannot sing. But I can fill five arms. Six, if you have a spare.'],
+        ['B', 'Charming! Dips, darling. I adore a dip. And never keep a star waiting.']
+      ],
+      clue: [
+        ['', 'With a sandwich in every arm, Stella Maris rose up on the tips of her points, and opened her mouth...', { sparkle: true }],
+        ['B', 'LAAAAA! *the whole beach holds its breath* ...It is back. My voice is BACK! Biscuit, darling, you have saved the season!', { hearts: true }],
+        ['B', 'Let me teach you my trick. One big breath, from the tips of your toes, and the whole house goes quiet and waits for you. It works on a queue as well as a theatre.'],
+        ['B', 'Your princess sang on my beach, you know. A sweet little voice. The ship carried her inland, to the old wood where the moon sleeps in the moss.'],
+        ['C', 'She SANG? On this beach? *sits down in the sand very suddenly*'],
+        ['', 'GIFT: Stella\'s Encore. Feather Frenzy recharges 30% faster, and Biscuit has a new skill point to spend.', { cast: ['chef', 'starfish'], sparkle: true }]
+      ]
+    },
+
+    /* ------------------------------------------- 6. Moonmoss Forest */
+    forest: {
+      gift: { name: 'Button Joins the Kitchen', staff: 'mushroom',
+        blurb: 'Button can now be hired in the shop. He carries any finished plate that matches a ticket out through the window.' },
+      meet: [
+        ['', 'Deep in Moonmoss Forest lives Count Cockatrix, the Shadow Rooster, alone in a castle with ninety-nine rooms and one very long table.', { night: true }],
+        ['B', 'Once, I crowed every dawn, and the whole forest came to breakfast at my table. Then I quarrelled with my nephew over the last crumpet. He left. Nobody came after that.'],
+        ['B', 'So I stopped crowing. What is the use of a dawn with nobody to share breakfast with?'],
+        ['C', 'Count, I left home to find somebody too. I know about empty tables. Let me fill yours.'],
+        ['B', 'Hmph. Do not look me in the eye, little chef. Things have a habit of turning to stone.']
+      ],
+      clue: [
+        ['', 'As the plates came and went, the Count\'s glare softened, and somewhere up in the castle a shutter opened for the first time in years.', { dusk: true }],
+        ['B', 'It tastes like the breakfasts we used to have. Before the crumpet. *clears his throat* I shall write to my nephew. I shall offer him the crumpet.'],
+        ['B', 'And tomorrow at dawn... *puffs out his chest* ...COCK-A-DOODLE-DOOOO! Ahem. Out of practice.', { hearts: true }],
+        ['B', 'Take Button, my footman. He has carried empty trays up and down these halls for years. He would much rather carry full ones.'],
+        ['B', 'The star-ship went south, to the dunes, where a queen who loves riddles sits waiting for an answer. Go. And... call your uncle more often.'],
+        joins('mushroom', 'NEW HELPER: Button the mushroom comes to carry your plates to the window. Hire him in the shop.')
+      ]
+    },
+
+    /* --------------------------------------------- 7. The Drowsy Dunes */
+    desert: {
+      gift: { name: 'The Royal Ledger', mod: { wage: 0.8 },
+        blurb: 'The queen\'s own scribe keeps your books: every helper\'s wages cost 20% less.' },
+      meet: [
+        ['', 'In the Drowsy Dunes sits Queen Nefertitbit, the Riddling Sphinx. For a thousand years, nobody has passed her without answering a riddle.'],
+        ['B', 'Your princess answered mine in a heartbeat. Then she asked me one of her own. "What grows larger, the more of it you give away?"'],
+        ['B', 'I have not slept. I have not eaten. My court has gone home. A queen who cannot answer a riddle is only a cat on a step.'],
+        ['C', 'Your Majesty, I am no good at riddles. But I always think better after lunch. Perhaps you do too.'],
+        ['B', 'Very well, chef. But every order must be exact. Every detail counts. I will know.']
+      ],
+      clue: [
+        ['B', 'You fed me, and I wanted to share it. I shared it, and somehow there was more. ...Oh. OH. The answer is not a meal. The answer is love.', { sparkle: true, hearts: true }],
+        ['C', '*blushes right to the tips of his feathers* That... sounds exactly like something she would say.'],
+        ['B', 'Tonight I shall invite my whole court to dinner, and I shall ask nobody any riddles at all. Well. One. A small one.'],
+        ['B', 'My royal scribe will keep your books from now on. He has counted every grain of sand in the desert; he will find your helpers a fairer wage.'],
+        ['B', 'Your princess went north, to the ice, where a knight guards a frozen bridge. She crossed it with her head held high.'],
+        ['', 'GIFT: The Royal Ledger. Every helper\'s wages cost 20% less from now on.', { cast: ['chef', 'sphinx'], sparkle: true }]
+      ]
+    },
+
+    /* ---------------------------------------------- 8. Frostbite Isle */
+    ice: {
+      gift: { name: 'Knighthood', mod: { skillCap: 1 }, points: 2,
+        blurb: 'Sir Biscuit, Knight of the Fryer: every one of his skills can go one rank higher, and two free skill points.' },
+      meet: [
+        ['', 'On Frostbite Isle a single knight keeps the frozen bridge: Sir Scoops-a-Lot, three scoops tall, sworn to stand there until the Snow Queen comes home.'],
+        ['B', 'She knighted me on a summer\'s day a hundred winters ago, and asked me to hold the bridge until she returned. I have not left it since.'],
+        ['B', 'I have never once been warm. I dream of hot dinners. But a knight of ice may not go near a fryer. It is... not done.'],
+        ['C', 'Sir Knight, I will keep it at arm\'s length, I promise. Warm enough for the heart. Not enough for the scoops.'],
+        ['B', 'Then have at thee, chef! Bring it HOT!']
+      ],
+      clue: [
+        ['', 'The first bite was so warm that the knight\'s whole cone went pink. Not one drop melted. The warmth went straight to where it was needed.', { sparkle: true }],
+        ['B', 'Warm. So THIS is warm. I thought it would feel like losing. It feels like being found.', { hearts: true }],
+        ['B', 'A letter came in the spring, you know. The Snow Queen is not coming back. She is happy, far away. I could not bear to open it until today.'],
+        ['B', 'Kneel, Biscuit. *taps each shoulder with a wafer* By the frozen bridge, I dub thee SIR Biscuit, Knight of the Fryer. Train as no chef has trained before.'],
+        ['B', 'The lady most fair went on toward the thunder, up the mountain. Go, Sir Biscuit. I shall hold the bridge. For fun, now.'],
+        ['', 'GIFT: Knighthood. Every one of Biscuit\'s skills can go one rank higher, and he has two new skill points to spend.', { cast: ['chef', 'cone'], sparkle: true }]
+      ]
+    },
+
+    /* -------------------------------------------- 9. Thunder Mountain */
+    thunder: {
+      gift: { name: 'Juggling Lessons', mod: { crewAct: 0.8, crewSpeed: 1.1 },
+        blurb: 'The court jester teaches your helpers to juggle: they all work 20% faster and walk 10% faster.' },
+      meet: [
+        ['', 'On Thunder Mountain lives Billy Voltage, Court Jester to the Storm King. His jokes are electric. That is not a figure of speech.'],
+        ['B', 'Zzzt! I kept the whole court laughing for years! Then at the Storm King\'s birthday feast I got excited and I... toasted the cake. And the king\'s beard.'],
+        ['B', 'Nobody invites a jester who goes off bang. Everything I touch gets zapped, so I cannot even cook for myself. I have eaten nothing but static.'],
+        ['C', 'Then let me cook for you, Billy. You cannot overcook something that is already done just right.'],
+        ['B', 'Ha! A chef with a punchline! Quick, quick, quick! I am charged up and starving!']
+      ],
+      clue: [
+        ['', 'Billy ate everything, and for once nothing went bang. He laughed so hard that the storm clouds laughed too, in long, happy rolls of thunder.', { sparkle: true }],
+        ['B', 'Full! A full jester is a calm jester! Look: no sparks! ...One spark. Small spark. A festive spark.', { hearts: true }],
+        ['B', 'I am going to bake the Storm King a new cake. A careful one. With mittens on.'],
+        ['B', 'And your helpers shall have juggling lessons! A jester\'s hands are the quickest in the land. Plates, cups, buns, all in the air at once!'],
+        ['B', 'Zzzt! I saw her ship dive toward the volcano isle. She was shouting something. Sounded like "Biscuit". Or possibly "breakfast".'],
+        ['', 'GIFT: Juggling Lessons. Every helper works 20% faster and walks 10% faster.', { cast: ['chef', 'goat'], sparkle: true }]
+      ]
+    },
+
+    /* --------------------------------------------- 10. The Ember Realm */
+    fire: {
+      gift: { name: 'The Dragon\'s Hearth', part: 'fryer',
+        blurb: 'A free fryer, lit by dragon fire, waits in your kit to be placed in the kitchen.' },
+      meet: [
+        ['', 'In the Ember Realm lives Ignatia, the Dragon Duchess, last of the old fire-keepers, curled round a hearth that has gone cold.', { dusk: true }],
+        ['B', 'Every morning for three hundred years, the bakers brought me their ovens to light. My fire baked the bread of the whole realm.'],
+        ['B', 'Then one winter I sneezed. The mill was... briefly on fire. Now they bake cold bread in the dark rather than come near me.'],
+        ['C', 'Duchess, my oil is hot and my knees are knocking. But I would be honoured to cook by your fire.'],
+        ['B', 'Bravely said, little one. Hot sauce on everything. And do not mind the smoke.']
+      ],
+      clue: [
+        ['B', 'You stood beside a dragon and fried. Nobody has done that in a hundred years. ...You have made my fire feel useful again.', { hearts: true }],
+        ['', 'That evening the bakers came creeping back, one by one, carrying their cold ovens. Ignatia lit every one of them, very gently, and did not sneeze once.', { dusk: true, sparkle: true }],
+        ['B', 'Take this fryer, chef. I lit it myself. It will never go cold, and it will never forget you.'],
+        ['B', 'I offered to eat the one who took your princess. She said no. She said, "He is only hungry." Remarkable creature. They went up, past the clouds.'],
+        ['C', 'Only hungry. *looks up at the sky* Then I know exactly what to do.'],
+        ['', 'GIFT: The Dragon\'s Hearth. A free fryer, lit by dragon fire, is waiting in your kit to be placed.', { cast: ['chef', 'dragon'], sparkle: true }]
+      ]
+    },
+
+    /* ------------------------------------------ 11. Fairywisp Heights */
+    clouds: {
+      gift: { name: 'Fairy Lights', mod: { happy: 6 },
+        blurb: 'Madame Gossamer strings her fairy lights through your dining room: six points happier, so customers wait longer and tip more.' },
+      meet: [
+        ['', 'High in Fairywisp Heights lives Madame Gossamer, the Fairy Godmother of Second Helpings, who has granted ten thousand wishes and never made one of her own.'],
+        ['B', 'Every wish that floats up here, I catch, dear. Wishes for cake, for courage, for somebody to come home. I grant them all, and I give my supper away too.'],
+        ['B', 'But nobody has ever asked what I would wish for. And I am getting rather peckish, being so generous.'],
+        ['C', 'Madame... what would you wish for?'],
+        ['B', 'Oh! Nobody has ever... well. Everything, dear. Toppings, sauces, sides and cups. And seconds. ESPECIALLY seconds.']
+      ],
+      clue: [
+        ['', 'Biscuit served her, and then served her again, and the fairy godmother laughed until her wings went pink.', { sparkle: true, hearts: true }],
+        ['B', 'A second helping! For ME! Do you know, I think that is the first wish of mine anybody has ever granted.'],
+        ['B', 'Let me string some of my fairy lights through your dining room, dear. Your customers ought to feel looked after, the way you have made me feel.'],
+        ['B', 'She made a wish as she passed, you know. I am not supposed to tell. But she wished for a sandwich, and for who makes it.'],
+        ['C', '*falls over* ...I am fine. I am FINE. To the stars!'],
+        ['', 'GIFT: Fairy Lights. Your dining room is six points happier, so customers wait longer and tip more.', { cast: ['chef', 'fairy'], sparkle: true }]
+      ]
+    },
+
+    /* --------------------------------------------- 12. The Gravy Way */
+    galaxy: {
+      gift: { name: 'The Princess Comes Home', mod: { patience: 1.1, tips: 1.1 },
+        blurb: PRINCESS + ' greets your customers at the door: they wait 10% longer and tip 10% more.' },
+      meet: [
+        ['', 'At the very edge of everything, on a throne of gravy-coloured stars, sits Emperor Zorp, the Hungriest Being in the Universe.', { night: true }],
+        ['B', 'Zorp has eaten moons. Zorp has eaten comets. Zorp has never once been full. Zorp has always, always eaten alone.'],
+        ['B', 'Zorp smelled a sandwich across the whole galaxy. Zorp took the princess so she would make it. She said only the chef knows how. So Zorp waited.'],
+        ['P', 'Biscuit! He is not wicked. He is only hungry, and very lonely. Feed him well, my brave chef. I will be right here.', { hearts: true }],
+        ['C', '*cracks his knuckles* Emperor Zorp. Table for one? ...No. Table for three.']
+      ],
+      clue: []
+    }
+  };
+
+  /* Hang the tales and the gifts on their worlds. */
+  CS.GIFTS = [];
+  CS.WORLDS.forEach(function (w) {
+    var T = TALES[w.id], b = w.boss;
+    if (!T) return;
+    w.meet = tale(b.look, T.speaker || b.name, T.meet);
+    w.clue = tale(b.look, T.speaker || b.name, T.clue);
+    var g = b.gift = T.gift;
+    g.id = 'gift-' + b.id; g.kind = 'gift'; g.boss = b.id; g.css = b.css;
+    if (g.staff && CS.STAFF_DEFS[g.staff]) { CS.STAFF_DEFS[g.staff].boss = b.id; CS.STAFF_DEFS[g.staff].from = b.name; }
+    CS.GIFTS.push(g);
+  });
+  // the galaxy's thank-you is told in the finale, just before THE END
+  CS.FINALE.splice(CS.FINALE.length - 1, 0,
+    ['Emperor Zorp', 'Zorp will visit. Zorp will bring friends. Zorp will sit at a table and eat with other people, like a person. Zorp will PAY.', { world: 'galaxy', cast: ['chef', 'alien'], hearts: true }],
+    ['', 'GIFT: The Princess Comes Home. ' + PRINCESS + ' greets your customers at the door: they wait 10% longer and tip 10% more.', { world: 'farm', cast: ['princess'], sparkle: true }]);
+})(window.CS);

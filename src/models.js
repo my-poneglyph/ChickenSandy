@@ -1158,16 +1158,14 @@ window.CS = window.CS || {};
       add(body, CS.cyl(0.222, 0.225, 0.025, { color: 0x2f4f96 }, 0, BY + 0.35, -0.02, 20));
       add(body, CS.ball(0.20, 0.08, 0.18, { color: 0xfbf8f1 }, 0, BY + 0.47, -0.02));
     } else if (kind === 'egg') {
-      // a tall egg with a zig-zag of cracked shell still sat on top as a hat
+      // Clucky: a plump little white hen from Bertha's flock, with a red comb,
+      // a wattle, a short beak and a perky tail
+      var RED = { color: 0xe8483a, rough: 0.45 };
       add(body, CS.ball(0.31, 0.40, 0.30, SKIN, 0, BY + 0.02, 0));
-      for (var ei = 0; ei < 8; ei++) {
-        var ea = ei / 8 * Math.PI * 2;
-        var sh = add(body, CS.cone(0.07, 0.12, { color: 0xfffaf0, rough: 0.35 },
-          Math.sin(ea) * 0.2, BY + 0.38, Math.cos(ea) * 0.2, 4));
-        sh.rotation.y = ea;
-      }
-      add(body, CS.ball(0.21, 0.07, 0.21, { color: 0xfffaf0, rough: 0.35 }, 0, BY + 0.34, 0));
-      add(body, CS.ball(0.10, 0.10, 0.04, { color: 0xffc83a, rough: 0.3 }, 0.19, BY + 0.22, 0.20));
+      [[-0.07, 0.4, 0.075], [0, 0.44, 0.085], [0.07, 0.4, 0.075]].forEach(function (c) { add(body, CS.ball(c[2] * 0.75, c[2], c[2] * 0.65, RED, c[0], BY + c[1], 0.06)); });
+      var bk = add(body, CS.cone(0.045, 0.09, { color: 0xffb030, rough: 0.35 }, 0, BY + 0.045, 0.31, 10)); bk.rotation.x = Math.PI / 2;
+      add(body, CS.ball(0.032, 0.05, 0.03, RED, 0, BY - 0.035, 0.28));
+      [-0.3, 0, 0.3].forEach(function (a) { var f = add(body, CS.ball(0.06, 0.16, 0.04, SKIN_D, Math.sin(a) * 0.06, BY + 0.2, -0.3)); f.rotation.set(-0.6, 0, a); });
     } else if (kind === 'lettuce') {
       // a round head of lettuce, frilly leaves curling up round it
       add(body, CS.ball(0.36, 0.34, 0.34, SKIN, 0, BY, 0));
@@ -1221,8 +1219,10 @@ window.CS = window.CS || {};
       add(body, CS.ball(0.022, 0.026, 0.01, SHINE, s * 0.12 - 0.02, BY + 0.14, FZ + 0.03));
       add(body, CS.ball(0.055, 0.03, 0.015, { color: 0xff9db2, rough: 0.9 }, s * 0.22, BY + 0.0, FZ - 0.04)).rotation.y = s * 0.5;
     });
-    var smile = add(body, CS.torus(0.05, 0.012, Math.PI, { color: 0x5a1a1a }, 0, BY + 0.03, FZ + 0.035));
-    smile.rotation.z = Math.PI;
+    if (kind !== 'egg') {                       // a hen smiles with her beak
+      var smile = add(body, CS.torus(0.05, 0.012, Math.PI, { color: 0x5a1a1a }, 0, BY + 0.03, FZ + 0.035));
+      smile.rotation.z = Math.PI;
+    }
 
     // stubby arms and legs, pivoting at the shoulder and hip
     var LIMB = SKIN_D, GLOVE = { color: 0xfbf8f1 }, BOOT = { color: 0x2f4f96, rough: 0.5 };

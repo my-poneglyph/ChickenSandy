@@ -26,11 +26,11 @@ window.CS = window.CS || {};
      there from the one before, and what its ponds hold. */
   var LAY = {
     farm: { x: -25, z: 5, y: 0.1, hill: 1.1, pool: 0x5fa8c8 },
-    candy: { x: -2, z: 9, y: 0.2, hill: 1.3, pool: 0x7a4020 },
-    beach: { x: 27, z: 3, y: -0.1, hill: 0.8, by: 'boat', r: 10 },
-    swamp: { x: 24, z: -24, y: -0.25, hill: 0.4, by: 'boat', pool: 0x5a7a3a, pools: 3 },
-    forest: { x: 0, z: -19, y: 0.6, hill: 1.7, pool: 0x7ad0e8 },
-    city: { x: -25, z: -25, y: 0.5, hill: 3.0 },
+    city: { x: -2, z: 9, y: 0.5, hill: 3.0 },
+    swamp: { x: 27, z: 3, y: -0.25, hill: 0.4, by: 'boat', pool: 0x5a7a3a, pools: 3 },
+    candy: { x: 24, z: -24, y: 0.2, hill: 1.3, pool: 0x7a4020 },
+    beach: { x: 0, z: -19, y: -0.1, hill: 0.8, by: 'boat', r: 10 },
+    forest: { x: -25, z: -25, y: 0.6, hill: 1.7, pool: 0x7ad0e8 },
     desert: { x: -31, z: -50, y: 0.5, hill: 1.9, pool: 0x4ab8b0 },
     ice: { x: -6, z: -45, y: 1.1, hill: 3.2, pool: 0xb8e4f8 },
     thunder: { x: 19, z: -50, y: 2.8, hill: 4.2 },

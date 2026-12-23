@@ -108,13 +108,20 @@ window.CS = window.CS || {};
 
   function staffHTML() {
     var out = '';
-    Object.keys(CS.STAFF_DEFS).forEach(function (kind) {
+    // in the order the bosses send them
+    function at(k) { var b = CS.STAFF_DEFS[k].boss; for (var i = 0; i < CS.WORLDS.length; i++) if (CS.WORLDS[i].boss.id === b) return i; return 99; }
+    Object.keys(CS.STAFF_DEFS).sort(function (a, b) { return at(a) - at(b); }).forEach(function (kind) {
       var def = CS.STAFF_DEFS[kind];
       var hired = CS.econ.hired(kind);
       var pct = Math.round(def.wageShare * 100);
       var dot = '<i style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;' +
         'border:2px solid #14203d;background:#' + ('000000' + def.tint.toString(16)).slice(-6) + '"></i>';
       var terms = pct + '% of the day\'s takings, at least ' + CS.money(def.wageMin);
+      if (!hired && !CS.econ.canMeet(kind)) {
+        out += '<div class="buyrow dim"><div class="buyname">&#128274; ' + dot + def.name + ' &#183; ' + def.role +
+          '<span>Feed ' + def.from + ' to meet ' + def.name + '. ' + def.blurb + '</span></div><button class="buy off" disabled>LOCKED</button></div>';
+        return;
+      }
       if (!hired) {
         var can = CS.econ.state.wallet >= def.hire
           ? { ok: true } : { ok: false, why: 'Not enough money' };
@@ -160,8 +167,9 @@ window.CS = window.CS || {};
     CS.SKILLS.forEach(function (s) {
       var r = CS.econ.skillRank(s.id);
       var pips = '';
-      for (var i = 0; i < s.max; i++) pips += i < r ? '&#9670;' : '&#9671;';
-      var state = r >= s.max ? { ok: false, why: 'MASTERED' }
+      var max = CS.econ.skillMax(s.id);
+      for (var i = 0; i < max; i++) pips += i < r ? '&#9670;' : '&#9671;';
+      var state = r >= max ? { ok: false, why: 'MASTERED' }
         : (c.points > 0 ? { ok: true } : { ok: false, why: 'Level up to earn a skill point' });
       out += skillRow(s, pips, state);
     });
@@ -184,7 +192,7 @@ window.CS = window.CS || {};
     if (next) {
       var nb = next.boss;
       out = '<div class="buyrow"><div class="buyname">&#9819; Next boss &#183; ' + nb.name +
-        '<span>' + nb.title + ', at the end of ' + next.name + '. ' + nb.quirk.name + ': ' + nb.quirk.text + '</span></div></div>';
+        '<span>' + nb.title + ', at the end of ' + next.name + '. ' + nb.quirk.name + ': ' + nb.quirk.text + ' Feed ' + (nb.pron || 'them') + ' for: ' + nb.gift.name + '.</span></div></div>';
     }
     var won = CS.econ.trophies();
     if (!won.length) {
@@ -192,6 +200,9 @@ window.CS = window.CS || {};
     }
     won.forEach(function (t) {
       out += '<div class="buyrow"><div class="buyname">&#127942; ' + t.name + '<span>' + t.blurb + '</span></div></div>';
+    });
+    CS.GIFTS.forEach(function (g) {
+      if (CS.econ.has(g.id)) out += '<div class="buyrow"><div class="buyname">&#127873; ' + g.name + '<span>' + g.blurb + '</span></div></div>';
     });
     return out;
   }

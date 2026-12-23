@@ -727,7 +727,7 @@ window.CS = window.CS || {};
     if (!len) { CS.ui.toast('Learn Feather Frenzy in the shop first', 'info'); CS.audio.error(); return; }
     if (FR.t > 0 || FR.cd > 0) { CS.audio.error(); return; }
     FR.t = len;
-    FR.cd = CS.FRENZY.cooldown;
+    FR.cd = CS.FRENZY.cooldown * CS.econ.mod('frenzyCool');
     CS.audio.spell();
     CS.ui.toast('FEATHER FRENZY!', 'tip');
     for (var i = 0; i < 14; i++) {
@@ -986,7 +986,7 @@ window.CS = window.CS || {};
       story: function (i) {
         leaveMap();
         tell(i ? 'arrive' : 'prologue', i, function () {
-          if (CS.econ.done(CS.WORLDS[i].last)) tell('clue', i, i === 11 ? function () { tell('finale', i, openMap); } : openMap);
+          if (CS.econ.done(CS.WORLDS[i].last)) tell('meet', i, function () { tell('clue', i, i === 11 ? function () { tell('finale', i, openMap); } : openMap); });
           else openMap();
         });
       }
@@ -1002,7 +1002,7 @@ window.CS = window.CS || {};
     CS.story.play(lines, {
       world: w.id, boss: w.boss.look,
       title: what === 'prologue' ? 'Once upon a lunchtime' : what === 'finale' ? 'Happily ever after' : w.name,
-      end: what === 'prologue' ? 'TO THE RESCUE! &#9656;' : 'ONWARD &#9656;'
+      end: what === 'prologue' ? 'TO THE RESCUE! &#9656;' : what === 'meet' ? 'TO THE FEAST! &#9656;' : 'ONWARD &#9656;'
     }, next);
   }
 
@@ -1025,6 +1025,12 @@ window.CS = window.CS || {};
   function showIntro(n) {
     S.n = n;
     S.level = CS.levelFor(n);
+    // the first time Biscuit reaches a boss, their tale comes first
+    var w = S.level.world, seen = CS.econ.state.seen;
+    if (S.level.boss && seen.indexOf('m' + w.index) < 0 && w.meet && w.meet.length) {
+      tell('meet', w.index, function () { seen.push('m' + w.index); CS.econ.save(); showIntro(n); });
+      return;
+    }
     S.phase = 'intro';
     CS.ui.setLevel(S.level);
     if (S.level.boss) {
@@ -1084,9 +1090,9 @@ window.CS = window.CS || {};
     var boss = S.level.boss;
     if (boss) {
       CS.bosses.unstone();
-      var won = CS.bosses.full(), trophy = null;
+      var won = CS.bosses.full(), trophy = null, gift = null;
       var ate = CS.bosses.fed(), need = CS.bosses.need();
-      if (won) { trophy = CS.econ.beatBoss(boss); earnXP(boss.xp); }
+      if (won) { var got = CS.econ.beatBoss(boss); trophy = got.trophy; gift = got.gift; earnXP(boss.xp); }
       var BL = CS.econ.settle();
       CS.audio.startMusic('calm');
       CS.audio[won ? 'victory' : 'over']();
@@ -1096,7 +1102,7 @@ window.CS = window.CS || {};
       var i = S.level.world.index, first = won && !CS.econ.done(S.n);
       // three stars for a feast with nothing sent back cold, two for a slip or two
       if (won) CS.econ.finish(S.n, BL.missed === 0 ? 3 : BL.missed <= 2 ? 2 : 1);
-      CS.ui.showBossResult(S.level, BL, { won: won, trophy: trophy, ate: ate, need: need, first: first },
+      CS.ui.showBossResult(S.level, BL, { won: won, trophy: trophy, gift: gift, ate: ate, need: need, first: first },
         function () {
           if (!first) { openMap(); return; }
           tell('clue', i, function () {
@@ -1279,7 +1285,7 @@ window.CS = window.CS || {};
       CS.ui.setFryers(fryerRows());
       CS.ui.setMoves(1 - P.dashCd / DASH_CD, P.grounded ? MAX_FLAPS : P.flaps, MAX_FLAPS, !P.grounded);
       CS.ui.setPower(frenzyLength() > 0,
-        FR.t > 0 ? FR.t / frenzyLength() : 1 - FR.cd / CS.FRENZY.cooldown, FR.t > 0);
+        FR.t > 0 ? FR.t / frenzyLength() : 1 - FR.cd / (CS.FRENZY.cooldown * CS.econ.mod('frenzyCool')), FR.t > 0);
 
       /* The boss is full: no more courses, the rail clears, the camera
          swings round for its celebration, then the shutters come down. */

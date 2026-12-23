@@ -267,7 +267,7 @@ window.CS = window.CS || {};
         '<li>Feed the <b>boss</b> to clear the clouds</li>' +
         '<li>Orders earn Biscuit <b>XP</b></li>' +
         '<li>Level up, spend <b>skill points</b></li>' +
-        '<li>Hire <b>helpers</b> in the shop</li>' +
+        '<li>Feed bosses to meet new <b>helpers</b></li>' +
         '</ul></div>' +
         '</div>';
     },
@@ -434,6 +434,7 @@ window.CS = window.CS || {};
         '<li>A cold course makes ' + him.toLowerCase() + ' <b>hungrier</b></li>' +
         '<li>Bounty: <b>' + CS.money(b.bounty) + '</b>' +
           (CS.econ.has(b.trophy.id) ? '' : ' + <b>' + b.trophy.name + '</b>') + '</li>' +
+        (b.gift && !CS.econ.has(b.gift.id) ? '<li>' + (b.gift.staff ? 'Sends a new helper' : 'A gift') + ': <b>' + b.gift.name + '</b></li>' : '') +
         '</ul></div>' +
         '</div>' +
         '<div class="krow"><button class="btn" id="backBtn">&#9666; MAP</button><button class="big" id="goBtn">FEED ' + him + '</button></div>', 'bosscard');
@@ -462,6 +463,7 @@ window.CS = window.CS || {};
       var trophy = r.trophy
         ? '<div class="trophy"><h3>&#127942; TROPHY WON &#183; ' + r.trophy.name.toUpperCase() + '</h3><p>' + r.trophy.blurb + '</p></div>'
         : '';
+      if (r.gift) trophy += '<div class="trophy"><h3>&#127873; ' + (r.gift.staff ? 'NEW HELPER' : 'GIFT') + ' &#183; ' + r.gift.name.toUpperCase() + '</h3><p>' + r.gift.blurb + '</p></div>';
       var who = b.fullName.toUpperCase();
       var c = this.showScreen(
         '<div class="bossflag" style="--boss:' + b.css + '">&#9819; BOSS OF ' + lv.world.name.toUpperCase() + '</div>' +

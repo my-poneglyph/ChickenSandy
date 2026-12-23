@@ -376,22 +376,23 @@ or WASD, or tap a plate to stroll over to it, and press `E` (or the button) to c
 Each island has its own ground, light, sky, landmark, kitchen colours, customers and
 key of music, and bends the kitchen in one small way.
 
-| # | Island | What is different | Boss | Trophy |
-| --- | --- | --- | --- | --- |
-| 1 | **Buttercup Farm** | Home. Learn the ropes | **The Henhouse Herd**, Big Bertha and her flock | The Golden Egg: customers wait 5% longer |
-| 2 | **Candy Land** | Tips 10% bigger | **King Gobstopper**: splats a station with caramel | The Everlasting Lolly: tips 5% bigger |
-| 3 | **Sunny Shell Beach** | Customers wait 10% longer | **Stella Maris**, the starfish diva: four courses at once | The Singing Shell: food sits 8% longer |
-| 4 | **Swampy Valley** | Food sits 15% longer | **Old Mirebelly**, the bog beast: buries a station in mud | The Lucky Lily: customers wait 5% longer |
-| 5 | **Moonmoss Forest** | You fall more gently | **Count Cockatrix**, the Shadow Rooster: turns a station to stone | The Golden Comb: 10% more patience, food sits 10% longer |
-| 6 | **Chicken Sandwich City** (underground) | Tips 15% bigger, 5% less patience | **Mayor Clubb**, a triple-decker: fully loaded orders | The Key to the City: one more customer in the queue |
-| 7 | **The Drowsy Dunes** | Cooks 8% faster, burns 10% sooner | **Queen Nefertitbit**, the sphinx: long, exact orders | The Sun Hourglass: food sits 10% longer |
-| 8 | **Frostbite Isle** | Cooks 8% slower, burns 20% later | **Sir Scoops-a-Lot**, the ice cream cone: freezes a station | The Never-Melt Cherry: customers wait 6% longer |
-| 9 | **Thunder Mountain** | Dash recharges a third faster | **Billy Voltage**, the electric goat: four at once, short fuses | Lightning in a Bottle: fryers 5% faster |
-| 10 | **The Ember Realm** | Cooks 15% faster, burns 20% sooner | **Ignatia**, the dragon: hot sauce on everything | An Ember Scale: fryers 8% faster |
-| 11 | **Fairywisp Heights** | Floaty jumps, tips 10% bigger | **Madame Gossamer**, the fairy: turns a station into sparkles | The Wishing Wand: tips 10% bigger |
-| 12 | **The Gravy Way** (galaxy) | Every hop is a moonwalk | **Emperor Zorp**, the alien: beams a station away | The Best Chef in the Universe: a bit of everything |
+| # | Island | What is different | Boss | Trophy | Gift |
+| --- | --- | --- | --- | --- | --- |
+| 1 | **Buttercup Farm** | Home. Learn the ropes | **The Henhouse Herd**, Dowager Duchess Bertha and her flock | The Golden Egg: customers wait 5% longer | **Clucky** the hen joins: hire her for the chicken fryer |
+| 2 | **Chicken Sandwich City** (underground) | Tips 15% bigger, 5% less patience | **Mayor Clubb**, Lord Mayor, three buns high: fully loaded orders | The Key to the City: one more customer in the queue | **Spud** the fry cook joins |
+| 3 | **Swampy Valley** | Food sits 15% longer | **The Big Frog of the Bog** (Old Mirebelly, Baron of the Bulrushes): buries a station in mud | The Lucky Lily: customers wait 5% longer | **Sprout** the garnish hand joins |
+| 4 | **Candy Land** | Tips 10% bigger | **King Gobstopper**: splats a station with caramel | The Everlasting Lolly: tips 5% bigger | **Dollop** the prep hand joins |
+| 5 | **Sunny Shell Beach** | Customers wait 10% longer | **Stella Maris**, Queen of the Coral Opera | The Singing Shell: food sits 8% longer | Stella's Encore: Feather Frenzy recharges 30% faster, plus a skill point |
+| 6 | **Moonmoss Forest** | You fall more gently | **Count Cockatrix**, the Shadow Rooster: turns a station to stone | The Golden Comb: 10% more patience, food sits 10% longer | **Button** the runner joins |
+| 7 | **The Drowsy Dunes** | Cooks 8% faster, burns 10% sooner | **Queen Nefertitbit**, the sphinx: long, exact orders | The Sun Hourglass: food sits 10% longer | The Royal Ledger: helpers' wages 20% less |
+| 8 | **Frostbite Isle** | Cooks 8% slower, burns 20% later | **Sir Scoops-a-Lot**, Knight of the Frozen Bridge: freezes a station | The Never-Melt Cherry: customers wait 6% longer | Knighthood: every skill one rank higher, plus two skill points |
+| 9 | **Thunder Mountain** | Dash recharges a third faster | **Billy Voltage**, Court Jester to the Storm King: short fuses | Lightning in a Bottle: fryers 5% faster | Juggling Lessons: helpers work 20% and walk 10% faster |
+| 10 | **The Ember Realm** | Cooks 15% faster, burns 20% sooner | **Ignatia**, the Dragon Duchess: hot sauce on everything | An Ember Scale: fryers 8% faster | The Dragon's Hearth: a free fryer |
+| 11 | **Fairywisp Heights** | Floaty jumps, tips 10% bigger | **Madame Gossamer**, the fairy godmother: turns a station into sparkles | The Wishing Wand: tips 10% bigger | Fairy Lights: the dining room is six points happier |
+| 12 | **The Gravy Way** (galaxy) | Every hop is a moonwalk | **Emperor Zorp**, the alien: beams a station away | The Best Chef in the Universe: a bit of everything | The Princess Comes Home: 10% more patience and tips |
 
-Everything about an island is one entry in `CS.WORLDS` in `src/worlds.js`.
+
+Everything about an island is one entry in `CS.WORLDS` in `src/worlds.js`; the route through them, and how hard each boss's feast is, comes from its place on the road. Each boss's tale and gift are in `src/tales.js`.
 
 ### The shifts
 
@@ -399,7 +400,7 @@ Each shift has a length, a rent and a queue size, and earns one to three stars
 depending on how far past your outgoings you land.
 
 The menu grows **one idea at a time**. The first nine ordinary shifts (the farm,
-Candy Land and 3-1) are the learning ones: plain sandwiches, a second ticket, fries,
+Chicken Sandwich City and 3-1) are the learning ones: plain sandwiches, a second ticket, fries,
 lettuce, more toppings, sauces, hot sauce, then cups. From 3-2 one smooth curve runs
 all the way to the galaxy: rent climbs from $22 to $68, tickets arrive faster and
 tempers shorten. Sandwiches can come fully loaded from 5-1, and a fifth ticket joins
@@ -443,7 +444,12 @@ The shared behaviour is in `src/bosses.js`, most of the models are in
 The opening is a short animated film in twelve scenes: a golden bun coach, a swoon that
 only happens inside Biscuit's head, a princess with stars in her eyes, a ship of starlight,
 and one round window with the whole galaxy behind it. After that come a few words on
-arriving at each island, a clue from each boss, and the rescue.
+arriving at each island and, for every boss, a tale of about a minute in two scenes
+(`src/tales.js`). Every boss is royalty of some sort, and every one has lost something:
+Bertha's Sunday Suppers, the Mayor's corner shop, the frog's song, the king's birthday
+toastie. The first time Biscuit reaches a boss, they tell him what is missing; once they
+are fed, the food brings it back, they send a helper or a gift in thanks, and they point
+him on toward the princess.
 
 `src/film.js` directs the scenes (who stands where, what they do, where the camera is) on
 the sets in `src/sets.js`, with the cast from `src/story.js`. To direct a new one, add a
@@ -554,18 +560,19 @@ window, the tables and the bar move to keep the door clear.
 
 ### Hiring
 
-Five helpers, each with a trade, and all with the sense to help out beyond it.
+Five helpers, each with a trade, and all with the sense to help out beyond it. Each
+is sent by a boss, and can be hired once that boss has been fed.
 A thought bubble over each one's head shows what they are working on, and turns
 amber if they are stood holding something with nowhere to put it. Whoever is on the
 payroll is named on the day card before you open.
 
-| | Hire | Wage | Makes |
-| --- | --- | --- | --- |
-| **Spud** the fry cook | $85 | 7% of takings, min $1.50 | Fries (chicken with training) |
-| **Dollop** the prep hand | $65 | 5% of takings, min $1.00 | Plates with the bun on, ketchup cups (BBQ and hot with training) |
-| **Clucky** the grill cook | $95 | 7% of takings, min $1.50 | Fried chicken onto waiting buns (fries with training) |
-| **Sprout** the garnish hand | $120 | 6% of takings, min $1.25 | Toppings on plated sandwiches (sandwich sauces with training) |
-| **Button** the runner | $150 | 8% of takings, min $2.00 | Carries any plate that matches a ticket out of the window |
+| | Sent by | Hire | Wage | Makes |
+| --- | --- | --- | --- | --- |
+| **Clucky** the hen, grill cook | The Henhouse Herd | $95 | 7% of takings, min $1.50 | Fried chicken onto waiting buns (fries with training) |
+| **Spud** the fry cook | Mayor Clubb | $85 | 7% of takings, min $1.50 | Fries (chicken with training) |
+| **Sprout** the garnish hand | The Big Frog of the Bog | $120 | 6% of takings, min $1.25 | Toppings on plated sandwiches (sandwich sauces with training) |
+| **Dollop** the prep hand | King Gobstopper | $65 | 5% of takings, min $1.00 | Plates with the bun on, ketchup cups (BBQ and hot with training) |
+| **Button** the runner | Count Cockatrix | $150 | 8% of takings, min $2.00 | Carries any plate that matches a ticket out of the window |
 
 The wage is **a share of the day's takings**, not a flat fee. A flat wage punished
 exactly the days you could least afford it — a slow shift still owed the full amount.

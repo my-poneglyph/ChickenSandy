@@ -101,6 +101,7 @@ window.CS = window.CS || {};
     if (id === 'chef') { c[id] = CS.models.chef(); c[id].cape = cloak(c[id]); makeUp(c[id]); }
     else if (id === 'princess') { c[id] = CS.models.princess(); starryEyes(c[id]); }
     else if (id === 'ufo') c[id] = T.ship();
+    else if (id.indexOf('hand:') === 0) { var a = CS.models.assistant(id.slice(5)); a.group.scale.setScalar(0.8); c[id] = { group: new THREE.Group(), parts: a.parts, hand: true }; c[id].group.add(a.group); }      // a new helper, come to join
     else {
       var m = CS.bossLooks[id]();          // a boss, at story-book size
       if (CS.melt) CS.melt(m.group);
@@ -386,6 +387,10 @@ window.CS = window.CS || {};
             var drift = o.sparkle && where === 'galaxy' ? (1 - E(t, 0.3, 3)) * 0.75 : 0;
             princess({ x: x, y: drift + Math.abs(Math.sin(t * 1.4)) * 0.015, ry: (two ? -0.5 : 0.1) + Math.sin(t * 0.8) * 0.08, jaw: jaw, stars: lovely || o.sparkle ? 0.85 : 0.3, wr: talking ? [-0.9 + Math.sin(t * 3) * 0.14, 0, -0.2] : undefined });
             if (drift > 0.02) { var b = prop('soap'); b.position.set(x, drift + 1.1, 0.1); b.scale.setScalar(1.35 * (1 + 0.02 * Math.sin(t * 5))); b.visible = t < 2.4; } else if (o.sparkle) twinkles(t, x, 1.2, 0.9, 2.6, 2, 10);
+          } else if (id.indexOf('hand:') === 0) {
+            // a helper on their first day: bouncing on their toes, waving hello
+            var hd = actor(id), hp = hd.parts; hd.group.visible = true; hd.group.position.set(x, Math.abs(Math.sin(t * 3.2)) * 0.07, 0.15); hd.group.rotation.set(0, two ? (i ? -0.45 : 0.45) : 0.15, Math.sin(t * 1.6) * 0.04);
+            if (hp.armR) hp.armR.rotation.set(-2.4 + Math.sin(t * 7) * 0.35, 0, 0.3); if (hp.armL) hp.armL.rotation.set(0, 0, -0.2);
           } else {
             var m = actor(id), P = m.parts; m.group.visible = true; m.group.position.set(x, 0, 0); m.group.rotation.set(0, 0, 0);
             P.jaw.rotation.x = jaw || 0.05; P.head.rotation.z = Math.sin(t * 1.2) * 0.06; P.armL.rotation.x = Math.sin(t * 2) * 0.2 - 0.2; P.armR.rotation.x = -0.4 - Math.sin(t * 2.3) * 0.25;
@@ -472,7 +477,7 @@ window.CS = window.CS || {};
     if (!p) return;
     playing = null; show = null;
     // the bosses are only passing through, and the big sets go back in the van
-    for (k in st.cast) if (st.cast[k].boss) { st.sc.remove(st.cast[k].group); CS.dispose(st.cast[k].group); delete st.cast[k]; }
+    for (k in st.cast) if (st.cast[k].boss || st.cast[k].hand) { st.sc.remove(st.cast[k].group); CS.dispose(st.cast[k].group); delete st.cast[k]; }
     for (k in st.sets) { st.sc.remove(st.sets[k]); CS.dispose(st.sets[k]); delete st.sets[k]; }
     CS.ui.hideScreen();
     if (p.done) p.done();

@@ -13,7 +13,8 @@
      perk     the one way the island bends the kitchen
      levels   the names of its four shifts
      boss     who has to be fed before the way on opens
-     arrive / clue   its two scenes of the story (see story.js)
+     arrive    its first scene of the story; the rest of each boss's tale,
+              and what feeding them unlocks, is in tales.js
 
    How hard a shift is comes from the level number, not from here: the first
    nine shifts are the learning days in config.js, one new idea each, and
@@ -43,7 +44,7 @@ window.CS = window.CS || {};
       levels: ['First Batch', 'Hay Day', 'Golden Fields', 'The Vegetable Patch'],
       boss: {
         id: 'herd', look: 'herd', css: '#e8b04a', pron: 'them', solo: false,
-        name: 'The Henhouse Herd', title: 'Big Bertha and her hungry flock',
+        name: 'The Henhouse Herd', title: 'Dowager Duchess Bertha and her hungry flock',
         story: [
           'Every hen on Buttercup Farm saw the light in the sky the night ' + PRINCESS + ' was taken, and not one of them will talk on an empty stomach.',
           'Big Bertha has marched the whole henhouse up to your window. They have formed a line. It is not a patient line.'
@@ -56,9 +57,7 @@ window.CS = window.CS || {};
         cheers: ['Buk buk. Nice.', 'Pass it down the line!', 'Bertha approves.'],
         trophy: { id: 'trophy-herd', name: 'The Golden Egg', blurb: 'Customers wait 5% longer: the hens put in a word.', mod: { patience: 1.05 } }
       },
-      arrive: [['chef', 'The grass is still warm where she stood. I will open the kitchen right here, and I will find her.']],
-      clue: [['Big Bertha', 'A ship made of starlight, dear. It took her up and away over the isles. She was brave about it. She dropped THIS.'],
-        ['chef', 'A golden feather... it still smells of fresh bread. Hold on, Princess! I am coming, and I am bringing lunch!']]
+      arrive: [['chef', 'The grass is still warm where she stood. I will open the kitchen right here, and I will find her.']]
     },
     /* ------------------------------------------------------------ 2 */
     {
@@ -87,9 +86,7 @@ window.CS = window.CS || {};
         cheers: ['What IS this? It is WONDERFUL!', 'So... salty!', 'Crunchy AND kind.'],
         trophy: { id: 'trophy-candy', name: 'The Everlasting Lolly', blurb: 'Tips are 5% bigger.', mod: { tips: 1.05 } }
       },
-      arrive: [['chef', 'It is all made of sugar! She would love it here. I bet she would share her ice lolly with me. *sigh*']],
-      clue: [['King Gobstopper', 'The pretty round one? She flew over in a silver ship. She threw me a feather and told me to eat a vegetable.'],
-        ['chef', 'That is so like her. So caring. So wise. So... round.']]
+      arrive: [['chef', 'It is all made of sugar! She would love it here. I bet she would share her ice lolly with me. *sigh*']]
     },
     /* ------------------------------------------------------------ 3 */
     {
@@ -104,7 +101,7 @@ window.CS = window.CS || {};
       levels: ['Low Tide Lunch', 'Boardwalk Bites', 'Palm Shade', 'High Tide Rush'],
       boss: {
         id: 'starfish', look: 'starfish', css: '#ff8a4a', pron: 'her',
-        name: 'Stella Maris', title: 'The Five-Armed Starfish Diva',
+        name: 'Stella Maris', title: 'Queen of the Coral Opera',
         story: [
           'Stella Maris was the star of the Coral Opera until the cook swam off with the conductor. She has not eaten, or sung, since.',
           'She has five arms, and she expects something in each of them.'
@@ -117,9 +114,7 @@ window.CS = window.CS || {};
         cheers: ['Bravissima!', 'A standing ovation. All five.', 'I could SING!'],
         trophy: { id: 'trophy-starfish', name: 'The Singing Shell', blurb: 'Food sits 8% longer before it burns.', mod: { fryGrace: 1.08 } }
       },
-      arrive: [['chef', 'I used to dream of walking her along a beach like this. Wing in wing. I would carry the sandwiches.']],
-      clue: [['Stella Maris', 'Such a voice, your princess! She sang as they carried her inland, over the swamp. She sang about a chef, darling.'],
-        ['chef', 'About... a chef? A-about... *swoons into the sand*']]
+      arrive: [['chef', 'I used to dream of walking her along a beach like this. Wing in wing. I would carry the sandwiches.']]
     },
     /* ------------------------------------------------------------ 4 */
     {
@@ -134,9 +129,9 @@ window.CS = window.CS || {};
       levels: ['Lily Pad Landing', 'Bullrush Bend', 'Firefly Hollow', 'The Deep Bog'],
       boss: {
         id: 'swamp', look: 'swamp', css: '#8ab04a', pron: 'him',
-        name: 'Old Mirebelly', title: 'The Big Frog of the Bog',
+        name: 'The Big Frog of the Bog', title: 'Old Mirebelly, Baron of the Bulrushes',
         story: [
-          'Old Mirebelly is the biggest frog in the valley, and nine tenths of him is tummy. He has been sitting on the only road out of the valley since before there was a road.',
+          'Old Mirebelly, the Big Frog of the Bog, is the biggest frog in the valley, and nine tenths of him is tummy. He has been sitting on the only road out of the valley since before there was a road.',
           'He will move when he is full. Nobody has ever found out when that is.'
         ],
         quirk: { name: 'Mudslinger', text: 'He flings mud when he is excited, and buries a station for a few seconds. Big, saucy plates.' },
@@ -148,9 +143,7 @@ window.CS = window.CS || {};
         cheers: ['Glorp. Good.', 'Squelchy AND crispy.', 'Mmmud-licious.'],
         trophy: { id: 'trophy-swamp', name: 'The Lucky Lily', blurb: 'Customers wait 5% longer.', mod: { patience: 1.05 } }
       },
-      arrive: [['chef', 'Mud up to my apron strings. It is worth it. One look from her and I would fry a thousand drumsticks in a swamp.']],
-      clue: [['Old Mirebelly', 'Pretty bird went to the old wood. Left feather. Said "a true chef never gives up." Then she waved. At Mirebelly!'],
-        ['chef', 'She WAVED at you? ...I am not jealous. I am HEROIC. Onward!']]
+      arrive: [['chef', 'Mud up to my apron strings. It is worth it. One look from her and I would fry a thousand drumsticks in a swamp.']]
     },
     /* ------------------------------------------------------------ 5 */
     {
@@ -179,9 +172,7 @@ window.CS = window.CS || {};
         cheers: ['Hm. Not dry.', 'The old family recipe...', 'Perhaps you ARE the best.'],
         trophy: { id: 'trophy-rooster', name: 'The Golden Comb', blurb: 'Customers wait 10% longer and food sits 10% longer before it burns.', mod: { patience: 1.10, fryGrace: 1.10 } }
       },
-      arrive: [['chef', 'The trees keep whispering her name. Or that is me. It might be me.']],
-      clue: [['Count Cockatrix', 'The star-ship went to ground at the old mine stair. There is a city down there. Go. And... call your uncle more often.'],
-        ['chef', 'I will save her a seat at the family table. Next to me. If she likes. No pressure. *blushes*']]
+      arrive: [['chef', 'The trees keep whispering her name. Or that is me. It might be me.']]
     },
     /* ------------------------------------------------------------ 6 */
     {
@@ -196,12 +187,12 @@ window.CS = window.CS || {};
       levels: ['Lower Bun Street', 'Pickle Plaza', 'The Lunch Line', 'Neon Night Market'],
       boss: {
         id: 'mayor', look: 'mayor', css: '#f0b03a', pron: 'him',
-        name: 'Mayor Clubb', title: 'The Triple-Decker Himself',
+        name: 'Mayor Clubb', title: 'Lord Mayor, Three Buns High',
         story: [
           'Mayor Clubb was elected because he is a sandwich, and it is that sort of town. Three buns tall, top hat, monocle, never once been hungry.',
           'Then he met a princess with golden feathers, who asked him a simple question: "But what do YOU like to eat?" He has been starving ever since.'
         ],
-        quirk: { name: 'Fully Loaded', text: 'A sandwich of standing wants sandwiches of standing: piled with toppings and sauce, four at once.' },
+        quirk: { name: 'Fully Loaded', text: 'A sandwich of standing wants sandwiches of standing: every one piled high, just the way the corner shop made them.' },
         seconds: 215, courses: 11, atOnce: 4, limit: [98, 84],
         friesChance: 0.4, cupChance: 0.35, twoCupChance: 0.15, maxTop: 3, maxSauce: 3, tops: TOPS, sauces: SAUCES, cups: CUPS,
         bounty: 220, xp: 290,
@@ -209,9 +200,7 @@ window.CS = window.CS || {};
         cheers: ['Is this... what I taste like?', 'You have my vote.', 'Give this chef the key to the city!'],
         trophy: { id: 'trophy-mayor', name: 'The Key to the City', blurb: 'One more customer in the queue: the whole town eats here.', mod: { orders: 1 } }
       },
-      arrive: [['chef', 'A whole city built on sandwiches! If I can be the best chef HERE, I can be the best chef anywhere. For her.']],
-      clue: [['Mayor Clubb', 'She left by the desert tunnel. Magnificent bird. Posture like a wedding cake. She said you would come.'],
-        ['chef', 'She said... I would come? Then I had better not be LATE!']]
+      arrive: [['chef', 'A whole city built on sandwiches! If I can be the best chef HERE, I can be the best chef anywhere. For her.']]
     },
     /* ------------------------------------------------------------ 7 */
     {
@@ -239,9 +228,7 @@ window.CS = window.CS || {};
         cheers: ['Golden. Crisp. Correct.', 'You have answered well.', 'The riddle is... seconds?'],
         trophy: { id: 'trophy-sphinx', name: 'The Sun Hourglass', blurb: 'Food sits 10% longer before it burns.', mod: { fryGrace: 1.10 } }
       },
-      arrive: [['chef', 'It is so hot I can smell myself cooking. Must not think about that. Think about HER. ...Now I am even warmer.']],
-      clue: [['Queen Nefertitbit', 'She solved my riddle, then asked me one: "What grows larger the more of it you give away?" I have been thinking ever since.'],
-        ['chef', 'Love. It is love. ...Or portions. With her, it could be portions!']]
+      arrive: [['chef', 'It is so hot I can smell myself cooking. Must not think about that. Think about HER. ...Now I am even warmer.']]
     },
     /* ------------------------------------------------------------ 8 */
     {
@@ -256,7 +243,7 @@ window.CS = window.CS || {};
       levels: ['First Snow', 'Icicle Inn', 'Penguin Parade', 'Northern Lights'],
       boss: {
         id: 'cone', look: 'cone', css: '#a8e0ff', pron: 'him',
-        name: 'Sir Scoops-a-Lot', title: 'The Ice Cream Cone Knight',
+        name: 'Sir Scoops-a-Lot', title: 'Knight of the Frozen Bridge',
         story: [
           'Three scoops, one cherry, sworn defender of the frozen north. Sir Scoops-a-Lot has guarded the ice bridge alone for a hundred winters.',
           'Nobody ever offers him a hot meal, in case he melts. He would like to take that risk.'
@@ -271,9 +258,7 @@ window.CS = window.CS || {};
         cheers: ['So WARM!', 'A drip of joy. Or of me.', 'By my cherry, that is good.'],
         trophy: { id: 'trophy-cone', name: 'The Never-Melt Cherry', blurb: 'Customers wait 6% longer.', mod: { patience: 1.06 } }
       },
-      arrive: [['chef', 'My beak has frozen shut mid-sigh. I hope she is somewhere warm. I hope she has a blanket. I could BE a blanket.']],
-      clue: [['Sir Scoops-a-Lot', 'A lady most fair and most splendidly plump! She crossed my bridge toward the thunder, head held high.'],
-        ['chef', 'Most fair and most splendid. Yes. Sir, you are a knight of taste. To the mountain!']]
+      arrive: [['chef', 'My beak has frozen shut mid-sigh. I hope she is somewhere warm. I hope she has a blanket. I could BE a blanket.']]
     },
     /* ------------------------------------------------------------ 9 */
     {
@@ -288,7 +273,7 @@ window.CS = window.CS || {};
       levels: ['Foothill Fry-up', 'Rumble Ridge', 'Cloudburst Café', 'The Last Ledge'],
       boss: {
         id: 'goat', look: 'goat', css: '#ffe04a', pron: 'him',
-        name: 'Billy Voltage', title: 'The Electric Goat',
+        name: 'Billy Voltage', title: 'Court Jester to the Storm King',
         story: [
           'Struck by lightning eleven times and enjoyed all of them. Billy Voltage eats tin cans, fence posts and storm clouds, and he is bored of all three.',
           'He will let you over the summit if you can feed him something with more of a spark.'
@@ -302,9 +287,7 @@ window.CS = window.CS || {};
         cheers: ['What a JOLT!', 'Baaa-rilliant.', 'Better than a fence post.'],
         trophy: { id: 'trophy-goat', name: 'Lightning in a Bottle', blurb: 'Fryers cook 5% faster.', mod: { fryCook: 0.95 } }
       },
-      arrive: [['chef', 'Thunder all around, feathers on end, and my heart is STILL louder. That is how you know it is real.']],
-      clue: [['Billy Voltage', 'Zzzt! Saw her ship dive into the volcano isle. She was shouting something. Sounded like "Biscuit". Or "breakfast".'],
-        ['chef', 'Either one. EITHER ONE is the most beautiful thing anyone has ever shouted.']]
+      arrive: [['chef', 'Thunder all around, feathers on end, and my heart is STILL louder. That is how you know it is real.']]
     },
     /* ----------------------------------------------------------- 10 */
     {
@@ -319,7 +302,7 @@ window.CS = window.CS || {};
       levels: ['Cinder Shore', 'Lava Lunch', 'Ashfall Alley', 'The Caldera'],
       boss: {
         id: 'dragon', look: 'dragon', css: '#e8482a', pron: 'her',
-        name: 'Ignatia', title: 'The Ember Wyrm',
+        name: 'Ignatia', title: 'The Dragon Duchess',
         story: [
           'Ignatia has ruled the Ember Realm since it was a campfire. Dragons, it turns out, adore anything fried.',
           'She has heard there is a chicken who fries chickens to save a chicken, and she finds this extremely funny. She has tied on a napkin. She likes it hot.'
@@ -333,9 +316,7 @@ window.CS = window.CS || {};
         cheers: ['Ahh, crispy.', 'Spicy enough.', 'Delicious, little chicken.'],
         trophy: { id: 'trophy-dragon', name: 'An Ember Scale', blurb: 'Fryers cook 8% faster: a dragon scale under every pan.', mod: { fryCook: 0.92 } }
       },
-      arrive: [['chef', 'A dragon. Naturally there is a dragon. Every hero has to have a dragon. Stand tall, Biscuit. Fluff up. For HER.']],
-      clue: [['Ignatia', 'I offered to eat the one who took her. She said no. She said, "He is only hungry." Remarkable creature. They went up, past the clouds.'],
-        ['chef', 'Kind, even to him. How is anyone so beautiful on the inside AND so magnificently round on the outside?']]
+      arrive: [['chef', 'A dragon. Naturally there is a dragon. Every hero has to have a dragon. Stand tall, Biscuit. Fluff up. For HER.']]
     },
     /* ----------------------------------------------------------- 11 */
     {
@@ -364,9 +345,7 @@ window.CS = window.CS || {};
         cheers: ['Oh, you dear thing.', 'Wish granted!', 'Seconds? Ten thousand and one!'],
         trophy: { id: 'trophy-fairy', name: 'The Wishing Wand', blurb: 'Tips are 10% bigger.', mod: { tips: 1.10 } }
       },
-      arrive: [['chef', 'I am walking on clouds. I have been since the day we met, but this time it is ACTUALLY clouds.']],
-      clue: [['Madame Gossamer', 'She made a wish as she passed, dear. I am not supposed to tell. But she wished for a sandwich, and for who makes it.'],
-        ['chef', '...For me? She wished for ME? Godmother, point me at those stars. I have a princess to rescue!']]
+      arrive: [['chef', 'I am walking on clouds. I have been since the day we met, but this time it is ACTUALLY clouds.']]
     },
     /* ----------------------------------------------------------- 12 */
     {
@@ -396,10 +375,21 @@ window.CS = window.CS || {};
         trophy: { id: 'trophy-alien', name: 'The Best Chef in the Universe', blurb: 'Customers wait 8% longer, tips are 10% bigger and fryers cook 5% faster.', mod: { patience: 1.08, tips: 1.10, fryCook: 0.95 } }
       },
       arrive: [['princess', 'Biscuit? Biscuit, is that your fryer I can smell? I KNEW you would come!'],
-        ['chef', 'Princess! Do not move! Well, you are in a bubble. But do not worry! I have hot oil and a dream!']],
-      clue: []
+        ['chef', 'Princess! Do not move! Well, you are in a bubble. But do not worry! I have hot oil and a dream!']]
     }
   ];
+
+  /* The road Biscuit takes. The worlds above are written in the order they
+     were first built; this is the order they are played in, and the order
+     the map lays them out. How hard each boss's feast is belongs to the
+     *place in the journey*, not to the boss, so when the order changes the
+     feasts are handed along with it: the second boss is always the second
+     hardest, whoever it is.                                                */
+  var ROUTE = ['farm', 'city', 'swamp', 'candy', 'beach', 'forest', 'desert', 'ice', 'thunder', 'fire', 'clouds', 'galaxy'];
+  var FEAST = ['seconds', 'courses', 'atOnce', 'limit', 'friesChance', 'cupChance', 'twoCupChance', 'maxTop', 'maxSauce', 'tops', 'sauces', 'cups', 'bounty', 'xp'];
+  var feasts = CS.WORLDS.map(function (w) { var f = {}; FEAST.forEach(function (k) { f[k] = w.boss[k]; }); return f; });
+  CS.WORLDS = ROUTE.map(function (id) { return CS.WORLDS.filter(function (w) { return w.id === id; })[0]; });
+  CS.WORLDS.forEach(function (w, i) { FEAST.forEach(function (k) { w.boss[k] = feasts[i][k]; }); });
 
   CS.WORLDS.forEach(function (w, i) {
     w.index = i;
@@ -456,7 +446,7 @@ window.CS = window.CS || {};
         tops: CS.MENU.tops.slice(), sauces: CS.MENU.sauces.slice(), cups: CS.MENU.cups.slice(),
         howto: '', unlocks: []
       };
-      if (n === 12) l.howto = 'Helpers earn their keep now. Hire some in the shop.';
+      if (n === 12) l.howto = 'Helpers earn their keep now. Every boss you feed sends someone new to the shop.';
       if (n === 21) { l.howto = 'Plates come fully loaded from here on. Save Feather Frenzy for a full rail.'; l.unlocks = ['Fully loaded ' + (CS.isThanksgiving ? 'plates' : 'sandwiches')]; }
       if (n === 41) l.unlocks = ['A fifth ticket'];
     }

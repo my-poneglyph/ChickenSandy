@@ -367,7 +367,7 @@ window.CS = window.CS || {};
         blurb: 'Clucky learns to fry potatoes too.', adds: ['fries'] },
       { id: 'egg-boots', name: 'Non-Slip Boots', cost: 70,
         blurb: '+40% walking speed.', mult: { speed: 1.4 } },
-      { id: 'egg-hands', name: 'Heatproof Shell', cost: 95,
+      { id: 'egg-hands', name: 'Heatproof Feathers', cost: 95,
         blurb: 'Works a station 35% faster.', mult: { act: 0.65 } }
     ],
     lettuce: [

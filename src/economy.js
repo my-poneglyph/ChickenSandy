@@ -23,7 +23,14 @@ window.CS = window.CS || {};
     patience: { base: 1, how: 'mul' },
     cups:     { base: 3, how: 'max' },
     orders:   { base: 0, how: 'add' },
-    tips:     { base: 1, how: 'mul' }
+    tips:     { base: 1, how: 'mul' },
+    // the bosses' gifts (tales.js)
+    wage:       { base: 1, how: 'mul' },     // what the helpers' wages come to
+    crewAct:    { base: 1, how: 'mul' },     // how long a helper takes at a station
+    crewSpeed:  { base: 1, how: 'mul' },     // how fast the helpers walk
+    skillCap:   { base: 0, how: 'add' },     // extra ranks on every one of Biscuit's skills
+    happy:      { base: 0, how: 'add' },     // extra happiness in the dining room
+    frenzyCool: { base: 1, how: 'mul' }      // Feather Frenzy's recharge time
   };
 
   function blank() {
@@ -69,6 +76,10 @@ window.CS = window.CS || {};
     // a boss's trophy is owned the same way a piece of gear is
     for (var j = 0; j < CS.TROPHIES.length; j++) {
       if (CS.TROPHIES[j].id === id) return CS.TROPHIES[j];
+    }
+    // and so is the gift each one sends after it
+    for (var k = 0; k < (CS.GIFTS || []).length; k++) {
+      if (CS.GIFTS[k].id === id) return CS.GIFTS[k];
     }
     return null;
   }
@@ -119,10 +130,12 @@ window.CS = window.CS || {};
         var sk = d.chef.skills || {};
         CS.SKILLS.forEach(function (def) {
           var r = parseInt(sk[def.id], 10) || 0;
-          if (r > 0) s.chef.skills[def.id] = Math.min(def.max, r);
+          if (r > 0) s.chef.skills[def.id] = Math.min(def.max + 1, r);
         });
       }
       E.state = s;
+      // a shop that fed bosses before they sent gifts gets them now
+      CS.WORLDS.forEach(function (w) { if (s.bosses.indexOf(w.boss.id) >= 0) E.grant(w.boss.gift); });
 
       // The layout has the last word on whether a save is usable: if it will
       // not load cleanly, layout.js falls back to the starting kitchen and we
@@ -175,7 +188,7 @@ window.CS = window.CS || {};
         if (u.slot && E.state.decor[u.slot] !== id) return;     // owned, but not on show
         n += u.happy;
       });
-      return n + E.trophies().length * CS.HAPPY.perTrophy;
+      return n + E.trophies().length * CS.HAPPY.perTrophy + E.mod('happy');
     },
 
     /* Put an owned floor or wallpaper on show (or `null` for the original). */
@@ -271,12 +284,14 @@ window.CS = window.CS || {};
       return def ? (E.state.chef.skills[id] || 0) * def.per : 0;
     },
     skillRank: function (id) { return E.state.chef.skills[id] || 0; },
+    /* How many ranks a skill has: a knight trains one further. */
+    skillMax: function (id) { var def = skillDef(id); return def ? def.max + E.mod('skillCap') : 0; },
 
     learn: function (id) {
       var def = skillDef(id), c = E.state.chef;
       if (!def) return { ok: false, why: '' };
       var r = c.skills[id] || 0;
-      if (r >= def.max) return { ok: false, why: 'Mastered' };
+      if (r >= E.skillMax(id)) return { ok: false, why: 'Mastered' };
       if (c.points < 1) return { ok: false, why: 'Needs a skill point' };
       c.points--;
       c.skills[id] = r + 1;
@@ -289,11 +304,18 @@ window.CS = window.CS || {};
       var def = CS.STAFF_DEFS[kind];
       if (!def) return { ok: false, why: '' };
       if (E.hired(kind)) return { ok: false, why: 'Already on the payroll' };
+      if (!E.canMeet(kind)) return { ok: false, why: 'Feed ' + def.from + ' first' };
       if (E.state.wallet < def.hire) return { ok: false, why: 'Not enough money' };
       E.state.wallet = Math.round((E.state.wallet - def.hire) * 100) / 100;
       E.state.staff.push({ kind: kind, training: [] });
       E.save();
       return { ok: true };
+    },
+
+    /* Each helper is sent by a boss, and can be hired once that boss is fed. */
+    canMeet: function (kind) {
+      var def = CS.STAFF_DEFS[kind];
+      return !!def && (!def.boss || E.state.bosses.indexOf(def.boss) >= 0 || E.hired(kind));
     },
 
     hired: function (kind) {
@@ -333,6 +355,7 @@ window.CS = window.CS || {};
           });
           if (t.mult) for (var k in t.mult) out[k] *= t.mult[k];
         });
+        out.speed *= E.mod('crewSpeed'); out.act *= E.mod('crewAct');
         return out;
       });
     },
@@ -345,7 +368,7 @@ window.CS = window.CS || {};
         var w = (net || 0) * c.wageShare;
         if (w < c.wageMin) w = c.wageMin;
         if (w > c.wageMax) w = c.wageMax;
-        return n + w;
+        return n + w * E.mod('wage');
       }, 0);
       // front-of-house staff (the slushie server) are paid the same way
       E.frontOfHouse().forEach(function (u) {
@@ -528,8 +551,19 @@ window.CS = window.CS || {};
         E.state.owned.push(boss.trophy.id);
         trophy = boss.trophy;
       }
+      var gift = E.grant(boss.gift);
       E.save();
-      return trophy;
+      return { trophy: trophy, gift: gift };
+    },
+
+    /* A boss's gift, given once: it is owned (so its mod counts), and may
+       come with skill points or a piece of kit for the tray. */
+    grant: function (g) {
+      if (!g || E.has(g.id)) return null;
+      E.state.owned.push(g.id);
+      if (g.points) E.state.chef.points += g.points;
+      if (g.part) E.state.stock[g.part] = (E.state.stock[g.part] || 0) + 1;
+      return g;
     },
 
     trophies: function () {
