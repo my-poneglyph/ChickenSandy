@@ -135,6 +135,28 @@ window.CS = window.CS || {};
           g.add(CS.ball(0.16, 0.14, 0.16, { color: c, rough: 0.25 }, p[0], top + 0.12, p[1]));
           put(g, CS.cone(0.05, 0.03, { color: 0x3f8f2a }, p[0], top + 0.27, p[1], 5)).rotation.y = i;
         });
+      } else if (st.def.ing === 'cheese') {
+        // a golden wheel with a wedge cut out, a few slices fanned in front
+        var RIND = { color: CS.shade(c, -34), rough: 0.55 }, PASTE = { color: c, rough: 0.4 };
+        var wheel = new THREE.Group();
+        wheel.position.set(-0.04, top, -0.14);
+        g.add(wheel);
+        var arc = Math.PI * 2 - 0.95;
+        wheel.add(new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.34, 40, 1, false, 0.95, arc), CS.mat(RIND)));
+        wheel.children[0].position.y = 0.17;
+        wheel.add(new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.425, 0.352, 40, 1, false, 0.95, arc), CS.mat(PASTE)));
+        wheel.children[1].position.y = 0.17;
+        [0, 0.95].forEach(function (a) {             // the two cut faces
+          var cut = CS.box(0.012, 0.32, 0.44, PASTE, Math.sin(a) * 0.22, 0.17, Math.cos(a) * 0.22, 0);
+          cut.rotation.y = a;
+          wheel.add(cut);
+          [[0.12, 0.1], [0.28, 0.2], [0.36, 0.08]].forEach(function (h) {      // and the holes in them
+            wheel.add(CS.ball(0.032, 0.036, 0.032, { color: CS.shade(c, -46), rough: 0.7 }, Math.sin(a) * h[0], h[1], Math.cos(a) * h[0]));
+          });
+        });
+        [0, 1, 2].forEach(function (i) {
+          put(g, CS.box(0.34, 0.03, 0.34, { color: CS.shade(c, i * 9), rough: 0.35 }, 0.3 + i * 0.06, top + 0.02 + i * 0.03, 0.36)).rotation.y = 0.3 + i * 0.3;
+        });
       } else if (CS.isThanksgiving) {
         // sweet corn on the cob, husks peeled back
         var HUSK = { color: 0x9fb35a, rough: 0.7 };
@@ -695,6 +717,10 @@ window.CS = window.CS || {};
       // The back wall stands tall behind everything. The side walls are low,
       // like the front one, or they would stand in front of the stoves and
       // trays mounted along them and hide them from the camera.
+      // a station the menu has not got to yet is not there: just wall
+      function standing(ch, col, row) {
+        return CS.STATION_DEFS[ch] && !CS.stationOpen(ch) ? (CS.layout.isBorder(col, row) ? '#' : '.') : ch;
+      }
       function wallHeight(col, row) {
         if (row === B.r1) return CS.LOW_WALL_H;
         if (row > B.r0 && (col === B.c0 || col === B.c1)) return CS.SIDE_WALL_H;
@@ -707,7 +733,7 @@ window.CS = window.CS || {};
         var out = [];
         [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
           var c = col + d[0], r = row + d[1];
-          var nb = CS.charAt(c, r);
+          var nb = standing(CS.charAt(c, r), c, r);
           if (row === B.r1 && d[1] === 1) out.push([0, 1, 0]);      // faces the camera
           else if (nb === '.') out.push([d[0], d[1], 0]);
           else if (CS.STATION_DEFS[nb]) out.push([d[0], d[1], 0.85]);  // shows above the kit
@@ -721,7 +747,7 @@ window.CS = window.CS || {};
 
       for (var row = 0; row < CS.MAP_H; row++) {
         for (var col = 0; col < CS.MAP_W; col++) {
-          var ch = CS.MAP[row][col];
+          var ch = standing(CS.MAP[row][col], col, row);
           if (ch === '.') continue;
           var p = CS.tileToWorld(col, row);
           solids.push({ col: col, row: row, x: p.x, z: p.z });

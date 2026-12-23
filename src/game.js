@@ -430,7 +430,7 @@ window.CS = window.CS || {};
        with how much of their patience was still on the clock -- so tipping is
        the reward for a shop that keeps ahead of its queue, not a lottery. */
     var T = CS.TIP;
-    if (left > T.minLeft && Math.random() < (left - T.minLeft) / (1 - T.minLeft) * T.chance) {
+    if (left > T.minLeft && (CS.tutorial.active() || Math.random() < (left - T.minLeft) / (1 - T.minLeft) * T.chance)) {
       // happy dining rooms and complimentary slushies both sweeten the tip
       var tip = Math.round(o.price * T.share * left * S.combo * (1 + CS.econ.skill('tips')) *
         CS.econ.mod('tips') * CS.perk('tips') * (o.slushie ? CS.SLUSHIE.tip : 1) * 100) / 100;
@@ -523,6 +523,8 @@ window.CS = window.CS || {};
           }
         }
       } else if (c.stage === 'done') {
+        // nothing burns while the tutorial is still explaining it
+        if (CS.tutorial.active()) c.t = Math.min(c.t, d.cook + d.grace * 0.4);
         if (c.t >= d.cook + d.grace) {
           c.stage = 'burnt';
           setStationItem(st, { k: d.burnt });
@@ -837,6 +839,7 @@ window.CS = window.CS || {};
       if (k === 'p') setPixelStep(pixelStep % 3 + 1);
       if (k === 'c') cycleCam();
       if (S.phase === 'play') {
+        if (k === 'enter' && CS.tutorial.next()) return;
         if (k === 'e' || k === 'f' || k === 'enter') interact();
         if (k === ' ') tryJump();
         if (k === 'shift') tryDash();
@@ -968,6 +971,7 @@ window.CS = window.CS || {};
      as often as you like, and the money from it is just as good. */
   function openMap() {
     S.phase = 'map';
+    CS.tutorial.stop();
     CS.touch.release();
     CS.bosses.clear();
     CS.bosses.showcase(false);
@@ -1043,7 +1047,8 @@ window.CS = window.CS || {};
       return;
     }
     CS.audio.startMusic('calm');       // the tune carries on under the card
-    CS.ui.showLevelIntro(S.level, function () { startDay(); }, openMap);
+    CS.ui.showLevelIntro(S.level, function () { startDay(); }, openMap,
+      n === 1 && CS.econ.done(1) ? function () { CS.tutorial.replay(); startDay(); } : null);
   }
 
   function startDay() {
@@ -1057,6 +1062,7 @@ window.CS = window.CS || {};
     CS.bosses.showcase(false);
     if (boss && !CS.bosses.active()) CS.bosses.spawn(boss);     // a retry from the shop
     CS.audio.startMusic(boss ? 'boss' : 'shift');
+    if (CS.tutorial.begin(S.level)) return;
     CS.ui.toast(boss ? 'FEED ' + boss.fullName.toUpperCase() + '!  ' + boss.courses + ' COURSES'
       : S.level.code + ' -- ' + S.level.name, 'good');
   }
@@ -1070,6 +1076,7 @@ window.CS = window.CS || {};
 
   function endDay() {
     S.phase = 'over';
+    CS.tutorial.stop();
     CS.touch.release();
     CS.audio.stopMusic();
     CS.staff.clear();
@@ -1120,6 +1127,7 @@ window.CS = window.CS || {};
     var opened = L.served > 0 && CS.econ.finish(S.n, CS.econ.stars(L));
     CS.audio[L.passed ? 'victory' : 'over']();
     CS.ui.showLevelResult(S.level, L, opened, openMap, again, openShop);
+    CS.tutorial.afterShift();
   }
   function again() { rebuildKitchen(); showIntro(S.n); }
 
@@ -1141,10 +1149,12 @@ window.CS = window.CS || {};
           openShop();
         });
       });
+    CS.tutorial.shop();
   }
 
   function quitRun() {
     S.phase = 'over';
+    CS.tutorial.stop();
     CS.audio.startMusic('calm');
     CS.staff.clear();
     CS.bosses.clear();
@@ -1266,7 +1276,8 @@ window.CS = window.CS || {};
       } else if (FR.cd > 0) {
         FR.cd -= dt;
       }
-      CS.orders.frozen = FR.t > 0;
+      var lesson = CS.tutorial.active();     // the first lesson holds every clock
+      CS.orders.frozen = FR.t > 0 || lesson;
 
       var progress = 1 - S.time / S.level.seconds;
       CS.orders.update(dt, progress, onExpire);
@@ -1275,7 +1286,7 @@ window.CS = window.CS || {};
       updateSteam(dt);
       CS.ui.renderTickets(CS.orders.list);
 
-      S.time -= dt;
+      if (!lesson) S.time -= dt;
       // wages are a share of the takings, so what the day owes moves with it
       var took = CS.econ.takings();
       CS.ui.setClock(S.time);
@@ -1430,6 +1441,7 @@ window.CS = window.CS || {};
     CS.mirror.render(renderer, scene, camera);
     renderer.render(scene, camera);
     peekThrough(dt);
+    CS.tutorial.update(dt);
     renderInspect();
     renderBossCam();
   }
@@ -1547,7 +1559,7 @@ window.CS = window.CS || {};
     CS.ui.hideLoading();
     // a shop worth carrying on is one that has actually traded
     var saved = CS.econ.state.career.days > 0 ? CS.econ.state : null;
-    CS.ui.showStart(begin, freshStart, saved);
+    CS.ui.showStart(begin, freshStart, saved, function () { CS.tutorial.replay(); moveTo(0); rebuildKitchen(); S.n = 1; S.level = CS.levelFor(1); startDay(); });
     loop();
   }
 
@@ -1559,6 +1571,7 @@ window.CS = window.CS || {};
     puff: puff,
     toast: function (m, t) { CS.ui.toast(m, t); },
     state: S,
+    stations: function () { return stations; },
     player: P,
 
     /* ---- entry points shared by the keyboard and the on-screen controls ---- */
@@ -1586,7 +1599,7 @@ window.CS = window.CS || {};
     rebuildKitchen: function () { rebuildKitchen(); },
     openMap: function () { openMap(); },
     /* straight to a level, for trying things out: CS.game.jump(37) */
-    jump: function (n) { CS.worldmap.hide(); moveTo(CS.worldIndexOf(n)); rebuildKitchen(); showIntro(n); },
+    jump: function (n) { CS.tryLevel = n; CS.worldmap.hide(); moveTo(CS.worldIndexOf(n)); rebuildKitchen(); showIntro(n); },
     debug: function () { return { scene: scene, camera: camera, chef: chef, player: P, cams: CAMS }; }
   };
 

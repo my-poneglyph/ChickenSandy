@@ -767,9 +767,22 @@ window.CS = window.CS || {};
       top += 0.17;
     }
 
-    s.toppings.forEach(function (id) {
+    // cheese always lies straight on the hot chicken, whenever it was added
+    var stack = s.toppings.filter(function (id) { return id === 'cheese'; })
+      .concat(s.toppings.filter(function (id) { return id !== 'cheese'; }));
+    stack.forEach(function (id) {
       var c = CS.ING[id].color;
-      if (id === 'lettuce') {
+      if (id === 'cheese') {
+        // a square slice, its corners melting down over the edge
+        var CH = { color: c, rough: 0.28 };
+        add(g, CS.box(0.42, 0.028, 0.42, CH, 0, top + 0.014, 0)).rotation.y = Math.PI / 4;
+        for (var q = 0; q < 4; q++) {
+          var ca = q * Math.PI / 2, dx = Math.sin(ca), dz = Math.cos(ca);
+          add(g, CS.ball(0.075, 0.03, 0.075, CH, dx * 0.255, top + 0.004, dz * 0.255));
+          add(g, CS.ball(0.045, 0.075 + (q % 2) * 0.025, 0.045, CH, dx * 0.29, top - 0.05, dz * 0.29));
+        }
+        top += 0.03;
+      } else if (id === 'lettuce') {
         // a frilly leaf poking out past the bun all the way round
         add(g, CS.cyl(0.27, 0.27, 0.02, { color: c, rough: 0.5 }, 0, top + 0.01, 0, 24));
         for (var i = 0; i < 9; i++) {

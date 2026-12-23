@@ -53,6 +53,12 @@ window.CS = window.CS || {};
     CS.UPGRADES.forEach(function (u) {
       if (u.kind !== 'part') return;
       var n = stock[u.id] || 0;
+      if (!CS.stationOpen(u.ch)) {
+        // not on the menu yet: say when it comes, so there is something to look forward to
+        var at = CS.stationAt(u.ch);
+        if (at < 999) out += '<div class="buyrow dim"><div class="buyname">&#128274; ' + u.name + '<span>Arrives in your kitchen at ' + CS.levelTag(at) + ', free</span></div><button class="buy off" disabled>LOCKED</button></div>';
+        return;
+      }
       var where = (u.wall ? 'goes against a wall' : 'stands on the floor') +
         (u.multi ? ' &#183; you can own several' : ' &#183; one is all a kitchen needs');
       out += row(u.id, u.name + (n ? ' <b>(' + n + ' in the tray)</b>' : ''),

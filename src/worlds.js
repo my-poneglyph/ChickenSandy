@@ -27,7 +27,7 @@ window.CS = window.CS || {};
   CS.CHEF = 'Biscuit';
   CS.SPOTS = 5;                // four shifts and a boss
 
-  var TOPS = ['lettuce', 'tomato', 'pickle'];
+  var TOPS = ['lettuce', 'cheese', 'tomato', 'pickle'];
   var SAUCES = ['mayo', 'bbq', 'hot'];
   var CUPS = ['bbq', 'hot', 'ketchup'];
 
@@ -414,8 +414,9 @@ window.CS = window.CS || {};
   CS.setHere = function (i) { here = CS.WORLDS[CS.clamp(i, 0, CS.WORLDS.length - 1)]; };
 
   /* ----------------------------------------------------- the levels
-     Nine shifts teach the menu, one idea each: four on the farm, four in
-     Candy Land and one on the beach. From there on it is one curve. */
+     Nine shifts ease you in: four on the farm, four in the city and one in
+     the swamp. From there on it is one curve. What is on the menu at each is
+     CS.UNLOCKS in config.js, and runs a little past the learning days. */
   var LEARN = { 1: 0, 2: 1, 3: 2, 4: 3, 6: 4, 7: 5, 8: 6, 9: 7, 11: 8 };
 
   function clone(l) {
@@ -443,13 +444,15 @@ window.CS = window.CS || {};
         limit: [CS.lerp(82, 56, k), CS.lerp(70, 44, k)],
         friesChance: CS.lerp(0.5, 0.65, k), cupChance: CS.lerp(0.48, 0.6, k), twoCupChance: CS.lerp(0.15, 0.4, k),
         maxTop: late ? 3 : 2, maxSauce: Math.min(late ? 3 : 2, CS.MENU.maxSauce),
-        tops: CS.MENU.tops.slice(), sauces: CS.MENU.sauces.slice(), cups: CS.MENU.cups.slice(),
         howto: '', unlocks: []
       };
-      if (n === 12) l.howto = 'Helpers earn their keep now. Every boss you feed sends someone new to the shop.';
       if (n === 21) { l.howto = 'Plates come fully loaded from here on. Save Feather Frenzy for a full rail.'; l.unlocks = ['Fully loaded ' + (CS.isThanksgiving ? 'plates' : 'sandwiches')]; }
       if (n === 41) l.unlocks = ['A fifth ticket'];
     }
+    l.tops = CS.openAt(CS.MENU.tops, n); l.sauces = CS.openAt(CS.MENU.sauces, n); l.cups = CS.openAt(CS.MENU.cups, n, true);
+    l.maxTop = Math.min(l.maxTop, l.tops.length);
+    l.fresh = CS.freshAt(n);
+    if (l.fresh) { l.unlocks = [l.fresh.name].concat(l.unlocks); l.howto = l.fresh.how; }
     l.n = n; l.world = w; l.spot = spot; l.code = CS.levelTag(n);
     l.name = w.levels[spot];
     l.perk = w.perk;
@@ -465,10 +468,10 @@ window.CS = window.CS || {};
   function bossLevel(n, w) {
     var b = clone(w.boss);
     b.fullName = b.name;
-    // the farm's herd keeps to what the farm has taught; after that a boss
-    // may ask for anything on the season's menu
+    // a boss only ever asks for what the road so far has taught
+    var tops = CS.openAt(CS.MENU.tops, n), sauces = CS.openAt(CS.MENU.sauces, n), cups = CS.openAt(CS.MENU.cups, n, true);
     var cup = b.cups.length ? b.cupChance : 0;
-    if (b.force && CS.MENU.sauces.indexOf(b.force) < 0) b.force = CS.MENU.sauces[0];
+    if (b.force && sauces.indexOf(b.force) < 0) b.force = sauces[0];
     return {
       n: n, world: w, spot: CS.SPOTS - 1, code: CS.levelTag(n), boss: b, perk: w.perk,
       name: b.fullName, tag: b.title,
@@ -476,8 +479,8 @@ window.CS = window.CS || {};
       spawn: [3.0, 2.2], limit: b.limit,
       friesChance: b.friesChance, cupChance: cup, twoCupChance: b.twoCupChance,
       maxTop: b.maxTop, maxSauce: Math.min(b.maxSauce, CS.MENU.maxSauce),
-      tops: onMenu(b.tops, CS.MENU.tops), sauces: onMenu(b.sauces, CS.MENU.sauces),
-      cups: onMenu(b.cups, CS.MENU.cups),
+      tops: onMenu(b.tops, tops), sauces: onMenu(b.sauces, sauces),
+      cups: onMenu(b.cups, cups),
       howto: b.quirk.text, unlocks: []
     };
   }

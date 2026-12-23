@@ -274,7 +274,7 @@ window.CS = window.CS || {};
 
     /* `saved` is the shop on disk, if there is one, so the front page can
        offer to carry on rather than silently resuming or silently wiping. */
-    showStart: function (onStart, onFresh, saved) {
+    showStart: function (onStart, onFresh, saved, onTutorial) {
       var c = this.showScreen(
         (CS.isThanksgiving
           ? '<h1 class="tgtitle"><small>THANKSGIVING</small>CHICKEN SANDY</h1>' +
@@ -292,15 +292,16 @@ window.CS = window.CS || {};
         this.howToHTML() +
         '<button class="big" id="startBtn">' +
           (saved ? 'CARRY ON &#9656;' : 'BEGIN THE ADVENTURE') + '</button>' +
-        (saved ? '<button class="btn" id="freshBtn" style="margin-left:10px">NEW STORY</button>' : ''));
+        (saved ? '<button class="btn" id="tutBtn" style="margin-left:10px">TUTORIAL</button><button class="btn" id="freshBtn" style="margin-left:10px">NEW STORY</button>' : ''));
       c.querySelector('#startBtn').onclick = onStart;
       var f = c.querySelector('#freshBtn');
       if (f) f.onclick = onFresh;
+      if (saved) c.querySelector('#tutBtn').onclick = onTutorial;
       this.setHudVisible(false);
     },
 
     /* Shown before every shift: what is new, how long, and what it takes to pass. */
-    showLevelIntro: function (lv, onStart, onBack) {
+    showLevelIntro: function (lv, onStart, onBack, onTutorial) {
       var unlocks = (lv.unlocks && lv.unlocks.length)
         ? '<div class="col" style="flex:1 1 100%"><h3>' +
           'NEW FROM HERE</h3><ul>' +
@@ -343,7 +344,9 @@ window.CS = window.CS || {};
         '<li>Fast serves build the <b>combo</b></li>' +
         '</ul></div>' +
         '</div>' +
-        '<div class="krow"><button class="btn" id="backBtn">&#9666; MAP</button><button class="big" id="goBtn">OPEN UP</button></div>');
+        '<div class="krow"><button class="btn" id="backBtn">&#9666; MAP</button>' +
+        (onTutorial ? '<button class="btn" id="tutBtn">TUTORIAL</button>' : '') + '<button class="big" id="goBtn">OPEN UP</button></div>');
+      if (onTutorial) c.querySelector('#tutBtn').onclick = onTutorial;
       c.querySelector('#goBtn').onclick = onStart;
       c.querySelector('#backBtn').onclick = onBack;
       this.setHudVisible(false);

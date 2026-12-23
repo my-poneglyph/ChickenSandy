@@ -142,6 +142,18 @@ window.CS = window.CS || {};
       var cups = [];
       for (var i = 0; i < nCups; i++) cups.push(CS.pick(dips));
 
+      // on the day something new arrives, every other ticket asks for it
+      if (lv.fresh && nextId % 2 === 1) {
+        var f = lv.fresh.id, dip = f === 'ketchup' ? f : f.indexOf('cup:') === 0 ? f.slice(4) : null;
+        if (f === 'fries') wantsFries = true;
+        else if (dip) { if (cups.indexOf(dip) < 0) cups[0] = dip; }
+        else {
+          sandwich = sandwich || { toppings: [], sauces: [] };
+          var pile = CS.ING[f].kind === 'topping' ? sandwich.toppings : sandwich.sauces;
+          if (pile.indexOf(f) < 0) { if (pile.length) pile[0] = f; else pile.push(f); }
+        }
+      }
+
       var extra = sandwich ? sandwich.toppings.length + sandwich.sauces.length : 0;
 
       /* Patience. A fussier order buys more time, and a Waiting Bench buys

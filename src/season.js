@@ -118,52 +118,39 @@ window.CS = window.CS || {};
   CS.TRAINING.tomato[0].blurb = 'Dollop learns the rest of the pantry. (Only pumpkin pie is on this month\'s menu.)';
 
   /* ---------------------------------------------- the learning days
-     The same nine days and the same pacing, one Thanksgiving idea at a time. */
+     The same pacing, one Thanksgiving idea at a time. Anything missing from
+     this list (tomato, cheese, hot sauce) sits the season out: its station
+     is not put up at all. */
+  CS.UNLOCKS = [
+    { id: 'fries',   at: 3, st: ['T'],      name: 'Mashed potatoes', how: 'Potatoes from the bin cook down to mash on the stove. Add it to the plate.' },
+    { id: 'lettuce', at: 4, st: ['L'],      name: 'Kale',            how: 'Hold a plate with a roll on it at the kale tray and USE it.' },
+    { id: 'pickle',  at: 6, st: ['I'],      name: 'Corn',            how: 'Sides go on in any order. Just match the ticket.' },
+    { id: 'mayo',    at: 7, st: ['M'],      name: 'Gravy',           how: 'Pour the gravy over the turkey, just like adding a side.' },
+    { id: 'bbq',     at: 8, st: ['Q'],      name: 'Cranberry sauce', how: 'Gravy OR cranberry goes over the turkey. Never both.' },
+    { id: 'ketchup', at: 9, st: ['U', 'Y'], name: 'Pumpkin pie',     how: 'Take a pie crust, fill it at the pumpkin filling, add it to the plate.' }
+  ];
   var DAYS = [
-    { name: 'Opening Day', tag: 'One guest at a time. The whole farm smells like November.',
+    { tag: 'One guest at a time. The whole farm smells like November.',
       howto: 'Plate, then a dinner roll, then fried turkey. Carry it to the window.',
       unlocks: ['Fried turkey on a roll'] },
-    { name: 'Finding Your Feet', tag: 'Two tickets on the rail now.',
+    { tag: 'Two tickets on the rail now.',
       howto: 'Drop the next turkey on the stove while you plate the last one.',
       unlocks: ['A second ticket'] },
-    { name: 'Mash It Up', tag: 'A scoop of creamy mashed potatoes on the side.',
-      howto: 'Potatoes from the bin cook down to mash on the stove. Add it to the plate.',
-      unlocks: ['Mashed potatoes'] },
-    { name: 'Leafy Greens', tag: 'The kale tray opens up.',
-      howto: 'Hold a plate with a roll on it at the kale tray and USE it.',
-      unlocks: ['Kale'] },
-    { name: 'Harvest Corn', tag: 'Sweet corn joins the kale.',
-      howto: 'Sides go on in any order. Just match the ticket.',
-      unlocks: ['Corn', 'A third ticket'] },
-    { name: 'Gravy Train', tag: 'Gravy and cranberry sauce on the back wall.',
-      howto: 'Pour gravy OR cranberry over the turkey, just like adding a side. Never both.',
-      unlocks: ['Gravy', 'Cranberry sauce'] },
-    { name: 'Full Plates', tag: 'Hungrier guests: sides and sauce on nearly everything.',
-      howto: 'Read the ticket twice: kale, corn, and which sauce.',
-      unlocks: ['Fully loaded turkey plates'] },
-    { name: 'Pie Time', tag: 'Pumpkin pie for dessert.',
-      howto: 'Take a pie crust, fill it at the pumpkin filling, add it to the plate.',
-      unlocks: ['Pumpkin pie'] },
-    { name: 'Seconds on Pie', tag: 'Some guests want a pie to take home as well.',
+    { tag: 'A scoop of creamy mashed potatoes on the side.' },
+    { tag: 'The kale tray opens up.' },
+    { tag: 'Sweet corn joins the kale.' },
+    { tag: 'The gravy boat has come in.' },
+    { tag: 'Cranberry sauce, for the ones who like it sharp.' },
+    { tag: 'Pumpkin pie for dessert.' },
+    { tag: 'Some guests want a pie to take home as well.',
       howto: 'Two pies on a ticket means two crusts to fill.',
       unlocks: ['Two pies per plate'] }
   ];
-
-  function onMenu(want, menu) {
-    return (want || []).filter(function (id) { return menu.indexOf(id) >= 0; });
-  }
-
   CS.LEVELS.forEach(function (lv, i) {
-    var d = DAYS[i];
-    if (d) { lv.name = d.name; lv.tag = d.tag; lv.howto = d.howto; lv.unlocks = d.unlocks; }
-    lv.tops = onMenu(lv.tops, CS.MENU.tops);
-    lv.sauces = onMenu(lv.sauces, CS.MENU.sauces);
-    lv.cups = onMenu(lv.cups, CS.MENU.cups);
-    lv.maxTop = Math.min(lv.maxTop, lv.tops.length);
+    for (var k in DAYS[i]) lv[k] = DAYS[i][k];
     lv.maxSauce = Math.min(lv.maxSauce, CS.MENU.maxSauce);
   });
-  // "Full Plates" is the day the old menu brought in hot sauce: here it just
-  // asks for the whole plate, so give it a touch more patience
+  // cranberry day already has the sauces it needs, but a touch more patience helps
   CS.LEVELS[6].limit = [CS.LEVELS[6].limit[0] + 4, CS.LEVELS[6].limit[1] + 4];
 
   // a fried chicken who fries turkey: the customers have noticed

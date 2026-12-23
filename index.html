@@ -351,6 +351,8 @@
   .kgrid .top-let{background:#6fbf3a;}
   .kgrid .top-tom{background:#d6402f;color:#fff;}
   .kgrid .top-pic{background:#93ad36;}
+  .kgrid .top-chz{background:#ffb92e;}
+  .kgrid .soon{display:flex;align-items:center;justify-content:center;font-size:11px;opacity:.6;}
   .kgrid .sau-may{background:#f6edd3;}
   .kgrid .sau-bbq{background:#7d3417;color:#f3ead6;}
   .kgrid .sau-hot{background:#e0431f;color:#fff;}
@@ -540,6 +542,49 @@
   body.mobile .big{font-size:14px;padding:10px 22px;margin-top:12px;}
   body.mobile .scoreline{font-size:11px;}
   body.mobile .rank{font-size:28px;}
+
+  /* ---------- the tutorial (tutorial.js) ---------- */
+  #coach{
+    position:fixed;z-index:36;left:50%;bottom:calc(64px + var(--sab));transform:translateX(-50%);
+    width:min(500px,calc(100vw - 480px));min-width:380px;display:flex;gap:12px;align-items:center;pointer-events:none;
+    background:#fff8ea;color:#4a3426;border:3px solid #f2c14e;border-radius:22px;padding:12px 16px 12px 12px;
+    box-shadow:0 0 0 3px #14203d,0 10px 26px rgba(20,12,40,.45);
+  }
+  #coach.hidden,#coachArrow.hidden{display:none;}
+  #coach.oncard{bottom:calc(14px + var(--sab));width:min(520px,94vw);}
+  #coach.oncard.attop{bottom:auto;top:calc(14px + var(--sat));}
+  #coach.pop{animation:coachpop .35s ease-out;}
+  @keyframes coachpop{0%{transform:translateX(-50%) translateY(10px) scale(.96);opacity:0}60%{transform:translateX(-50%) translateY(-4px)}100%{transform:translateX(-50%);opacity:1}}
+  #coach .cface{
+    flex:0 0 76px;height:76px;border-radius:50%;border:3px solid #ff9cc0;
+    background:#ffdcea center/cover no-repeat;font-size:44px;line-height:70px;text-align:center;
+  }
+  #coach .cbody{flex:1;min-width:0;}
+  #coach .cname{font-size:9px;letter-spacing:2px;color:#d0588a;margin-bottom:2px;}
+  #coach .ctext{font-size:13px;line-height:1.5;letter-spacing:.2px;font-weight:600;}
+  #coach .ctext b{color:#b8431f;background:none;}
+  #coach .crow{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:7px;}
+  #coach button{pointer-events:auto;font:inherit;cursor:pointer;border-radius:12px;min-height:32px;}
+  #coach .cnext{background:#e8578c;color:#fff;border:2px solid #a83262;font-size:12px;padding:6px 16px;}
+  #coach .cnext:hover{background:#f06a9c;}
+  #coach .cskip{background:none;border:none;color:#8a7460;font-size:10px;padding:6px 4px;text-decoration:underline;}
+  #coachArrow{
+    position:fixed;z-index:35;width:40px;height:48px;margin:-24px 0 0 -20px;pointer-events:none;
+    transform:rotate(var(--turn,0deg));filter:drop-shadow(0 3px 5px rgba(0,0,0,.45));
+  }
+  #coachArrow svg{display:block;animation:coachbob .8s ease-in-out infinite;}
+  @keyframes coachbob{0%,100%{transform:translateY(-6px)}50%{transform:translateY(4px)}}
+  .coachglow{outline:4px solid #ffd464;outline-offset:3px;border-radius:9px;animation:coachglow 1.1s ease-in-out infinite;}
+  @keyframes coachglow{50%{outline-color:#ff9cc0;outline-offset:6px}}
+  body.mobile #coach{min-width:0;width:94vw;gap:9px;padding:8px 11px 8px 8px;border-radius:18px;}
+  body.mobile #coach:not(.oncard){bottom:auto;top:calc(100px + var(--ticketH,60px) + var(--sat));}
+  body.mobile #coach.under:not(.oncard){top:calc(210px + var(--ticketH,60px) + var(--sat));}
+  body.mobile #coach .cface{flex-basis:52px;height:52px;line-height:46px;font-size:30px;}
+  body.mobile #coach .ctext{font-size:12px;line-height:1.4;}
+  @media (max-height:470px){
+    body.mobile #coach:not(.oncard),body.mobile #coach.under:not(.oncard){top:calc(46px + var(--sat));left:calc(50% + 20px);width:46vw;}
+  }
+  @media (prefers-reduced-motion:reduce){#coach.pop,#coachArrow svg,.coachglow{animation:none;}}
 
   /* Narrow windows: shrink the rail rather than letting it eat the kitchen. */
   @media (max-width:1180px){
@@ -777,6 +822,7 @@
 <script src="./src/sets.js"></script>
 <script src="./src/film.js"></script>
 <script src="./src/worldmap.js"></script>
+<script src="./src/tutorial.js"></script>
 <script src="./src/game.js"></script>
 <script>
 // Safety net: if a hardened browser refuses to load the local script files,

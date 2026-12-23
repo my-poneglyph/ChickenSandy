@@ -399,13 +399,35 @@ Everything about an island is one entry in `CS.WORLDS` in `src/worlds.js`; the r
 Each shift has a length, a rent and a queue size, and earns one to three stars
 depending on how far past your outgoings you land.
 
-The menu grows **one idea at a time**. The first nine ordinary shifts (the farm,
-Chicken Sandwich City and 3-1) are the learning ones: plain sandwiches, a second ticket, fries,
-lettuce, more toppings, sauces, hot sauce, then cups. From 3-2 one smooth curve runs
-all the way to the galaxy: rent climbs from $22 to $68, tickets arrive faster and
-tempers shorten. Sandwiches can come fully loaded from 5-1, and a fifth ticket joins
-the rail at 9-1. Within a single shift the pace also ramps up, so the last minute is a
-very different thing from the first.
+The menu grows **one thing at a time**. A new kitchen has only plates, buns, chicken,
+fryers and counters; every other station is plain wall until its day comes, and tickets
+never ask for anything that has not arrived. The first shift with something new points
+it out, and puts it on every other ticket.
+
+| Level | New | Level | New |
+| --- | --- | --- | --- |
+| 1-3 | Fries | 3-1 | Tomato |
+| 1-4 | Lettuce | 3-2 | BBQ sauce |
+| 2-1 | Cheese | 3-3 | BBQ cups |
+| 2-2 | Pickles | 3-4 | Hot sauce |
+| 2-3 | Mayo | 4-1 | Hot sauce cups |
+| 2-4 | Ketchup cups | 5-1 | Fully loaded sandwiches |
+
+The table is `CS.UNLOCKS` in `src/config.js` (November has its own in `src/season.js`).
+From 3-2 one smooth curve runs all the way to the galaxy: rent climbs from $22 to $68,
+tickets arrive faster and tempers shorten, and a fifth ticket joins the rail at 9-1.
+Within a single shift the pace also ramps up, so the last minute is a very different
+thing from the first.
+
+### The tutorial
+
+The first shift opens with a lesson from Biscuit (`src/tutorial.js`): fry a chicken,
+build the sandwich, serve it, with a bouncing arrow on whatever is next. Along the way
+he explains the cooking timer, the customer's patience, the till, tips, rent and the
+shift clock. Every clock holds still until he has finished and nothing can burn. The
+first trip to the shop has a short tour too, with $10 of pocket money to spend on the
+Lucky Apron. Both can be skipped, and `TUTORIAL` on the title screen or on the card for
+level 1-1 plays them again.
 
 **You never lose money you have already earned.** A shift that does not cover its rent
 and wages simply banks nothing. You can cook any shift again to save up, and the only

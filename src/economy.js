@@ -141,6 +141,9 @@ window.CS = window.CS || {};
       // not load cleanly, layout.js falls back to the starting kitchen and we
       // keep the wallet rather than throwing the whole save away.
       CS.layout.load(d.layout);
+      // cheese came later: an older kitchen has no board for it yet
+      var cheese = upgrade('cheese');
+      if (cheese && !E.partCount(cheese) && !CS.layout.addToWall('E')) s.stock.cheese = 1;
       E.state.layout = CS.layout.serialize();
       return true;
     },

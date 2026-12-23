@@ -13,7 +13,8 @@ window.CS = window.CS || {};
      #  wall          .  floor         C  counter (free slot)
      F  fryer         S  serve window  X  trash
      K  raw chicken   T  potato bin    P  plate stack   B  bun crate
-     L  lettuce       O  tomato        I  pickles       U  cup dispenser
+     L  lettuce       O  tomato        I  pickles       E  cheese
+     U  cup dispenser
      M  mayo          Q  bbq           H  hot sauce     Y  ketchup
      ~  locked        -- floor you have not bought yet
 
@@ -30,7 +31,7 @@ window.CS = window.CS || {};
      the shop. Both carry exactly the same stations. */
   CS.BASE_MAP = [
     '##SSS####MQH#~~~~~~',
-    '#...........#~~~~~~',
+    '#...........E~~~~~~',
     'F...PP.BB...L~~~~~~',
     '#...........O~~~~~~',
     'F...CCC.....I~~~~~~',
@@ -49,7 +50,7 @@ window.CS = window.CS || {};
     'F.............L~~~~',
     '#.............O~~~~',
     'F.....CCC.....I~~~~',
-    '#.....CCC.....#~~~~',
+    '#.....CCC.....E~~~~',
     'F.............U~~~~',
     '#.............#~~~~',
     '#....PP.BB....#~~~~',
@@ -82,6 +83,7 @@ window.CS = window.CS || {};
   CS.ING = {
     lettuce: { label: 'Lettuce',   color: 0x6fbf3a, css: '#6fbf3a', kind: 'topping' },
     tomato:  { label: 'Tomato',    color: 0xd6402f, css: '#d6402f', kind: 'topping' },
+    cheese:  { label: 'Cheese',    color: 0xffb92e, css: '#ffb92e', kind: 'topping' },
     pickle:  { label: 'Pickles',   color: 0x93ad36, css: '#93ad36', kind: 'topping' },
     mayo:    { label: 'Mayo',      color: 0xf6edd3, css: '#f6edd3', kind: 'sauce'   },
     bbq:     { label: 'BBQ Sauce', color: 0x7d3417, css: '#7d3417', kind: 'sauce'   },
@@ -89,7 +91,7 @@ window.CS = window.CS || {};
     ketchup: { label: 'Ketchup',   color: 0xc01f14, css: '#c01f14', kind: 'sauce'   }
   };
 
-  CS.SANDWICH_TOPPINGS = ['lettuce', 'tomato', 'pickle'];
+  CS.SANDWICH_TOPPINGS = ['lettuce', 'cheese', 'tomato', 'pickle'];
   CS.SANDWICH_SAUCES   = ['mayo', 'bbq', 'hot'];
   CS.CUP_SAUCES        = ['bbq', 'hot', 'ketchup'];
 
@@ -102,7 +104,7 @@ window.CS = window.CS || {};
   CS.SEASON = 'classic';
   CS.TITLE = 'Chicken Sandy';
   CS.MENU = {
-    tops: ['lettuce', 'tomato', 'pickle'],
+    tops: ['lettuce', 'cheese', 'tomato', 'pickle'],
     sauces: ['mayo', 'bbq', 'hot'],
     cups: ['bbq', 'hot', 'ketchup'],
     maxSauce: 3
@@ -122,12 +124,12 @@ window.CS = window.CS || {};
   /* The plaque over each station, and its ribbon colour. */
   CS.STATION_LABELS = {
     F: 'Fryer', S: 'Serve', X: 'Trash', K: 'Chicken', T: 'Potatoes',
-    P: 'Plates', B: 'Buns', L: 'Lettuce', O: 'Tomato', I: 'Pickles',
+    P: 'Plates', B: 'Buns', L: 'Lettuce', O: 'Tomato', I: 'Pickles', E: 'Cheese',
     M: 'Mayo', Q: 'BBQ', H: 'Hot Sauce', Y: 'Ketchup', U: 'Cups'
   };
   CS.LABEL_ACCENT = {
     F: '#c8592b', S: '#3f8a3a', X: '#5a5048', L: '#4f9b3a', O: '#c8392b',
-    I: '#7d9a2c', M: '#b9a272', Q: '#7d3417', H: '#d0431f', Y: '#b81f14'
+    I: '#7d9a2c', E: '#d08a14', M: '#b9a272', Q: '#7d3417', H: '#d0431f', Y: '#b81f14'
   };
 
   /* ------------------------------------------------------------- stations */
@@ -144,6 +146,7 @@ window.CS = window.CS || {};
     L: { type: 'topping', name: 'Lettuce Tray',  ing: 'lettuce' },
     O: { type: 'topping', name: 'Tomato Tray',   ing: 'tomato'  },
     I: { type: 'topping', name: 'Pickle Tray',   ing: 'pickle'  },
+    E: { type: 'topping', name: 'Cheese Board',  ing: 'cheese'  },
     M: { type: 'sauce',   name: 'Mayo',          ing: 'mayo'    },
     Q: { type: 'sauce',   name: 'BBQ Sauce',     ing: 'bbq'     },
     H: { type: 'sauce',   name: 'Hot Sauce',     ing: 'hot'     },
@@ -165,88 +168,109 @@ window.CS = window.CS || {};
      So it gets harder both as the clock runs AND as the days go by.         */
   CS.FIRST_SPAWN = 4.0;        // grace before the first customer of a day
 
-  /* The menu grows one idea at a time, so the early days are about learning
-     to cook rather than surviving. `tops`, `sauces` and `cups` say which
-     ingredients a ticket may ask for today -- lettuce arrives before tomato,
-     ketchup before the other dips -- and `grace` stretches how long a cooked
-     basket sits before it burns, easing back to 1 as you settle in. Each day
-     also carries a `howto`: one line on how to make whatever is new. */
-  var ALL_TOPS = ['lettuce', 'tomato', 'pickle'];
-  var ALL_SAUCES = ['mayo', 'bbq', 'hot'];
-  var ALL_CUPS = ['bbq', 'hot', 'ketchup'];
+  /* When each thing on the menu arrives: `at` is the level number, 1..60.
+     This one table decides what tickets may ask for on a level, which
+     stations are standing in the kitchen (`st`: until then there is only
+     plain wall where they will go) and what each level announces as new.
+     `how` is the line that teaches it. season.js has its own for November. */
+  CS.UNLOCKS = [
+    { id: 'fries',    at: 3,  st: ['T'],      name: 'French fries',  how: 'Potatoes from the bin fry just like chicken. Add the golden fries to the plate.' },
+    { id: 'lettuce',  at: 4,  st: ['L'],      name: 'Lettuce',       how: 'Hold a plate with a bun on it at the lettuce tray and USE it.' },
+    { id: 'cheese',   at: 6,  st: ['E'],      name: 'Cheese',        how: 'Take a plate with a bun on it to the cheese board. The slice melts over the chicken.' },
+    { id: 'pickle',   at: 7,  st: ['I'],      name: 'Pickles',       how: 'Pickles go on like any topping, in any order. Just match the ticket.' },
+    { id: 'mayo',     at: 8,  st: ['M'],      name: 'Mayo',          how: 'Squeeze the bottle onto a sandwich, just like adding a topping.' },
+    { id: 'ketchup',  at: 9,  st: ['U', 'Y'], name: 'Ketchup cups',  how: 'Take a cup, fill it at the ketchup bottle, then add it to the plate.' },
+    { id: 'tomato',   at: 11, st: ['O'],      name: 'Tomato',        how: 'One more topping for the pile. Read the ticket twice.' },
+    { id: 'bbq',      at: 12, st: ['Q'],      name: 'BBQ sauce',     how: 'A second bottle on the back wall. Some sandwiches want two sauces now.' },
+    { id: 'cup:bbq',  at: 13, st: ['Q'],      name: 'BBQ cups',      how: 'Fill a cup at the BBQ bottle too. Two cups on a ticket means two cups on the plate.' },
+    { id: 'hot',      at: 14, st: ['H'],      name: 'Hot sauce',     how: 'For the brave. Squeeze it on like the others.' },
+    { id: 'cup:hot',  at: 16, st: ['H'],      name: 'Hot sauce cups', how: 'Hot sauce comes in cups now as well.' }
+  ];
 
+  function unlockOf(id) {
+    for (var i = 0; i < CS.UNLOCKS.length; i++) if (CS.UNLOCKS[i].id === id) return CS.UNLOCKS[i];
+    return null;
+  }
+  /* What of `list` tickets may ask for on level `n`. `cup` asks about dips. */
+  CS.openAt = function (list, n, cup) {
+    return list.filter(function (id) {
+      var u = unlockOf(cup && id !== 'ketchup' ? 'cup:' + id : id);
+      return !!u && u.at <= n;
+    });
+  };
+  /* What is new on level `n`, if anything. */
+  CS.freshAt = function (n) { return CS.UNLOCKS.filter(function (u) { return u.at === n; })[0] || null; };
+  /* The level a station arrives on: 0 for one that is always there, 999 for
+     one this season's menu has no use for. */
+  CS.stationAt = function (ch) {
+    var at = 999;
+    CS.UNLOCKS.forEach(function (u) { if (u.st.indexOf(ch) >= 0) at = Math.min(at, u.at); });
+    return at < 999 || 'TLEIMYUOQH'.indexOf(ch) >= 0 ? at : 0;
+  };
+  /* Is it standing in the kitchen yet? `tryLevel` is CS.game.jump's. */
+  CS.stationOpen = function (ch) {
+    return CS.stationAt(ch) <= Math.max(CS.econ ? CS.econ.state.reached : 1, CS.tryLevel || 0);
+  };
+
+  /* The learning days: how fast, how many, how fussy. What is on the menu
+     each day comes from the table above. `grace` stretches how long a cooked
+     basket sits before it burns, easing back to 1 as you settle in.        */
   CS.LEVELS = [
-    { name: 'Opening Day', tag: 'One customer at a time. Enjoy the sizzle.',
+    { tag: 'One customer at a time. Enjoy the sizzle.',
       seconds: 150, rent: 4, maxOrders: 1, grace: 2.0,
       spawn: [13.0, 12.0], limit: [120, 110],
       friesChance: 0, cupChance: 0, twoCupChance: 0, maxTop: 0, maxSauce: 0,
-      tops: [], sauces: [], cups: [],
       howto: 'Plate, then bun, then fried chicken. Carry it to the window.',
       unlocks: ['Plain chicken sandwiches'] },
 
-    { name: 'Finding Your Feet', tag: 'Two tickets on the rail now.',
+    { tag: 'Two tickets on the rail now.',
       seconds: 150, rent: 6, maxOrders: 2, grace: 1.8,
       spawn: [12.0, 10.5], limit: [110, 100],
       friesChance: 0, cupChance: 0, twoCupChance: 0, maxTop: 0, maxSauce: 0,
-      tops: [], sauces: [], cups: [],
       howto: 'Drop the next chicken in the fryer while you plate the last one.',
       unlocks: ['A second ticket'] },
 
-    { name: 'Fries Are Up', tag: 'A basket of golden fries on the side.',
+    { tag: 'A basket of golden fries on the side.',
       seconds: 160, rent: 8, maxOrders: 2, grace: 1.6,
       spawn: [11.5, 10.0], limit: [105, 95],
       friesChance: 0.45, cupChance: 0, twoCupChance: 0, maxTop: 0, maxSauce: 0,
-      tops: [], sauces: [], cups: [],
-      howto: 'Potatoes from the bin fry too. Add the fries to the plate.',
-      unlocks: ['French fries'] },
+      unlocks: [] },
 
-    { name: 'Garden Fresh', tag: 'The lettuce tray opens up.',
+    { tag: 'The lettuce tray opens up.',
       seconds: 160, rent: 10, maxOrders: 2, grace: 1.5,
       spawn: [11.0, 9.5], limit: [100, 92],
       friesChance: 0.4, cupChance: 0, twoCupChance: 0, maxTop: 1, maxSauce: 0,
-      tops: ['lettuce'], sauces: [], cups: [],
-      howto: 'Hold a plate with a bun on it at the lettuce tray and USE it.',
-      unlocks: ['Lettuce'] },
+      unlocks: [] },
 
-    { name: 'Salad Days', tag: 'Tomato and pickles join the lettuce.',
+    { tag: 'A big golden wheel of cheese has been rolled into the kitchen.',
       seconds: 165, rent: 12, maxOrders: 3, grace: 1.4,
       spawn: [10.5, 9.0], limit: [96, 88],
       friesChance: 0.4, cupChance: 0, twoCupChance: 0, maxTop: 2, maxSauce: 0,
-      tops: ALL_TOPS, sauces: [], cups: [],
-      howto: 'Toppings go on in any order. Just match the ticket.',
-      unlocks: ['Tomato', 'Pickles', 'A third ticket'] },
+      unlocks: ['A third ticket'] },
 
-    { name: 'Sauce Boss', tag: 'Mayo and BBQ bottles on the back wall.',
+    { tag: 'The city likes a crunch. The pickle jar is open.',
       seconds: 170, rent: 14, maxOrders: 3, grace: 1.3,
       spawn: [10.0, 8.6], limit: [92, 84],
-      friesChance: 0.45, cupChance: 0, twoCupChance: 0, maxTop: 2, maxSauce: 1,
-      tops: ALL_TOPS, sauces: ['mayo', 'bbq'], cups: [],
-      howto: 'Squeeze a bottle onto a sandwich just like adding a topping.',
-      unlocks: ['Mayo', 'BBQ sauce'] },
+      friesChance: 0.45, cupChance: 0, twoCupChance: 0, maxTop: 2, maxSauce: 0,
+      unlocks: [] },
 
-    { name: 'Turn Up the Heat', tag: 'Hot sauce, for the brave.',
+    { tag: 'The first bottle goes up on the back wall.',
       seconds: 170, rent: 16, maxOrders: 3, grace: 1.2,
       spawn: [9.5, 8.2], limit: [90, 80],
-      friesChance: 0.45, cupChance: 0, twoCupChance: 0, maxTop: 2, maxSauce: 2,
-      tops: ALL_TOPS, sauces: ALL_SAUCES, cups: [],
-      howto: 'Some sandwiches want two sauces now. Read the ticket twice.',
-      unlocks: ['Hot sauce'] },
+      friesChance: 0.45, cupChance: 0, twoCupChance: 0, maxTop: 2, maxSauce: 1,
+      unlocks: [] },
 
-    { name: 'Sides Please', tag: 'Ketchup cups to go.',
+    { tag: 'Ketchup cups to go.',
       seconds: 175, rent: 18, maxOrders: 3, grace: 1.1,
       spawn: [9.0, 7.8], limit: [88, 78],
-      friesChance: 0.5, cupChance: 0.4, twoCupChance: 0, maxTop: 2, maxSauce: 2,
-      tops: ALL_TOPS, sauces: ALL_SAUCES, cups: ['ketchup'],
-      howto: 'Take a cup, fill it at the ketchup bottle, add it to the plate.',
-      unlocks: ['Ketchup cups'] },
+      friesChance: 0.5, cupChance: 0.4, twoCupChance: 0, maxTop: 2, maxSauce: 1,
+      unlocks: [] },
 
-    { name: 'Dip Into It', tag: 'BBQ and hot sauce come in cups too.',
+    { tag: 'Red, ripe and a little bit swampy.',
       seconds: 180, rent: 21, maxOrders: 3, grace: 1.0,
       spawn: [8.4, 7.2], limit: [84, 74],
-      friesChance: 0.5, cupChance: 0.5, twoCupChance: 0.15, maxTop: 2, maxSauce: 2,
-      tops: ALL_TOPS, sauces: ALL_SAUCES, cups: ALL_CUPS,
-      howto: 'Some tickets want two cups. Two of the same counts as two.',
-      unlocks: ['BBQ and hot sauce cups'] }
+      friesChance: 0.5, cupChance: 0.45, twoCupChance: 0.15, maxTop: 2, maxSauce: 1,
+      unlocks: [] }
   ];
 
   /* Star thresholds as multiples of the day's rent. */
@@ -422,6 +446,9 @@ window.CS = window.CS || {};
        part   -- adds a station to your stock, which you then place yourself
        land   -- unlocks a region of '~' into floor                        */
   CS.UPGRADES = [
+    // cheap on purpose: the first thing the tutorial teaches you to buy
+    { id: 'apron',   kind: 'gear', name: 'Lucky Apron',     cost: 8,
+      blurb: 'Customers wait 3% longer. Biscuit looks very smart in it.', mod: { patience: 1.03 } },
     { id: 'basket',  kind: 'gear', name: 'Vented Baskets',  cost: 70,
       blurb: 'Everything fries 15% faster.', mod: { fryCook: 0.85 } },
     { id: 'basket2', kind: 'gear', name: 'Twin Burners',    cost: 165, needs: 'basket',
@@ -450,6 +477,7 @@ window.CS = window.CS || {};
     { id: 'lettuce', kind: 'part', name: 'Lettuce Tray',    cost: 40,  ch: 'L', wall: true },
     { id: 'maters',  kind: 'part', name: 'Tomato Tray',     cost: 40,  ch: 'O', wall: true },
     { id: 'pickles', kind: 'part', name: 'Pickle Tray',     cost: 40,  ch: 'I', wall: true },
+    { id: 'cheese',  kind: 'part', name: 'Cheese Board',    cost: 40,  ch: 'E', wall: true },
     { id: 'window',  kind: 'part', name: 'Serving Window',  cost: 200, ch: 'S', wall: 'north' },
 
     { id: 'backroom', kind: 'land', name: 'The Back Room', cost: 240,

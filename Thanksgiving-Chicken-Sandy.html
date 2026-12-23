@@ -352,6 +352,8 @@
   .kgrid .top-let{background:#6fbf3a;}
   .kgrid .top-tom{background:#d6402f;color:#fff;}
   .kgrid .top-pic{background:#93ad36;}
+  .kgrid .top-chz{background:#ffb92e;}
+  .kgrid .soon{display:flex;align-items:center;justify-content:center;font-size:11px;opacity:.6;}
   .kgrid .sau-may{background:#f6edd3;}
   .kgrid .sau-bbq{background:#7d3417;color:#f3ead6;}
   .kgrid .sau-hot{background:#e0431f;color:#fff;}
@@ -541,6 +543,49 @@
   body.mobile .big{font-size:14px;padding:10px 22px;margin-top:12px;}
   body.mobile .scoreline{font-size:11px;}
   body.mobile .rank{font-size:28px;}
+
+  /* ---------- the tutorial (tutorial.js) ---------- */
+  #coach{
+    position:fixed;z-index:36;left:50%;bottom:calc(64px + var(--sab));transform:translateX(-50%);
+    width:min(500px,calc(100vw - 480px));min-width:380px;display:flex;gap:12px;align-items:center;pointer-events:none;
+    background:#fff8ea;color:#4a3426;border:3px solid #f2c14e;border-radius:22px;padding:12px 16px 12px 12px;
+    box-shadow:0 0 0 3px #14203d,0 10px 26px rgba(20,12,40,.45);
+  }
+  #coach.hidden,#coachArrow.hidden{display:none;}
+  #coach.oncard{bottom:calc(14px + var(--sab));width:min(520px,94vw);}
+  #coach.oncard.attop{bottom:auto;top:calc(14px + var(--sat));}
+  #coach.pop{animation:coachpop .35s ease-out;}
+  @keyframes coachpop{0%{transform:translateX(-50%) translateY(10px) scale(.96);opacity:0}60%{transform:translateX(-50%) translateY(-4px)}100%{transform:translateX(-50%);opacity:1}}
+  #coach .cface{
+    flex:0 0 76px;height:76px;border-radius:50%;border:3px solid #ff9cc0;
+    background:#ffdcea center/cover no-repeat;font-size:44px;line-height:70px;text-align:center;
+  }
+  #coach .cbody{flex:1;min-width:0;}
+  #coach .cname{font-size:9px;letter-spacing:2px;color:#d0588a;margin-bottom:2px;}
+  #coach .ctext{font-size:13px;line-height:1.5;letter-spacing:.2px;font-weight:600;}
+  #coach .ctext b{color:#b8431f;background:none;}
+  #coach .crow{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:7px;}
+  #coach button{pointer-events:auto;font:inherit;cursor:pointer;border-radius:12px;min-height:32px;}
+  #coach .cnext{background:#e8578c;color:#fff;border:2px solid #a83262;font-size:12px;padding:6px 16px;}
+  #coach .cnext:hover{background:#f06a9c;}
+  #coach .cskip{background:none;border:none;color:#8a7460;font-size:10px;padding:6px 4px;text-decoration:underline;}
+  #coachArrow{
+    position:fixed;z-index:35;width:40px;height:48px;margin:-24px 0 0 -20px;pointer-events:none;
+    transform:rotate(var(--turn,0deg));filter:drop-shadow(0 3px 5px rgba(0,0,0,.45));
+  }
+  #coachArrow svg{display:block;animation:coachbob .8s ease-in-out infinite;}
+  @keyframes coachbob{0%,100%{transform:translateY(-6px)}50%{transform:translateY(4px)}}
+  .coachglow{outline:4px solid #ffd464;outline-offset:3px;border-radius:9px;animation:coachglow 1.1s ease-in-out infinite;}
+  @keyframes coachglow{50%{outline-color:#ff9cc0;outline-offset:6px}}
+  body.mobile #coach{min-width:0;width:94vw;gap:9px;padding:8px 11px 8px 8px;border-radius:18px;}
+  body.mobile #coach:not(.oncard){bottom:auto;top:calc(100px + var(--ticketH,60px) + var(--sat));}
+  body.mobile #coach.under:not(.oncard){top:calc(210px + var(--ticketH,60px) + var(--sat));}
+  body.mobile #coach .cface{flex-basis:52px;height:52px;line-height:46px;font-size:30px;}
+  body.mobile #coach .ctext{font-size:12px;line-height:1.4;}
+  @media (max-height:470px){
+    body.mobile #coach:not(.oncard),body.mobile #coach.under:not(.oncard){top:calc(46px + var(--sat));left:calc(50% + 20px);width:46vw;}
+  }
+  @media (prefers-reduced-motion:reduce){#coach.pop,#coachArrow svg,.coachglow{animation:none;}}
 
   /* Narrow windows: shrink the rail rather than letting it eat the kitchen. */
   @media (max-width:1180px){
@@ -965,7 +1010,8 @@ window.CS = window.CS || {};
      #  wall          .  floor         C  counter (free slot)
      F  fryer         S  serve window  X  trash
      K  raw chicken   T  potato bin    P  plate stack   B  bun crate
-     L  lettuce       O  tomato        I  pickles       U  cup dispenser
+     L  lettuce       O  tomato        I  pickles       E  cheese
+     U  cup dispenser
      M  mayo          Q  bbq           H  hot sauce     Y  ketchup
      ~  locked        -- floor you have not bought yet
 
@@ -982,7 +1028,7 @@ window.CS = window.CS || {};
      the shop. Both carry exactly the same stations. */
   CS.BASE_MAP = [
     '##SSS####MQH#~~~~~~',
-    '#...........#~~~~~~',
+    '#...........E~~~~~~',
     'F...PP.BB...L~~~~~~',
     '#...........O~~~~~~',
     'F...CCC.....I~~~~~~',
@@ -1001,7 +1047,7 @@ window.CS = window.CS || {};
     'F.............L~~~~',
     '#.............O~~~~',
     'F.....CCC.....I~~~~',
-    '#.....CCC.....#~~~~',
+    '#.....CCC.....E~~~~',
     'F.............U~~~~',
     '#.............#~~~~',
     '#....PP.BB....#~~~~',
@@ -1034,6 +1080,7 @@ window.CS = window.CS || {};
   CS.ING = {
     lettuce: { label: 'Lettuce',   color: 0x6fbf3a, css: '#6fbf3a', kind: 'topping' },
     tomato:  { label: 'Tomato',    color: 0xd6402f, css: '#d6402f', kind: 'topping' },
+    cheese:  { label: 'Cheese',    color: 0xffb92e, css: '#ffb92e', kind: 'topping' },
     pickle:  { label: 'Pickles',   color: 0x93ad36, css: '#93ad36', kind: 'topping' },
     mayo:    { label: 'Mayo',      color: 0xf6edd3, css: '#f6edd3', kind: 'sauce'   },
     bbq:     { label: 'BBQ Sauce', color: 0x7d3417, css: '#7d3417', kind: 'sauce'   },
@@ -1041,7 +1088,7 @@ window.CS = window.CS || {};
     ketchup: { label: 'Ketchup',   color: 0xc01f14, css: '#c01f14', kind: 'sauce'   }
   };
 
-  CS.SANDWICH_TOPPINGS = ['lettuce', 'tomato', 'pickle'];
+  CS.SANDWICH_TOPPINGS = ['lettuce', 'cheese', 'tomato', 'pickle'];
   CS.SANDWICH_SAUCES   = ['mayo', 'bbq', 'hot'];
   CS.CUP_SAUCES        = ['bbq', 'hot', 'ketchup'];
 
@@ -1054,7 +1101,7 @@ window.CS = window.CS || {};
   CS.SEASON = 'classic';
   CS.TITLE = 'Chicken Sandy';
   CS.MENU = {
-    tops: ['lettuce', 'tomato', 'pickle'],
+    tops: ['lettuce', 'cheese', 'tomato', 'pickle'],
     sauces: ['mayo', 'bbq', 'hot'],
     cups: ['bbq', 'hot', 'ketchup'],
     maxSauce: 3
@@ -1074,12 +1121,12 @@ window.CS = window.CS || {};
   /* The plaque over each station, and its ribbon colour. */
   CS.STATION_LABELS = {
     F: 'Fryer', S: 'Serve', X: 'Trash', K: 'Chicken', T: 'Potatoes',
-    P: 'Plates', B: 'Buns', L: 'Lettuce', O: 'Tomato', I: 'Pickles',
+    P: 'Plates', B: 'Buns', L: 'Lettuce', O: 'Tomato', I: 'Pickles', E: 'Cheese',
     M: 'Mayo', Q: 'BBQ', H: 'Hot Sauce', Y: 'Ketchup', U: 'Cups'
   };
   CS.LABEL_ACCENT = {
     F: '#c8592b', S: '#3f8a3a', X: '#5a5048', L: '#4f9b3a', O: '#c8392b',
-    I: '#7d9a2c', M: '#b9a272', Q: '#7d3417', H: '#d0431f', Y: '#b81f14'
+    I: '#7d9a2c', E: '#d08a14', M: '#b9a272', Q: '#7d3417', H: '#d0431f', Y: '#b81f14'
   };
 
   /* ------------------------------------------------------------- stations */
@@ -1096,6 +1143,7 @@ window.CS = window.CS || {};
     L: { type: 'topping', name: 'Lettuce Tray',  ing: 'lettuce' },
     O: { type: 'topping', name: 'Tomato Tray',   ing: 'tomato'  },
     I: { type: 'topping', name: 'Pickle Tray',   ing: 'pickle'  },
+    E: { type: 'topping', name: 'Cheese Board',  ing: 'cheese'  },
     M: { type: 'sauce',   name: 'Mayo',          ing: 'mayo'    },
     Q: { type: 'sauce',   name: 'BBQ Sauce',     ing: 'bbq'     },
     H: { type: 'sauce',   name: 'Hot Sauce',     ing: 'hot'     },
@@ -1117,88 +1165,109 @@ window.CS = window.CS || {};
      So it gets harder both as the clock runs AND as the days go by.         */
   CS.FIRST_SPAWN = 4.0;        // grace before the first customer of a day
 
-  /* The menu grows one idea at a time, so the early days are about learning
-     to cook rather than surviving. `tops`, `sauces` and `cups` say which
-     ingredients a ticket may ask for today -- lettuce arrives before tomato,
-     ketchup before the other dips -- and `grace` stretches how long a cooked
-     basket sits before it burns, easing back to 1 as you settle in. Each day
-     also carries a `howto`: one line on how to make whatever is new. */
-  var ALL_TOPS = ['lettuce', 'tomato', 'pickle'];
-  var ALL_SAUCES = ['mayo', 'bbq', 'hot'];
-  var ALL_CUPS = ['bbq', 'hot', 'ketchup'];
+  /* When each thing on the menu arrives: `at` is the level number, 1..60.
+     This one table decides what tickets may ask for on a level, which
+     stations are standing in the kitchen (`st`: until then there is only
+     plain wall where they will go) and what each level announces as new.
+     `how` is the line that teaches it. season.js has its own for November. */
+  CS.UNLOCKS = [
+    { id: 'fries',    at: 3,  st: ['T'],      name: 'French fries',  how: 'Potatoes from the bin fry just like chicken. Add the golden fries to the plate.' },
+    { id: 'lettuce',  at: 4,  st: ['L'],      name: 'Lettuce',       how: 'Hold a plate with a bun on it at the lettuce tray and USE it.' },
+    { id: 'cheese',   at: 6,  st: ['E'],      name: 'Cheese',        how: 'Take a plate with a bun on it to the cheese board. The slice melts over the chicken.' },
+    { id: 'pickle',   at: 7,  st: ['I'],      name: 'Pickles',       how: 'Pickles go on like any topping, in any order. Just match the ticket.' },
+    { id: 'mayo',     at: 8,  st: ['M'],      name: 'Mayo',          how: 'Squeeze the bottle onto a sandwich, just like adding a topping.' },
+    { id: 'ketchup',  at: 9,  st: ['U', 'Y'], name: 'Ketchup cups',  how: 'Take a cup, fill it at the ketchup bottle, then add it to the plate.' },
+    { id: 'tomato',   at: 11, st: ['O'],      name: 'Tomato',        how: 'One more topping for the pile. Read the ticket twice.' },
+    { id: 'bbq',      at: 12, st: ['Q'],      name: 'BBQ sauce',     how: 'A second bottle on the back wall. Some sandwiches want two sauces now.' },
+    { id: 'cup:bbq',  at: 13, st: ['Q'],      name: 'BBQ cups',      how: 'Fill a cup at the BBQ bottle too. Two cups on a ticket means two cups on the plate.' },
+    { id: 'hot',      at: 14, st: ['H'],      name: 'Hot sauce',     how: 'For the brave. Squeeze it on like the others.' },
+    { id: 'cup:hot',  at: 16, st: ['H'],      name: 'Hot sauce cups', how: 'Hot sauce comes in cups now as well.' }
+  ];
 
+  function unlockOf(id) {
+    for (var i = 0; i < CS.UNLOCKS.length; i++) if (CS.UNLOCKS[i].id === id) return CS.UNLOCKS[i];
+    return null;
+  }
+  /* What of `list` tickets may ask for on level `n`. `cup` asks about dips. */
+  CS.openAt = function (list, n, cup) {
+    return list.filter(function (id) {
+      var u = unlockOf(cup && id !== 'ketchup' ? 'cup:' + id : id);
+      return !!u && u.at <= n;
+    });
+  };
+  /* What is new on level `n`, if anything. */
+  CS.freshAt = function (n) { return CS.UNLOCKS.filter(function (u) { return u.at === n; })[0] || null; };
+  /* The level a station arrives on: 0 for one that is always there, 999 for
+     one this season's menu has no use for. */
+  CS.stationAt = function (ch) {
+    var at = 999;
+    CS.UNLOCKS.forEach(function (u) { if (u.st.indexOf(ch) >= 0) at = Math.min(at, u.at); });
+    return at < 999 || 'TLEIMYUOQH'.indexOf(ch) >= 0 ? at : 0;
+  };
+  /* Is it standing in the kitchen yet? `tryLevel` is CS.game.jump's. */
+  CS.stationOpen = function (ch) {
+    return CS.stationAt(ch) <= Math.max(CS.econ ? CS.econ.state.reached : 1, CS.tryLevel || 0);
+  };
+
+  /* The learning days: how fast, how many, how fussy. What is on the menu
+     each day comes from the table above. `grace` stretches how long a cooked
+     basket sits before it burns, easing back to 1 as you settle in.        */
   CS.LEVELS = [
-    { name: 'Opening Day', tag: 'One customer at a time. Enjoy the sizzle.',
+    { tag: 'One customer at a time. Enjoy the sizzle.',
       seconds: 150, rent: 4, maxOrders: 1, grace: 2.0,
       spawn: [13.0, 12.0], limit: [120, 110],
       friesChance: 0, cupChance: 0, twoCupChance: 0, maxTop: 0, maxSauce: 0,
-      tops: [], sauces: [], cups: [],
       howto: 'Plate, then bun, then fried chicken. Carry it to the window.',
       unlocks: ['Plain chicken sandwiches'] },
 
-    { name: 'Finding Your Feet', tag: 'Two tickets on the rail now.',
+    { tag: 'Two tickets on the rail now.',
       seconds: 150, rent: 6, maxOrders: 2, grace: 1.8,
       spawn: [12.0, 10.5], limit: [110, 100],
       friesChance: 0, cupChance: 0, twoCupChance: 0, maxTop: 0, maxSauce: 0,
-      tops: [], sauces: [], cups: [],
       howto: 'Drop the next chicken in the fryer while you plate the last one.',
       unlocks: ['A second ticket'] },
 
-    { name: 'Fries Are Up', tag: 'A basket of golden fries on the side.',
+    { tag: 'A basket of golden fries on the side.',
       seconds: 160, rent: 8, maxOrders: 2, grace: 1.6,
       spawn: [11.5, 10.0], limit: [105, 95],
       friesChance: 0.45, cupChance: 0, twoCupChance: 0, maxTop: 0, maxSauce: 0,
-      tops: [], sauces: [], cups: [],
-      howto: 'Potatoes from the bin fry too. Add the fries to the plate.',
-      unlocks: ['French fries'] },
+      unlocks: [] },
 
-    { name: 'Garden Fresh', tag: 'The lettuce tray opens up.',
+    { tag: 'The lettuce tray opens up.',
       seconds: 160, rent: 10, maxOrders: 2, grace: 1.5,
       spawn: [11.0, 9.5], limit: [100, 92],
       friesChance: 0.4, cupChance: 0, twoCupChance: 0, maxTop: 1, maxSauce: 0,
-      tops: ['lettuce'], sauces: [], cups: [],
-      howto: 'Hold a plate with a bun on it at the lettuce tray and USE it.',
-      unlocks: ['Lettuce'] },
+      unlocks: [] },
 
-    { name: 'Salad Days', tag: 'Tomato and pickles join the lettuce.',
+    { tag: 'A big golden wheel of cheese has been rolled into the kitchen.',
       seconds: 165, rent: 12, maxOrders: 3, grace: 1.4,
       spawn: [10.5, 9.0], limit: [96, 88],
       friesChance: 0.4, cupChance: 0, twoCupChance: 0, maxTop: 2, maxSauce: 0,
-      tops: ALL_TOPS, sauces: [], cups: [],
-      howto: 'Toppings go on in any order. Just match the ticket.',
-      unlocks: ['Tomato', 'Pickles', 'A third ticket'] },
+      unlocks: ['A third ticket'] },
 
-    { name: 'Sauce Boss', tag: 'Mayo and BBQ bottles on the back wall.',
+    { tag: 'The city likes a crunch. The pickle jar is open.',
       seconds: 170, rent: 14, maxOrders: 3, grace: 1.3,
       spawn: [10.0, 8.6], limit: [92, 84],
-      friesChance: 0.45, cupChance: 0, twoCupChance: 0, maxTop: 2, maxSauce: 1,
-      tops: ALL_TOPS, sauces: ['mayo', 'bbq'], cups: [],
-      howto: 'Squeeze a bottle onto a sandwich just like adding a topping.',
-      unlocks: ['Mayo', 'BBQ sauce'] },
+      friesChance: 0.45, cupChance: 0, twoCupChance: 0, maxTop: 2, maxSauce: 0,
+      unlocks: [] },
 
-    { name: 'Turn Up the Heat', tag: 'Hot sauce, for the brave.',
+    { tag: 'The first bottle goes up on the back wall.',
       seconds: 170, rent: 16, maxOrders: 3, grace: 1.2,
       spawn: [9.5, 8.2], limit: [90, 80],
-      friesChance: 0.45, cupChance: 0, twoCupChance: 0, maxTop: 2, maxSauce: 2,
-      tops: ALL_TOPS, sauces: ALL_SAUCES, cups: [],
-      howto: 'Some sandwiches want two sauces now. Read the ticket twice.',
-      unlocks: ['Hot sauce'] },
+      friesChance: 0.45, cupChance: 0, twoCupChance: 0, maxTop: 2, maxSauce: 1,
+      unlocks: [] },
 
-    { name: 'Sides Please', tag: 'Ketchup cups to go.',
+    { tag: 'Ketchup cups to go.',
       seconds: 175, rent: 18, maxOrders: 3, grace: 1.1,
       spawn: [9.0, 7.8], limit: [88, 78],
-      friesChance: 0.5, cupChance: 0.4, twoCupChance: 0, maxTop: 2, maxSauce: 2,
-      tops: ALL_TOPS, sauces: ALL_SAUCES, cups: ['ketchup'],
-      howto: 'Take a cup, fill it at the ketchup bottle, add it to the plate.',
-      unlocks: ['Ketchup cups'] },
+      friesChance: 0.5, cupChance: 0.4, twoCupChance: 0, maxTop: 2, maxSauce: 1,
+      unlocks: [] },
 
-    { name: 'Dip Into It', tag: 'BBQ and hot sauce come in cups too.',
+    { tag: 'Red, ripe and a little bit swampy.',
       seconds: 180, rent: 21, maxOrders: 3, grace: 1.0,
       spawn: [8.4, 7.2], limit: [84, 74],
-      friesChance: 0.5, cupChance: 0.5, twoCupChance: 0.15, maxTop: 2, maxSauce: 2,
-      tops: ALL_TOPS, sauces: ALL_SAUCES, cups: ALL_CUPS,
-      howto: 'Some tickets want two cups. Two of the same counts as two.',
-      unlocks: ['BBQ and hot sauce cups'] }
+      friesChance: 0.5, cupChance: 0.45, twoCupChance: 0.15, maxTop: 2, maxSauce: 1,
+      unlocks: [] }
   ];
 
   /* Star thresholds as multiples of the day's rent. */
@@ -1374,6 +1443,9 @@ window.CS = window.CS || {};
        part   -- adds a station to your stock, which you then place yourself
        land   -- unlocks a region of '~' into floor                        */
   CS.UPGRADES = [
+    // cheap on purpose: the first thing the tutorial teaches you to buy
+    { id: 'apron',   kind: 'gear', name: 'Lucky Apron',     cost: 8,
+      blurb: 'Customers wait 3% longer. Biscuit looks very smart in it.', mod: { patience: 1.03 } },
     { id: 'basket',  kind: 'gear', name: 'Vented Baskets',  cost: 70,
       blurb: 'Everything fries 15% faster.', mod: { fryCook: 0.85 } },
     { id: 'basket2', kind: 'gear', name: 'Twin Burners',    cost: 165, needs: 'basket',
@@ -1402,6 +1474,7 @@ window.CS = window.CS || {};
     { id: 'lettuce', kind: 'part', name: 'Lettuce Tray',    cost: 40,  ch: 'L', wall: true },
     { id: 'maters',  kind: 'part', name: 'Tomato Tray',     cost: 40,  ch: 'O', wall: true },
     { id: 'pickles', kind: 'part', name: 'Pickle Tray',     cost: 40,  ch: 'I', wall: true },
+    { id: 'cheese',  kind: 'part', name: 'Cheese Board',    cost: 40,  ch: 'E', wall: true },
     { id: 'window',  kind: 'part', name: 'Serving Window',  cost: 200, ch: 'S', wall: 'north' },
 
     { id: 'backroom', kind: 'land', name: 'The Back Room', cost: 240,
@@ -1609,52 +1682,39 @@ window.CS = window.CS || {};
   CS.TRAINING.tomato[0].blurb = 'Dollop learns the rest of the pantry. (Only pumpkin pie is on this month\'s menu.)';
 
   /* ---------------------------------------------- the learning days
-     The same nine days and the same pacing, one Thanksgiving idea at a time. */
+     The same pacing, one Thanksgiving idea at a time. Anything missing from
+     this list (tomato, cheese, hot sauce) sits the season out: its station
+     is not put up at all. */
+  CS.UNLOCKS = [
+    { id: 'fries',   at: 3, st: ['T'],      name: 'Mashed potatoes', how: 'Potatoes from the bin cook down to mash on the stove. Add it to the plate.' },
+    { id: 'lettuce', at: 4, st: ['L'],      name: 'Kale',            how: 'Hold a plate with a roll on it at the kale tray and USE it.' },
+    { id: 'pickle',  at: 6, st: ['I'],      name: 'Corn',            how: 'Sides go on in any order. Just match the ticket.' },
+    { id: 'mayo',    at: 7, st: ['M'],      name: 'Gravy',           how: 'Pour the gravy over the turkey, just like adding a side.' },
+    { id: 'bbq',     at: 8, st: ['Q'],      name: 'Cranberry sauce', how: 'Gravy OR cranberry goes over the turkey. Never both.' },
+    { id: 'ketchup', at: 9, st: ['U', 'Y'], name: 'Pumpkin pie',     how: 'Take a pie crust, fill it at the pumpkin filling, add it to the plate.' }
+  ];
   var DAYS = [
-    { name: 'Opening Day', tag: 'One guest at a time. The whole farm smells like November.',
+    { tag: 'One guest at a time. The whole farm smells like November.',
       howto: 'Plate, then a dinner roll, then fried turkey. Carry it to the window.',
       unlocks: ['Fried turkey on a roll'] },
-    { name: 'Finding Your Feet', tag: 'Two tickets on the rail now.',
+    { tag: 'Two tickets on the rail now.',
       howto: 'Drop the next turkey on the stove while you plate the last one.',
       unlocks: ['A second ticket'] },
-    { name: 'Mash It Up', tag: 'A scoop of creamy mashed potatoes on the side.',
-      howto: 'Potatoes from the bin cook down to mash on the stove. Add it to the plate.',
-      unlocks: ['Mashed potatoes'] },
-    { name: 'Leafy Greens', tag: 'The kale tray opens up.',
-      howto: 'Hold a plate with a roll on it at the kale tray and USE it.',
-      unlocks: ['Kale'] },
-    { name: 'Harvest Corn', tag: 'Sweet corn joins the kale.',
-      howto: 'Sides go on in any order. Just match the ticket.',
-      unlocks: ['Corn', 'A third ticket'] },
-    { name: 'Gravy Train', tag: 'Gravy and cranberry sauce on the back wall.',
-      howto: 'Pour gravy OR cranberry over the turkey, just like adding a side. Never both.',
-      unlocks: ['Gravy', 'Cranberry sauce'] },
-    { name: 'Full Plates', tag: 'Hungrier guests: sides and sauce on nearly everything.',
-      howto: 'Read the ticket twice: kale, corn, and which sauce.',
-      unlocks: ['Fully loaded turkey plates'] },
-    { name: 'Pie Time', tag: 'Pumpkin pie for dessert.',
-      howto: 'Take a pie crust, fill it at the pumpkin filling, add it to the plate.',
-      unlocks: ['Pumpkin pie'] },
-    { name: 'Seconds on Pie', tag: 'Some guests want a pie to take home as well.',
+    { tag: 'A scoop of creamy mashed potatoes on the side.' },
+    { tag: 'The kale tray opens up.' },
+    { tag: 'Sweet corn joins the kale.' },
+    { tag: 'The gravy boat has come in.' },
+    { tag: 'Cranberry sauce, for the ones who like it sharp.' },
+    { tag: 'Pumpkin pie for dessert.' },
+    { tag: 'Some guests want a pie to take home as well.',
       howto: 'Two pies on a ticket means two crusts to fill.',
       unlocks: ['Two pies per plate'] }
   ];
-
-  function onMenu(want, menu) {
-    return (want || []).filter(function (id) { return menu.indexOf(id) >= 0; });
-  }
-
   CS.LEVELS.forEach(function (lv, i) {
-    var d = DAYS[i];
-    if (d) { lv.name = d.name; lv.tag = d.tag; lv.howto = d.howto; lv.unlocks = d.unlocks; }
-    lv.tops = onMenu(lv.tops, CS.MENU.tops);
-    lv.sauces = onMenu(lv.sauces, CS.MENU.sauces);
-    lv.cups = onMenu(lv.cups, CS.MENU.cups);
-    lv.maxTop = Math.min(lv.maxTop, lv.tops.length);
+    for (var k in DAYS[i]) lv[k] = DAYS[i][k];
     lv.maxSauce = Math.min(lv.maxSauce, CS.MENU.maxSauce);
   });
-  // "Full Plates" is the day the old menu brought in hot sauce: here it just
-  // asks for the whole plate, so give it a touch more patience
+  // cranberry day already has the sauces it needs, but a touch more patience helps
   CS.LEVELS[6].limit = [CS.LEVELS[6].limit[0] + 4, CS.LEVELS[6].limit[1] + 4];
 
   // a fried chicken who fries turkey: the customers have noticed
@@ -1693,7 +1753,7 @@ window.CS = window.CS || {};
   CS.CHEF = 'Biscuit';
   CS.SPOTS = 5;                // four shifts and a boss
 
-  var TOPS = ['lettuce', 'tomato', 'pickle'];
+  var TOPS = ['lettuce', 'cheese', 'tomato', 'pickle'];
   var SAUCES = ['mayo', 'bbq', 'hot'];
   var CUPS = ['bbq', 'hot', 'ketchup'];
 
@@ -2080,8 +2140,9 @@ window.CS = window.CS || {};
   CS.setHere = function (i) { here = CS.WORLDS[CS.clamp(i, 0, CS.WORLDS.length - 1)]; };
 
   /* ----------------------------------------------------- the levels
-     Nine shifts teach the menu, one idea each: four on the farm, four in
-     Candy Land and one on the beach. From there on it is one curve. */
+     Nine shifts ease you in: four on the farm, four in the city and one in
+     the swamp. From there on it is one curve. What is on the menu at each is
+     CS.UNLOCKS in config.js, and runs a little past the learning days. */
   var LEARN = { 1: 0, 2: 1, 3: 2, 4: 3, 6: 4, 7: 5, 8: 6, 9: 7, 11: 8 };
 
   function clone(l) {
@@ -2109,13 +2170,15 @@ window.CS = window.CS || {};
         limit: [CS.lerp(82, 56, k), CS.lerp(70, 44, k)],
         friesChance: CS.lerp(0.5, 0.65, k), cupChance: CS.lerp(0.48, 0.6, k), twoCupChance: CS.lerp(0.15, 0.4, k),
         maxTop: late ? 3 : 2, maxSauce: Math.min(late ? 3 : 2, CS.MENU.maxSauce),
-        tops: CS.MENU.tops.slice(), sauces: CS.MENU.sauces.slice(), cups: CS.MENU.cups.slice(),
         howto: '', unlocks: []
       };
-      if (n === 12) l.howto = 'Helpers earn their keep now. Every boss you feed sends someone new to the shop.';
       if (n === 21) { l.howto = 'Plates come fully loaded from here on. Save Feather Frenzy for a full rail.'; l.unlocks = ['Fully loaded ' + (CS.isThanksgiving ? 'plates' : 'sandwiches')]; }
       if (n === 41) l.unlocks = ['A fifth ticket'];
     }
+    l.tops = CS.openAt(CS.MENU.tops, n); l.sauces = CS.openAt(CS.MENU.sauces, n); l.cups = CS.openAt(CS.MENU.cups, n, true);
+    l.maxTop = Math.min(l.maxTop, l.tops.length);
+    l.fresh = CS.freshAt(n);
+    if (l.fresh) { l.unlocks = [l.fresh.name].concat(l.unlocks); l.howto = l.fresh.how; }
     l.n = n; l.world = w; l.spot = spot; l.code = CS.levelTag(n);
     l.name = w.levels[spot];
     l.perk = w.perk;
@@ -2131,10 +2194,10 @@ window.CS = window.CS || {};
   function bossLevel(n, w) {
     var b = clone(w.boss);
     b.fullName = b.name;
-    // the farm's herd keeps to what the farm has taught; after that a boss
-    // may ask for anything on the season's menu
+    // a boss only ever asks for what the road so far has taught
+    var tops = CS.openAt(CS.MENU.tops, n), sauces = CS.openAt(CS.MENU.sauces, n), cups = CS.openAt(CS.MENU.cups, n, true);
     var cup = b.cups.length ? b.cupChance : 0;
-    if (b.force && CS.MENU.sauces.indexOf(b.force) < 0) b.force = CS.MENU.sauces[0];
+    if (b.force && sauces.indexOf(b.force) < 0) b.force = sauces[0];
     return {
       n: n, world: w, spot: CS.SPOTS - 1, code: CS.levelTag(n), boss: b, perk: w.perk,
       name: b.fullName, tag: b.title,
@@ -2142,8 +2205,8 @@ window.CS = window.CS || {};
       spawn: [3.0, 2.2], limit: b.limit,
       friesChance: b.friesChance, cupChance: cup, twoCupChance: b.twoCupChance,
       maxTop: b.maxTop, maxSauce: Math.min(b.maxSauce, CS.MENU.maxSauce),
-      tops: onMenu(b.tops, CS.MENU.tops), sauces: onMenu(b.sauces, CS.MENU.sauces),
-      cups: onMenu(b.cups, CS.MENU.cups),
+      tops: onMenu(b.tops, tops), sauces: onMenu(b.sauces, sauces),
+      cups: onMenu(b.cups, cups),
       howto: b.quirk.text, unlocks: []
     };
   }
@@ -2717,7 +2780,7 @@ window.CS = window.CS || {};
     classic: { c0: 0, c1: 14, r0: 0, r1: 10, map: function () { return CS.CLASSIC_MAP; } }
   };
 
-  var WALL_STATIONS = 'FSKTLOIUMQHY';   // must sit on a boundary wall
+  var WALL_STATIONS = 'FSKTLOIEUMQHY';   // must sit on a boundary wall
   var FLOOR_STATIONS = 'CPB';           // must sit on open floor
   var ANY_STATIONS = 'X';               // a bin is happy either way, and the
                                         // starting kitchen has its two set
@@ -2942,6 +3005,22 @@ window.CS = window.CS || {};
       return { ok: true };
     },
 
+    /* A kitchen from before a station existed gets it for free: set into the
+       first plain bit of wall with floor in front, the east wall for choice.
+       False if there is no room, and the caller puts it in the tray. */
+    addToWall: function (ch) {
+      var b = L.bounds, best = null;
+      for (var c = b.c1; c >= b.c0 && !best; c--) {
+        for (var r = b.r0; r <= b.r1 && !best; r++) {
+          if (CS.charAt(c, r) !== '#') continue;
+          if ((c > b.c0 && CS.charAt(c - 1, r) === '.') || (c < b.c1 && CS.charAt(c + 1, r) === '.') ||
+              (r > b.r0 && CS.charAt(c, r - 1) === '.') || (r < b.r1 && CS.charAt(c, r + 1) === '.')) best = { col: c, row: r, ch: ch };
+        }
+      }
+      if (best) L.rebuild(L.stations().concat([best]));
+      return !!best;
+    },
+
     count: function (ch) {
       var n = 0;
       for (var r = 0; r < CS.MAP_H; r++) {
@@ -3151,6 +3230,9 @@ window.CS = window.CS || {};
       // not load cleanly, layout.js falls back to the starting kitchen and we
       // keep the wallet rather than throwing the whole save away.
       CS.layout.load(d.layout);
+      // cheese came later: an older kitchen has no board for it yet
+      var cheese = upgrade('cheese');
+      if (cheese && !E.partCount(cheese) && !CS.layout.addToWall('E')) s.stock.cheese = 1;
       E.state.layout = CS.layout.serialize();
       return true;
     },
@@ -6278,9 +6360,22 @@ window.CS = window.CS || {};
       top += 0.17;
     }
 
-    s.toppings.forEach(function (id) {
+    // cheese always lies straight on the hot chicken, whenever it was added
+    var stack = s.toppings.filter(function (id) { return id === 'cheese'; })
+      .concat(s.toppings.filter(function (id) { return id !== 'cheese'; }));
+    stack.forEach(function (id) {
       var c = CS.ING[id].color;
-      if (id === 'lettuce') {
+      if (id === 'cheese') {
+        // a square slice, its corners melting down over the edge
+        var CH = { color: c, rough: 0.28 };
+        add(g, CS.box(0.42, 0.028, 0.42, CH, 0, top + 0.014, 0)).rotation.y = Math.PI / 4;
+        for (var q = 0; q < 4; q++) {
+          var ca = q * Math.PI / 2, dx = Math.sin(ca), dz = Math.cos(ca);
+          add(g, CS.ball(0.075, 0.03, 0.075, CH, dx * 0.255, top + 0.004, dz * 0.255));
+          add(g, CS.ball(0.045, 0.075 + (q % 2) * 0.025, 0.045, CH, dx * 0.29, top - 0.05, dz * 0.29));
+        }
+        top += 0.03;
+      } else if (id === 'lettuce') {
         // a frilly leaf poking out past the bun all the way round
         add(g, CS.cyl(0.27, 0.27, 0.02, { color: c, rough: 0.5 }, 0, top + 0.01, 0, 24));
         for (var i = 0; i < 9; i++) {
@@ -9680,6 +9775,28 @@ window.CS = window.CS || {};
           g.add(CS.ball(0.16, 0.14, 0.16, { color: c, rough: 0.25 }, p[0], top + 0.12, p[1]));
           put(g, CS.cone(0.05, 0.03, { color: 0x3f8f2a }, p[0], top + 0.27, p[1], 5)).rotation.y = i;
         });
+      } else if (st.def.ing === 'cheese') {
+        // a golden wheel with a wedge cut out, a few slices fanned in front
+        var RIND = { color: CS.shade(c, -34), rough: 0.55 }, PASTE = { color: c, rough: 0.4 };
+        var wheel = new THREE.Group();
+        wheel.position.set(-0.04, top, -0.14);
+        g.add(wheel);
+        var arc = Math.PI * 2 - 0.95;
+        wheel.add(new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.34, 40, 1, false, 0.95, arc), CS.mat(RIND)));
+        wheel.children[0].position.y = 0.17;
+        wheel.add(new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.425, 0.352, 40, 1, false, 0.95, arc), CS.mat(PASTE)));
+        wheel.children[1].position.y = 0.17;
+        [0, 0.95].forEach(function (a) {             // the two cut faces
+          var cut = CS.box(0.012, 0.32, 0.44, PASTE, Math.sin(a) * 0.22, 0.17, Math.cos(a) * 0.22, 0);
+          cut.rotation.y = a;
+          wheel.add(cut);
+          [[0.12, 0.1], [0.28, 0.2], [0.36, 0.08]].forEach(function (h) {      // and the holes in them
+            wheel.add(CS.ball(0.032, 0.036, 0.032, { color: CS.shade(c, -46), rough: 0.7 }, Math.sin(a) * h[0], h[1], Math.cos(a) * h[0]));
+          });
+        });
+        [0, 1, 2].forEach(function (i) {
+          put(g, CS.box(0.34, 0.03, 0.34, { color: CS.shade(c, i * 9), rough: 0.35 }, 0.3 + i * 0.06, top + 0.02 + i * 0.03, 0.36)).rotation.y = 0.3 + i * 0.3;
+        });
       } else if (CS.isThanksgiving) {
         // sweet corn on the cob, husks peeled back
         var HUSK = { color: 0x9fb35a, rough: 0.7 };
@@ -10240,6 +10357,10 @@ window.CS = window.CS || {};
       // The back wall stands tall behind everything. The side walls are low,
       // like the front one, or they would stand in front of the stoves and
       // trays mounted along them and hide them from the camera.
+      // a station the menu has not got to yet is not there: just wall
+      function standing(ch, col, row) {
+        return CS.STATION_DEFS[ch] && !CS.stationOpen(ch) ? (CS.layout.isBorder(col, row) ? '#' : '.') : ch;
+      }
       function wallHeight(col, row) {
         if (row === B.r1) return CS.LOW_WALL_H;
         if (row > B.r0 && (col === B.c0 || col === B.c1)) return CS.SIDE_WALL_H;
@@ -10252,7 +10373,7 @@ window.CS = window.CS || {};
         var out = [];
         [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
           var c = col + d[0], r = row + d[1];
-          var nb = CS.charAt(c, r);
+          var nb = standing(CS.charAt(c, r), c, r);
           if (row === B.r1 && d[1] === 1) out.push([0, 1, 0]);      // faces the camera
           else if (nb === '.') out.push([d[0], d[1], 0]);
           else if (CS.STATION_DEFS[nb]) out.push([d[0], d[1], 0.85]);  // shows above the kit
@@ -10266,7 +10387,7 @@ window.CS = window.CS || {};
 
       for (var row = 0; row < CS.MAP_H; row++) {
         for (var col = 0; col < CS.MAP_W; col++) {
-          var ch = CS.MAP[row][col];
+          var ch = standing(CS.MAP[row][col], col, row);
           if (ch === '.') continue;
           var p = CS.tileToWorld(col, row);
           solids.push({ col: col, row: row, x: p.x, z: p.z });
@@ -10984,6 +11105,18 @@ window.CS = window.CS || {};
 
       var cups = [];
       for (var i = 0; i < nCups; i++) cups.push(CS.pick(dips));
+
+      // on the day something new arrives, every other ticket asks for it
+      if (lv.fresh && nextId % 2 === 1) {
+        var f = lv.fresh.id, dip = f === 'ketchup' ? f : f.indexOf('cup:') === 0 ? f.slice(4) : null;
+        if (f === 'fries') wantsFries = true;
+        else if (dip) { if (cups.indexOf(dip) < 0) cups[0] = dip; }
+        else {
+          sandwich = sandwich || { toppings: [], sauces: [] };
+          var pile = CS.ING[f].kind === 'topping' ? sandwich.toppings : sandwich.sauces;
+          if (pile.indexOf(f) < 0) { if (pile.length) pile[0] = f; else pile.push(f); }
+        }
+      }
 
       var extra = sandwich ? sandwich.toppings.length + sandwich.sauces.length : 0;
 
@@ -14516,7 +14649,7 @@ window.CS = window.CS || {};
 
     /* `saved` is the shop on disk, if there is one, so the front page can
        offer to carry on rather than silently resuming or silently wiping. */
-    showStart: function (onStart, onFresh, saved) {
+    showStart: function (onStart, onFresh, saved, onTutorial) {
       var c = this.showScreen(
         (CS.isThanksgiving
           ? '<h1 class="tgtitle"><small>THANKSGIVING</small>CHICKEN SANDY</h1>' +
@@ -14534,15 +14667,16 @@ window.CS = window.CS || {};
         this.howToHTML() +
         '<button class="big" id="startBtn">' +
           (saved ? 'CARRY ON &#9656;' : 'BEGIN THE ADVENTURE') + '</button>' +
-        (saved ? '<button class="btn" id="freshBtn" style="margin-left:10px">NEW STORY</button>' : ''));
+        (saved ? '<button class="btn" id="tutBtn" style="margin-left:10px">TUTORIAL</button><button class="btn" id="freshBtn" style="margin-left:10px">NEW STORY</button>' : ''));
       c.querySelector('#startBtn').onclick = onStart;
       var f = c.querySelector('#freshBtn');
       if (f) f.onclick = onFresh;
+      if (saved) c.querySelector('#tutBtn').onclick = onTutorial;
       this.setHudVisible(false);
     },
 
     /* Shown before every shift: what is new, how long, and what it takes to pass. */
-    showLevelIntro: function (lv, onStart, onBack) {
+    showLevelIntro: function (lv, onStart, onBack, onTutorial) {
       var unlocks = (lv.unlocks && lv.unlocks.length)
         ? '<div class="col" style="flex:1 1 100%"><h3>' +
           'NEW FROM HERE</h3><ul>' +
@@ -14585,7 +14719,9 @@ window.CS = window.CS || {};
         '<li>Fast serves build the <b>combo</b></li>' +
         '</ul></div>' +
         '</div>' +
-        '<div class="krow"><button class="btn" id="backBtn">&#9666; MAP</button><button class="big" id="goBtn">OPEN UP</button></div>');
+        '<div class="krow"><button class="btn" id="backBtn">&#9666; MAP</button>' +
+        (onTutorial ? '<button class="btn" id="tutBtn">TUTORIAL</button>' : '') + '<button class="big" id="goBtn">OPEN UP</button></div>');
+      if (onTutorial) c.querySelector('#tutBtn').onclick = onTutorial;
       c.querySelector('#goBtn').onclick = onStart;
       c.querySelector('#backBtn').onclick = onBack;
       this.setHudVisible(false);
@@ -14836,6 +14972,12 @@ window.CS = window.CS || {};
     CS.UPGRADES.forEach(function (u) {
       if (u.kind !== 'part') return;
       var n = stock[u.id] || 0;
+      if (!CS.stationOpen(u.ch)) {
+        // not on the menu yet: say when it comes, so there is something to look forward to
+        var at = CS.stationAt(u.ch);
+        if (at < 999) out += '<div class="buyrow dim"><div class="buyname">&#128274; ' + u.name + '<span>Arrives in your kitchen at ' + CS.levelTag(at) + ', free</span></div><button class="buy off" disabled>LOCKED</button></div>';
+        return;
+      }
       var where = (u.wall ? 'goes against a wall' : 'stands on the floor') +
         (u.multi ? ' &#183; you can own several' : ' &#183; one is all a kitchen needs');
       out += row(u.id, u.name + (n ? ' <b>(' + n + ' in the tray)</b>' : ''),
@@ -15124,6 +15266,7 @@ window.CS = window.CS || {};
     'L': { t: 'LET', c: 'st top-let' },
     'O': { t: 'TOM', c: 'st top-tom' },
     'I': { t: 'PIC', c: 'st top-pic' },
+    'E': { t: 'CHZ', c: 'st top-chz' },
     'M': { t: 'MAY', c: 'st sau-may' },
     'Q': { t: 'BBQ', c: 'st sau-bbq' },
     'H': { t: 'HOT', c: 'st sau-hot' },
@@ -15232,6 +15375,14 @@ window.CS = window.CS || {};
     return d ? d.name : '';
   }
 
+  /* A station the menu has not reached keeps its place on the wall, but can
+     not be seen or moved until it arrives. */
+  function notYet(ch) {
+    if (!CS.layout.isStation(ch) || CS.stationOpen(ch)) return '';
+    var at = CS.stationAt(ch);
+    return at < 999 ? stationName(ch) + ' arrives here at ' + CS.levelTag(at) : 'Not on the menu this season';
+  }
+
   function gridHTML() {
     var b = CS.layout.bounds, h = '', pics = makeThumbs();
     for (var r = 0; r < CS.MAP_H; r++) {
@@ -15239,11 +15390,12 @@ window.CS = window.CS || {};
         var ch = CS.charAt(c, r);
         var g = GLYPH[ch] || GLYPH['.'];
         var cls = 'cell ' + g.c + ((c + r) % 2 ? ' alt' : '');
-        var pic = pics[ch], name = stationName(ch);
+        var pic = pics[ch], name = stationName(ch), soon = notYet(ch);
+        if (soon) { cls = 'cell wall soon'; pic = null; name = soon; g = { t: '&#128274;' }; }
         if (sel) {
           var can = CS.layout.canPlace(c, r, sel.ch);
           cls += can.ok ? ' ok' : ' no';
-        } else if (CS.layout.isStation(ch)) {
+        } else if (CS.layout.isStation(ch) && !soon) {
           cls += ' lift';
         }
         if (c === CS.SPAWN.col && r === CS.SPAWN.row) cls += ' spawn';
@@ -15266,7 +15418,7 @@ window.CS = window.CS || {};
     for (var id in stock) {
       if (!stock[id]) continue;
       var u = CS.econ.upgrade(id);
-      if (!u) continue;
+      if (!u || !CS.stationOpen(u.ch)) continue;
       var on = sel && sel.id === id;
       var tp = makeThumbs()[u.ch];
       items.push('<button class="tray' + (on ? ' on' : '') + '" data-id="' + id + '">' +
@@ -15321,6 +15473,8 @@ window.CS = window.CS || {};
   }
 
   function tapCell(c, r) {
+    var soon = notYet(CS.charAt(c, r));
+    if (soon) { flash(soon); return; }
     if (sel) {
       var can = CS.layout.canPlace(c, r, sel.ch);
       if (!can.ok) {
@@ -15416,11 +15570,11 @@ window.CS = window.CS || {};
         // you have ever bought sitting in the tray
         if (sel) returnToTray();
         var all = CS.layout.stations();
-        placed = [];
+        placed = all.filter(function (p) { return !!notYet(p.ch); });
         stock = JSON.parse(JSON.stringify(CS.econ.state.stock));
         all.forEach(function (p) {
           var u = charToPart(p.ch);
-          if (u) addStock(u.id, 1);
+          if (u && !notYet(p.ch)) addStock(u.id, 1);
         });
         apply();
         render();
@@ -17535,6 +17689,373 @@ window.CS = window.CS || {};
 
 </script>
 <script>
+/* ---- src/tutorial.js ---- */
+/* The tutorial: Biscuit shows you round his own kitchen.
+
+   Three short lessons, each played inside the real game rather than in front
+   of it, with a speech bubble saying what to do and a bouncing arrow on
+   the thing to do it to:
+
+     lesson   the first shift. One customer, no clock, nothing can burn: fry a
+              chicken, build the sandwich, serve it. On the way it stops to
+              explain the fryer bar, the customer's patience, the till, tips
+              and the shift clock. Then the doors open and the shift runs.
+     shop     the first visit to the shop: the wallet, buying something,
+              helpers, skills.
+     fresh    a one-line lesson the first day a new topping or sauce arrives.
+
+   The cooking part is not a fixed script. goal() looks at what is in your
+   wings and on the counters and says what to do next, so doing things in
+   another order, or binning the plate, never leaves the lesson stuck.
+
+   What has been taught is kept in the save's `seen` list: 'tut', 'shop'.   */
+window.CS = window.CS || {};
+(function (CS) {
+  'use strict';
+
+  var GIFT = 10;                 // pocket money for finishing the first lesson
+  var L = null;                  // the lesson running now, or null
+  var again = false;             // asked for from the menu, so run it even if seen
+  var box, face, text, nextB, skipB, arrow, glowing = null, shown = '';
+
+  function seen(k) { return CS.econ.state.seen.indexOf(k) >= 0; }
+  function mark(k) { if (!seen(k)) { CS.econ.state.seen.push(k); CS.econ.save(); } }
+  function G() { return CS.game.state; }
+  function stations() { return CS.game.stations(); }
+  function use() { return CS.platform.coarse ? 'tap <b>USE</b>' : 'press <b>E</b>'; }
+  function low(s) { return s.toLowerCase(); }
+
+  /* --------------------------------------------------------- the bubble */
+  function build() {
+    if (box) return;
+    box = document.createElement('div');
+    box.id = 'coach';
+    box.className = 'hidden';
+    box.setAttribute('role', 'status');
+    box.innerHTML = '<div class="cface"></div><div class="cbody"><div class="cname">BISCUIT</div><div class="ctext"></div>' +
+      '<div class="crow"><button class="cskip"></button><button class="cnext"></button></div></div>';
+    document.body.appendChild(box);
+    arrow = document.createElement('div');
+    arrow.id = 'coachArrow';
+    arrow.className = 'hidden';
+    arrow.innerHTML = '<svg viewBox="0 0 40 48" width="40" height="48"><path d="M13 4h14a3 3 0 0 1 3 3v15h5a3 3 0 0 1 2.3 5L22.3 44a3 3 0 0 1-4.6 0L2.7 27A3 3 0 0 1 5 22h5V7a3 3 0 0 1 3-3z" fill="#ffd464" stroke="#14203d" stroke-width="3" stroke-linejoin="round"/></svg>';
+    document.body.appendChild(arrow);
+    face = box.querySelector('.cface');
+    text = box.querySelector('.ctext');
+    nextB = box.querySelector('.cnext');
+    skipB = box.querySelector('.cskip');
+    nextB.onclick = function () { nextB.blur(); T.next(); };
+    skipB.onclick = function () { skipB.blur(); T.skip(); };
+    portrait();
+  }
+
+  /* Biscuit's face, drawn once from his real model by a throwaway renderer. */
+  function portrait() {
+    var r = null;
+    try {
+      r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+      r.setPixelRatio(1); r.setSize(192, 192, false); r.setClearColor(0x000000, 0);
+      r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping;
+      var sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 40), c = CS.models.chef();
+      sc.add(new THREE.HemisphereLight(CS.linear(0xfff4e4), CS.linear(0xb08a70), 1.1));
+      var key = new THREE.DirectionalLight(CS.linear(0xfff0d8), 1.2); key.position.set(-2, 4, 5); sc.add(key);
+      sc.add(c.group); c.group.rotation.y = 0.25;
+      var b = new THREE.Box3().setFromObject(c.group), h = b.max.y - b.min.y, y = b.min.y + h * 0.68;
+      cam.position.set(0, y + h * 0.05, h * 1.75); cam.lookAt(0, y, 0);
+      r.render(sc, cam);
+      face.style.backgroundImage = 'url(' + r.domElement.toDataURL('image/png') + ')';
+    } catch (e) { face.textContent = '\uD83D\uDC14'; }
+    if (r) { r.dispose(); if (r.forceContextLoss) r.forceContextLoss(); }
+  }
+
+  /* what: {id, text, btn, skip, el (selector) | st (station), card} */
+  function say(what) {
+    if (shown === what.id) return;
+    shown = what.id;
+    text.innerHTML = what.text;
+    nextB.textContent = what.btn || '';
+    nextB.style.display = what.btn ? '' : 'none';
+    skipB.textContent = what.skip || '';
+    skipB.style.display = what.skip ? '' : 'none';
+    box.classList.remove('hidden', 'pop');
+    void box.offsetWidth;                         // restart the little hop
+    box.classList.add('pop');
+  }
+
+  function hide() {
+    if (!box) return;
+    shown = '';
+    box.classList.add('hidden');
+    arrow.classList.add('hidden');
+    glow(null);
+  }
+
+  function glow(el) {
+    if (glowing === el) return;
+    if (glowing) glowing.classList.remove('coachglow');
+    glowing = el;
+    if (el) el.classList.add('coachglow');
+  }
+
+  /* ---------------------------------------------------------- the arrow
+     Over a station it hangs in the air above it; if that is off the screen
+     it waits at the edge and leans the right way. Under a panel, or over it
+     when there is no room underneath, it points at the panel. */
+  var v = null;
+  function point(what) {
+    var vp = CS.platform.size(), x, y, turn = 0, el = what.el ? document.querySelector(what.el) : null;
+    glow(el);
+    if (el) {
+      var r = el.getBoundingClientRect();
+      if (!r.width) { arrow.classList.add('hidden'); return; }
+      x = CS.clamp(r.left + r.width / 2, 24, vp.w - 24);
+      if (r.bottom + 60 < vp.h) { y = r.bottom + 30; turn = 180; } else y = r.top - 30;
+      place(what, r);
+    } else if (what.st) {
+      v = v || new THREE.Vector3();
+      v.set(what.st.x, what.st.topY + 0.9, what.st.z).project(CS.game.debug().camera);
+      var sx = (v.x + 1) / 2 * vp.w, sy = (1 - v.y) / 2 * vp.h - 26;
+      x = CS.clamp(sx, 30, vp.w - 30);
+      y = CS.clamp(sy, 40, vp.h - 40);
+      if (Math.abs(x - sx) + Math.abs(y - sy) > 24) turn = Math.atan2(sy - y, sx - x) * 180 / Math.PI - 90;
+      place(what, null);
+    } else { arrow.classList.add('hidden'); place(what, null); return; }
+    arrow.classList.remove('hidden');
+    arrow.style.left = x + 'px';
+    arrow.style.top = y + 'px';
+    arrow.style.setProperty('--turn', turn + 'deg');
+  }
+
+  /* Over a menu card the bubble goes to whichever end of the screen is
+     further from what it is talking about. */
+  function place(what, r) {
+    var card = !!what.card, top = card && !!r && (r.top + r.bottom) / 2 > CS.platform.size().h / 2;
+    box.classList.toggle('oncard', card);
+    box.classList.toggle('attop', top);
+    box.classList.toggle('under', what.el === '#fryers');     // on a phone, clear of the gauges
+  }
+
+  /* ----------------------------------------------------- reading the room */
+  function near(test) {
+    var p = CS.game.player, best = null, bd = 1e9;
+    stations().forEach(function (s) {
+      if (!test(s)) return;
+      var d = Math.hypot(s.x - p.x, s.z - p.z);
+      if (d < bd) { bd = d; best = s; }
+    });
+    return best;
+  }
+  function ch(c) { return near(function (s) { return s.char === c; }); }
+  function messy(p) {
+    var s = p.sandwich;
+    return p.fries || p.cups.length > 0 || !!s && (s.toppings.length + s.sauces.length > 0);
+  }
+
+  /* What to do next, from how things stand. Returns {id, text, st}. */
+  function goal() {
+    var W = CS.WORDS, meat = W.protein, bun = low(W.base), pan = low(W.fryer), h = G().held;
+    var spare = function () { return near(function (s) { return s.type === 'counter' && !s.item; }); };
+    var plate = near(function (s) { return s.type === 'counter' && s.item && s.item.k === 'plate' && !messy(s.item); });
+    var cooked = near(function (s) { return s.type === 'counter' && s.item && s.item.k === 'friedChicken'; });
+    var pot = near(function (s) { return s.type === 'fryer' && s.cook && (s.item.k === 'rawChicken' || s.item.k === 'friedChicken'); });
+    var ready = pot && pot.cook.stage === 'done';
+
+    if (h) {
+      if (h.k === 'rawChicken') return { id: 'fry', text: 'Now carry it to the <b>' + pan + '</b> and ' + use() + ' to drop it in. Mind the sizzle!', st: near(function (s) { return s.type === 'fryer' && !s.item; }) };
+      if (h.k === 'friedChicken') {
+        if (plate && plate.item.sandwich && !plate.item.sandwich.chicken) return { id: 'dress', text: 'Lovely and golden! Pop the ' + meat + ' onto the <b>' + bun + '</b>.', st: plate };
+        return { id: 'rest', text: 'Rest the ' + meat + ' on a <b>counter</b> for a moment. We need a plate and a ' + bun + ' first.', st: spare() };
+      }
+      if (h.k === 'plate' && !messy(h)) {
+        if (!h.sandwich) return { id: 'bun', text: 'Next, a <b>' + bun + '</b>. Hold the plate and ' + use() + ' at the ' + bun + 's.', st: ch('B') };
+        if (h.sandwich.chicken) return { id: 'serve', text: 'It matches the ticket exactly. Take it to the <b>window</b> and serve it!', st: ch('S') };
+        if (cooked) return { id: 'gather', text: 'Pick the ' + meat + ' up onto the ' + bun + '.', st: cooked };
+        return { id: 'set', text: 'Set the plate down on a <b>counter</b>. You need free wings to lift the ' + meat + '.', st: spare() };
+      }
+      return { id: 'bin', text: 'Oops, this order does not need that. Mistakes go in the <b>trash</b>. It happens to every chef!', st: ch('X') };
+    }
+    if (plate && plate.item.sandwich && plate.item.sandwich.chicken) return { id: 'pickup', text: 'One finished sandwich! Pick the <b>plate</b> up.', st: plate };
+    if (!pot && !cooked) return { id: 'crate', text: 'First, some ' + meat + '. Walk up to the <b>' + low(CS.STATION_LABELS.K) + ' crate</b> and ' + use() + '.', st: ch('K') };
+    if (!plate) return { id: 'plate', text: 'While that sizzles, take a <b>plate</b> from the stack.', st: ch('P') };
+    if (!plate.item.sandwich) return { id: 'lift', text: 'Pick that plate back up. It wants a ' + bun + '.', st: plate };
+    if (cooked) return { id: 'grab', text: 'Pick up the ' + meat + ', then add it to the plate.', st: cooked };
+    if (ready) return { id: 'out', text: 'Ding! It is golden. <b>Lift it out</b> of the ' + pan + '.', st: pot };
+    return { id: 'wait', text: 'Nearly there. Watch the green bar over the ' + pan + ' fill up...', st: pot };
+  }
+
+  /* ---------------------------------------------------- the first shift */
+  function order() { return CS.orders.list[0]; }
+
+  function lesson(dt) {
+    var S = G(), W = CS.WORDS, led = CS.econ.ledger, P = CS.game.player, skip = 'SKIP TUTORIAL';
+    var pot = stations().some(function (s) { return s.type === 'fryer' && s.cook; });
+    L.t += dt;
+    if (L.step === 'walk') {
+      L.gone += Math.hypot(P.x - L.x, P.z - L.z); L.x = P.x; L.z = P.z;
+      if (L.gone > 3.5) go('order');
+      return { id: 'walk', skip: skip, text: 'Hello! I am Biscuit, and this is my kitchen. Let us cook one together. ' +
+        (CS.platform.coarse ? 'Drag your thumb on the <b>left side</b> of the screen' : 'Use <b>W A S D</b> or the <b>arrow keys</b>') + ' to walk me about.' };
+    }
+    if (L.step === 'order') {
+      if (!order()) CS.orders.spawn(0);
+      return { id: 'order', skip: skip, btn: 'NEXT', to: 'cook', el: '#tickets .ticket', text: 'Our first guest! Every order comes with a <b>ticket</b>. This one wants a plain <b>' + low(W.main) + '</b>. Whatever is on the ticket goes on the plate, and nothing else.' };
+    }
+    if (L.step === 'cook') {
+      if (led.served > 0) { go('till'); return null; }
+      if (!order()) CS.orders.spawn(0);
+      if (pot && !L.told.bar) return { id: 'bar', skip: skip, btn: 'GOT IT', tell: 'bar', el: '#fryers', text: 'This is the <b>cooking timer</b>. It fills up <b style="color:#3f8a2a">green</b> while the food fries. When it dings, lift the food out: the bar turns <b style="color:#b87408">amber</b> and counts down, and at the end of it the food <b style="color:#b8322a">burns</b>.' };
+      var g = goal();
+      if ((g.id === 'pickup' || g.id === 'serve') && !L.told.wait) {
+        // let the bar run down a little, so there is something to see
+        var o = order();
+        if (o) o.left = Math.max(o.limit * 0.7, o.left - o.limit * 0.12 * dt);
+        return { id: 'patience', skip: skip, btn: 'GOT IT', tell: 'wait', el: '#tickets .ticket .bar', text: 'See the bar on the ticket shrinking? That is the customer\'s <b>patience</b>: green is happy, yellow is fidgety, red is nearly out of the door. If it runs out they leave, and you lose the sale.' };
+      }
+      g.skip = skip;
+      return g;
+    }
+    if (L.step === 'till') {
+      if (L.t < 1.6) return null;                 // let the coins land first
+      return { id: 'till', skip: skip, btn: 'NEXT', to: 'profit', el: '#scorewrap', text: 'Kerching! The sandwich paid <b>' + CS.money(led.gross - led.tips) + '</b>' +
+        (led.tips ? ', and they left a <b>' + CS.money(led.tips) + ' tip</b>' : '') + '. Tips are for being <b>quick</b>: the more patience left, the bigger the tip. Serve a few in a row and your <b>combo</b> makes tips bigger still.' };
+    }
+    if (L.step === 'profit') return { id: 'profit', skip: skip, btn: 'NEXT', to: 'clock', el: '#tgtBar', text: 'This bar is the <b>rent</b>, ' + CS.money(led.rent) + ' today. It fills as the till does, and turns green once the rent is covered. Everything after that is <b>profit</b> to spend at the shop.' };
+    if (L.step === 'clock') return { id: 'clock', skip: skip, btn: 'NEXT', to: 'open', el: '#clockwrap', text: 'Last thing: the <b>shift clock</b>. It counts down while we are open, and goes red for the last 30 seconds. At 0:00 we close and count the money.' };
+    return { id: 'open', btn: 'OPEN THE DOORS!', done: true, text: 'That is all there is to it! You are a natural.' + (seen('tut') ? '' : ' Here is <b>' + CS.money(GIFT) + '</b> of pocket money for the shop.') + ' Ready for a real shift? Your clock starts now.' };
+  }
+
+  function go(step) { L.step = step; L.t = 0; }
+
+  /* The lesson is over, or skipped: hand the kitchen back and start for real. */
+  function openDoors() {
+    if (!seen('tut')) {
+      CS.econ.state.wallet = Math.round((CS.econ.state.wallet + GIFT) * 100) / 100;
+      CS.ui.toast('+' + CS.money(GIFT) + ' POCKET MONEY', 'tip');
+      mark('tut');
+    }
+    L = null; hide();
+    CS.orders.halted = false;
+    CS.orders.spawnTimer = CS.orders.list.length ? 6 : 1.5;
+    CS.orders.list.forEach(function (o) { o.left = o.limit; });
+    G().time = G().level.seconds;
+    CS.staff.spawn();
+  }
+
+  /* ------------------------------------------------- the first shopping trip */
+  function shopTour() {
+    var skip = 'SKIP', E = CS.econ, apron = E.upgrade('apron');
+    if (L.step === 'wallet') return { id: 'wallet', card: true, skip: skip, btn: 'NEXT', to: 'buy', el: '#sHead', text: 'Welcome to the shop! This is your <b>wallet</b>. After every shift, whatever is left over once the rent is paid goes in here.' };
+    if (L.step === 'buy') {
+      if (E.has('apron')) { go('helpers'); return null; }
+      var can = E.canBuy(apron).ok;
+      return { id: 'buy' + can, card: true, skip: skip, btn: can ? '' : 'NEXT', to: 'helpers', el: '[data-buy="apron"]', text: can
+        ? 'The price is on the button: <b>green</b> means you can afford it. Go on, buy the <b>Lucky Apron</b>! It makes every customer a little more patient, for good.'
+        : 'The price is on every button. If you are short, it tells you <b>how much more</b> you need, so you know what to save for. The Lucky Apron is a good first buy.' };
+    }
+    if (L.step === 'helpers') return { id: 'helpers', card: true, skip: skip, btn: 'NEXT', to: 'skills', el: '#sStaff .buyrow', text: 'Bigger money can hire <b>helpers</b> to cook alongside you. Each is sent by a boss you have fed, and the first is Clucky, once you have fed the Henhouse Herd.' };
+    if (L.step === 'skills') return { id: 'skills', card: true, skip: skip, btn: 'NEXT', to: 'out', el: '#sChef .buyrow', text: 'Every order I serve earns me <b>XP</b>. When I level up, spend the <b>skill point</b> here. Skills are free!' };
+    return { id: 'out', card: true, btn: 'THANK YOU, BISCUIT!', done: true, el: '#sOpen', text: 'When you are done, head back <b>to the map</b> and walk me to the next plate. New toppings and sauces turn up as we travel. Let us go and find her!' };
+  }
+
+  /* --------------------------------------------------- something new today */
+  function fresh(dt) {
+    var u = L.item, h = G().held, id = u.id.indexOf('cup:') === 0 ? u.id.slice(4) : u.id;
+    L.t += dt;
+    if (h) {
+      var s = h.sandwich, cup = u.id === 'ketchup' || u.id !== id;
+      var used = u.id === 'fries' ? h.k === 'rawFries' : cup ? h.k === 'cup' && h.sauce === id
+        : !!s && (s.toppings.indexOf(id) >= 0 || s.sauces.indexOf(id) >= 0);
+      if (used) { T.stop(); return null; }
+    }
+    // cups come first, then the bottle to fill them at
+    var at = u.st.length > 1 && h && h.k === 'cup' ? u.st[1] : u.st[0];
+    var out = { id: 'fresh' + u.id, st: ch(at), text: '<b>NEW: ' + u.name + '!</b> ' + u.how, btn: 'GOT IT', tell: 'fresh' };
+    if (L.told.fresh || L.t > 20) { out.quiet = true; if (L.t > 60) { T.stop(); return null; } }
+    return out;
+  }
+
+  /* -------------------------------------------------------------- module */
+  var now = null;
+  var T = CS.tutorial = {
+    /* True while the first lesson has the kitchen: the clock and everyone's
+       patience hold still, and nothing burns. */
+    active: function () { return !!L && L.kind === 'lesson'; },
+
+    /* Asked for from the front page or the first level's card. */
+    replay: function () {
+      again = true;
+      var s = CS.econ.state.seen, i = s.indexOf('shop');
+      if (i >= 0) s.splice(i, 1);
+    },
+
+    /* A shift is starting. */
+    begin: function (level) {
+      T.stop();
+      build();
+      if (level.n === 1 && (again || (!seen('tut') && !CS.econ.done(1)))) {
+        var P = CS.game.player;
+        L = { kind: 'lesson', phase: 'play', step: 'walk', t: 0, gone: 0, x: P.x, z: P.z, told: {} };
+        CS.orders.halted = true;
+        CS.staff.clear();                         // no helping! this one is yours
+      } else if (level.fresh && !CS.econ.done(level.n)) {
+        L = { kind: 'fresh', phase: 'play', item: level.fresh, t: 0, told: {} };
+      }
+      again = false;
+      return !!L && L.kind === 'lesson';
+    },
+
+    /* The shift is over: if they have not been shopping yet, show the way. */
+    afterShift: function () {
+      T.stop();
+      if (seen('tut') && !seen('shop')) L = { kind: 'toShop', phase: 'over', t: 0, told: {} };
+    },
+    shop: function () {
+      T.stop();
+      build();
+      if (seen('tut') && !seen('shop')) L = { kind: 'shop', phase: 'shop', step: 'wallet', t: 0, told: {} };
+    },
+
+    stop: function () { L = null; now = null; hide(); },
+
+    skip: function () {
+      if (!L) return;
+      if (L.kind === 'lesson') openDoors();
+      else { if (L.kind === 'shop') mark('shop'); T.stop(); }
+    },
+
+    /* The bubble's button. Returns false if there was nothing to press. */
+    next: function () {
+      if (!L || !now || !now.btn || now.quiet) return false;
+      CS.audio.pick();
+      if (now.tell) L.told[now.tell] = true;
+      if (now.to) go(now.to);
+      if (now.done) { if (L.kind === 'lesson') openDoors(); else { mark('shop'); T.stop(); } }
+      return true;
+    },
+
+    update: function (dt) {
+      if (!L) return;
+      if (G().phase !== L.phase) { hide(); return; }
+      var what = L.kind === 'lesson' ? lesson(dt) : L.kind === 'shop' ? shopTour() : L.kind === 'fresh' ? fresh(dt)
+        : { id: 'toShop', card: true, el: '#shopBtn', text: 'Our first shift! Let us see what the <b>shop</b> has. Tap here.' };
+      now = what;
+      if (!what) { hide(); return; }
+      if (what.quiet) { box.classList.add('hidden'); shown = ''; }
+      else {
+        var changed = shown !== what.id;
+        say(what);
+        if (changed && what.card && what.el) {
+          var el = document.querySelector(what.el);
+          if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
+        }
+      }
+      point(what);
+    }
+  };
+})(window.CS);
+
+</script>
+<script>
 /* ---- src/game.js ---- */
 /* Main loop: renderer, camera, the chef, input, station ticking and scoring. */
 window.CS = window.CS || {};
@@ -17968,7 +18489,7 @@ window.CS = window.CS || {};
        with how much of their patience was still on the clock -- so tipping is
        the reward for a shop that keeps ahead of its queue, not a lottery. */
     var T = CS.TIP;
-    if (left > T.minLeft && Math.random() < (left - T.minLeft) / (1 - T.minLeft) * T.chance) {
+    if (left > T.minLeft && (CS.tutorial.active() || Math.random() < (left - T.minLeft) / (1 - T.minLeft) * T.chance)) {
       // happy dining rooms and complimentary slushies both sweeten the tip
       var tip = Math.round(o.price * T.share * left * S.combo * (1 + CS.econ.skill('tips')) *
         CS.econ.mod('tips') * CS.perk('tips') * (o.slushie ? CS.SLUSHIE.tip : 1) * 100) / 100;
@@ -18061,6 +18582,8 @@ window.CS = window.CS || {};
           }
         }
       } else if (c.stage === 'done') {
+        // nothing burns while the tutorial is still explaining it
+        if (CS.tutorial.active()) c.t = Math.min(c.t, d.cook + d.grace * 0.4);
         if (c.t >= d.cook + d.grace) {
           c.stage = 'burnt';
           setStationItem(st, { k: d.burnt });
@@ -18375,6 +18898,7 @@ window.CS = window.CS || {};
       if (k === 'p') setPixelStep(pixelStep % 3 + 1);
       if (k === 'c') cycleCam();
       if (S.phase === 'play') {
+        if (k === 'enter' && CS.tutorial.next()) return;
         if (k === 'e' || k === 'f' || k === 'enter') interact();
         if (k === ' ') tryJump();
         if (k === 'shift') tryDash();
@@ -18506,6 +19030,7 @@ window.CS = window.CS || {};
      as often as you like, and the money from it is just as good. */
   function openMap() {
     S.phase = 'map';
+    CS.tutorial.stop();
     CS.touch.release();
     CS.bosses.clear();
     CS.bosses.showcase(false);
@@ -18581,7 +19106,8 @@ window.CS = window.CS || {};
       return;
     }
     CS.audio.startMusic('calm');       // the tune carries on under the card
-    CS.ui.showLevelIntro(S.level, function () { startDay(); }, openMap);
+    CS.ui.showLevelIntro(S.level, function () { startDay(); }, openMap,
+      n === 1 && CS.econ.done(1) ? function () { CS.tutorial.replay(); startDay(); } : null);
   }
 
   function startDay() {
@@ -18595,6 +19121,7 @@ window.CS = window.CS || {};
     CS.bosses.showcase(false);
     if (boss && !CS.bosses.active()) CS.bosses.spawn(boss);     // a retry from the shop
     CS.audio.startMusic(boss ? 'boss' : 'shift');
+    if (CS.tutorial.begin(S.level)) return;
     CS.ui.toast(boss ? 'FEED ' + boss.fullName.toUpperCase() + '!  ' + boss.courses + ' COURSES'
       : S.level.code + ' -- ' + S.level.name, 'good');
   }
@@ -18608,6 +19135,7 @@ window.CS = window.CS || {};
 
   function endDay() {
     S.phase = 'over';
+    CS.tutorial.stop();
     CS.touch.release();
     CS.audio.stopMusic();
     CS.staff.clear();
@@ -18658,6 +19186,7 @@ window.CS = window.CS || {};
     var opened = L.served > 0 && CS.econ.finish(S.n, CS.econ.stars(L));
     CS.audio[L.passed ? 'victory' : 'over']();
     CS.ui.showLevelResult(S.level, L, opened, openMap, again, openShop);
+    CS.tutorial.afterShift();
   }
   function again() { rebuildKitchen(); showIntro(S.n); }
 
@@ -18679,10 +19208,12 @@ window.CS = window.CS || {};
           openShop();
         });
       });
+    CS.tutorial.shop();
   }
 
   function quitRun() {
     S.phase = 'over';
+    CS.tutorial.stop();
     CS.audio.startMusic('calm');
     CS.staff.clear();
     CS.bosses.clear();
@@ -18804,7 +19335,8 @@ window.CS = window.CS || {};
       } else if (FR.cd > 0) {
         FR.cd -= dt;
       }
-      CS.orders.frozen = FR.t > 0;
+      var lesson = CS.tutorial.active();     // the first lesson holds every clock
+      CS.orders.frozen = FR.t > 0 || lesson;
 
       var progress = 1 - S.time / S.level.seconds;
       CS.orders.update(dt, progress, onExpire);
@@ -18813,7 +19345,7 @@ window.CS = window.CS || {};
       updateSteam(dt);
       CS.ui.renderTickets(CS.orders.list);
 
-      S.time -= dt;
+      if (!lesson) S.time -= dt;
       // wages are a share of the takings, so what the day owes moves with it
       var took = CS.econ.takings();
       CS.ui.setClock(S.time);
@@ -18968,6 +19500,7 @@ window.CS = window.CS || {};
     CS.mirror.render(renderer, scene, camera);
     renderer.render(scene, camera);
     peekThrough(dt);
+    CS.tutorial.update(dt);
     renderInspect();
     renderBossCam();
   }
@@ -19085,7 +19618,7 @@ window.CS = window.CS || {};
     CS.ui.hideLoading();
     // a shop worth carrying on is one that has actually traded
     var saved = CS.econ.state.career.days > 0 ? CS.econ.state : null;
-    CS.ui.showStart(begin, freshStart, saved);
+    CS.ui.showStart(begin, freshStart, saved, function () { CS.tutorial.replay(); moveTo(0); rebuildKitchen(); S.n = 1; S.level = CS.levelFor(1); startDay(); });
     loop();
   }
 
@@ -19097,6 +19630,7 @@ window.CS = window.CS || {};
     puff: puff,
     toast: function (m, t) { CS.ui.toast(m, t); },
     state: S,
+    stations: function () { return stations; },
     player: P,
 
     /* ---- entry points shared by the keyboard and the on-screen controls ---- */
@@ -19124,7 +19658,7 @@ window.CS = window.CS || {};
     rebuildKitchen: function () { rebuildKitchen(); },
     openMap: function () { openMap(); },
     /* straight to a level, for trying things out: CS.game.jump(37) */
-    jump: function (n) { CS.worldmap.hide(); moveTo(CS.worldIndexOf(n)); rebuildKitchen(); showIntro(n); },
+    jump: function (n) { CS.tryLevel = n; CS.worldmap.hide(); moveTo(CS.worldIndexOf(n)); rebuildKitchen(); showIntro(n); },
     debug: function () { return { scene: scene, camera: camera, chef: chef, player: P, cams: CAMS }; }
   };
 

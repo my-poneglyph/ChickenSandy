@@ -31,6 +31,7 @@ window.CS = window.CS || {};
     'L': { t: 'LET', c: 'st top-let' },
     'O': { t: 'TOM', c: 'st top-tom' },
     'I': { t: 'PIC', c: 'st top-pic' },
+    'E': { t: 'CHZ', c: 'st top-chz' },
     'M': { t: 'MAY', c: 'st sau-may' },
     'Q': { t: 'BBQ', c: 'st sau-bbq' },
     'H': { t: 'HOT', c: 'st sau-hot' },
@@ -139,6 +140,14 @@ window.CS = window.CS || {};
     return d ? d.name : '';
   }
 
+  /* A station the menu has not reached keeps its place on the wall, but can
+     not be seen or moved until it arrives. */
+  function notYet(ch) {
+    if (!CS.layout.isStation(ch) || CS.stationOpen(ch)) return '';
+    var at = CS.stationAt(ch);
+    return at < 999 ? stationName(ch) + ' arrives here at ' + CS.levelTag(at) : 'Not on the menu this season';
+  }
+
   function gridHTML() {
     var b = CS.layout.bounds, h = '', pics = makeThumbs();
     for (var r = 0; r < CS.MAP_H; r++) {
@@ -146,11 +155,12 @@ window.CS = window.CS || {};
         var ch = CS.charAt(c, r);
         var g = GLYPH[ch] || GLYPH['.'];
         var cls = 'cell ' + g.c + ((c + r) % 2 ? ' alt' : '');
-        var pic = pics[ch], name = stationName(ch);
+        var pic = pics[ch], name = stationName(ch), soon = notYet(ch);
+        if (soon) { cls = 'cell wall soon'; pic = null; name = soon; g = { t: '&#128274;' }; }
         if (sel) {
           var can = CS.layout.canPlace(c, r, sel.ch);
           cls += can.ok ? ' ok' : ' no';
-        } else if (CS.layout.isStation(ch)) {
+        } else if (CS.layout.isStation(ch) && !soon) {
           cls += ' lift';
         }
         if (c === CS.SPAWN.col && r === CS.SPAWN.row) cls += ' spawn';
@@ -173,7 +183,7 @@ window.CS = window.CS || {};
     for (var id in stock) {
       if (!stock[id]) continue;
       var u = CS.econ.upgrade(id);
-      if (!u) continue;
+      if (!u || !CS.stationOpen(u.ch)) continue;
       var on = sel && sel.id === id;
       var tp = makeThumbs()[u.ch];
       items.push('<button class="tray' + (on ? ' on' : '') + '" data-id="' + id + '">' +
@@ -228,6 +238,8 @@ window.CS = window.CS || {};
   }
 
   function tapCell(c, r) {
+    var soon = notYet(CS.charAt(c, r));
+    if (soon) { flash(soon); return; }
     if (sel) {
       var can = CS.layout.canPlace(c, r, sel.ch);
       if (!can.ok) {
@@ -323,11 +335,11 @@ window.CS = window.CS || {};
         // you have ever bought sitting in the tray
         if (sel) returnToTray();
         var all = CS.layout.stations();
-        placed = [];
+        placed = all.filter(function (p) { return !!notYet(p.ch); });
         stock = JSON.parse(JSON.stringify(CS.econ.state.stock));
         all.forEach(function (p) {
           var u = charToPart(p.ch);
-          if (u) addStock(u.id, 1);
+          if (u && !notYet(p.ch)) addStock(u.id, 1);
         });
         apply();
         render();
