@@ -55,6 +55,109 @@ window.CS = window.CS || {};
     f.position.set(0, y, 0.2); f.rotation.x = 0.9; f.scale.setScalar(0.75);
   }
 
+  /* --------------------------------------------------------- soft faces
+     Faces drawn onto a round head instead of stuck on in lumps: each piece
+     is laid on the head's own curve and turned to face straight out of it,
+     so it reads as painted on. `E` is the head as an ellipsoid,
+     [[centre x, y, z], [radii x, y, z]], in the head's own space. Every
+     feature goes in a group of its own, so CS.melt never fuses two of them. */
+  var NV = new THREE.Vector3();
+  function onHead(p, E, m, x, y, lift, spin) {
+    var c = E[0], r = E[1], u = (x - c[0]) / r[0], w = (y - c[1]) / r[1], q = Math.sqrt(Math.max(0.03, 1 - u * u - w * w));
+    var n = new THREE.Vector3(u / r[0], w / r[1], q / r[2]).normalize();
+    p.add(m); m.position.set(x, y, c[2] + r[2] * q).addScaledVector(n, lift || 0);
+    m.updateWorldMatrix(true, false); m.lookAt(m.getWorldPosition(NV).add(n)); if (spin) m.rotateZ(spin);
+    return m;
+  }
+  /* A line drawn on the face, thick or thin along its length: pts are
+     [x, y, radius]. The beads it is made of melt into one smooth stroke. */
+  function stroke(p, E, pts, mat, lift) {
+    var c = new THREE.CatmullRomCurve3(pts.map(function (q) { return new THREE.Vector3(q[0], q[1], q[2]); })), r = 1;
+    pts.forEach(function (q) { r = Math.min(r, q[2]); });
+    var n = Math.min(70, Math.max(4, Math.ceil(c.getLength() / (r * 0.55)))), g = add(p, new THREE.Group());
+    for (var i = 0; i <= n; i++) { var v = c.getPoint(i / n); onHead(g, E, CS.ball(v.z, v.z, v.z * 0.5, mat, 0, 0, 0), v.x, v.y, lift); }
+    return g;
+  }
+  /* Big shining eyes: a glossy dark oval, a lighter glow low in it, two
+     catchlights and a little four-pointed twinkle that comes and goes. */
+  function sparkleEyes(p, E, x, y, w, h, o) {
+    o = o || {};
+    var f = add(p, new THREE.Group()), stars = [];
+    (o.side ? [o.side] : [-1, 1]).forEach(function (s) {
+      var X = s * x;
+      onHead(f, E, CS.ball(w, h, w * 0.3, { color: o.dark || 0x2a1a30, rough: 0.08 }, 0, 0, 0), X, y, 0.0);
+      onHead(f, E, CS.ball(w * 0.6, h * 0.3, w * 0.1, { color: o.iris || 0x8a4a2a, rough: 0.1, opacity: 0.85 }, 0, 0, 0), X, y - h * 0.5, w * 0.2);
+      onHead(f, E, CS.ball(w * 0.4, w * 0.44, w * 0.1, { color: 0xffffff, rough: 0.1, emissive: 0x666666 }, 0, 0, 0), X - s * w * 0.3, y + h * 0.34, w * 0.3);
+      onHead(f, E, CS.ball(w * 0.17, w * 0.17, w * 0.06, { color: 0xffffff, rough: 0.1, emissive: 0x666666 }, 0, 0, 0), X + s * w * 0.36, y - h * 0.38, w * 0.3);
+      var tw = onHead(f, E, new THREE.Group(), X + s * w * 0.5, y + h * 0.62, w * 0.36);
+      [0, 1].forEach(function (k) { var b = add(tw, CS.ball(w * 0.035, w * 0.17, w * 0.02, { color: 0xffffff, basic: true }, 0, 0, 0)); b.rotation.z = k * Math.PI / 2; });
+      stars.push(tw);
+      if (o.lash) [0, 1].forEach(function (l) { var a = 0.45 + l * 0.45; stroke(f, E, [[X + s * w * Math.cos(a) * 0.95, y + h * Math.sin(a) * 0.95, w * 0.07], [X + s * w * (Math.cos(a) * 1.25 + 0.12), y + h * (Math.sin(a) * 1.25 + 0.05), w * 0.03]], { color: o.dark || 0x2a1a30, rough: 0.3 }, w * 0.1); });
+    });
+    return function (t) { stars.forEach(function (tw, i) { var k = Math.max(0, Math.sin(t * 2.2 + i * 1.7)); tw.scale.setScalar(0.2 + k * 0.9); tw.rotation.z = 0.78 + Math.sin(t) * 0.3; }); };
+  }
+  /* A soft smile that parts when there is talking or eating to be done.
+     o: w (half its width), line (its colour), smile (how far it curves),
+     lip (a fuller lower lip, its colour), tongue. Returns talk(jaw angle). */
+  function softMouth(P, head, E, y, o) {
+    var f = add(head, new THREE.Group()), w = o.w, s = o.smile == null ? w * 0.22 : o.smile, LINE = { color: o.line || 0x6a2430, rough: 0.45 };
+    var hole = onHead(add(f, new THREE.Group()), E, CS.ball(w * 0.62, w * 0.5, w * 0.08, { color: 0x5a1422, rough: 0.7 }, 0, 0, 0), 0, y - s - w * 0.06, w * 0.02);
+    var tongue = onHead(add(f, new THREE.Group()), E, CS.ball(w * 0.36, w * 0.2, w * 0.06, { color: o.tongue || 0xf07a8a, rough: 0.5 }, 0, 0, 0), 0, y - s - w * 0.2, w * 0.06);
+    var HY = hole.scale.y, TY = tongue.scale.y, ty = tongue.position.y;
+    stroke(f, E, [[-w, y + s * 0.15, w * 0.045], [-w * 0.55, y - s * 0.65, w * 0.075], [0, y - s, w * 0.085], [w * 0.55, y - s * 0.65, w * 0.075], [w, y + s * 0.15, w * 0.045]], LINE, w * 0.1);
+    var lip = null, ly = 0;
+    if (o.lip) { lip = onHead(add(f, new THREE.Group()), E, CS.ball(w * 0.48, w * 0.15, w * 0.07, { color: o.lip, rough: 0.3 }, 0, 0, 0), 0, y - s - w * 0.2, w * 0.03); ly = lip.position.y; }
+    P.jaw = pivot(head, 0, y, E[0][2] + E[1][2] * 0.8); P.mouth = pivot(head, 0, y - s, E[0][2] + E[1][2] + 0.05);
+    function talk(v) {
+      var k = Math.max(0, Math.min(1, (v - 0.1) / 0.55));
+      hole.visible = tongue.visible = k > 0.02;
+      hole.scale.y = HY * k; tongue.scale.y = TY * k; tongue.position.y = ty - k * w * 0.1;
+      if (lip) lip.position.y = ly - k * w * 0.55;
+    }
+    talk(0);
+    return talk;
+  }
+  /* A cat's mouth: a small nose, a line down from it and a soft 'w' under
+     that, over two round whisker pads. It opens to a small 'o' to talk. */
+  function catMouth(P, head, E, y, o) {
+    var f = add(head, new THREE.Group()), k = o.k || 1, LINE = { color: 0x6a3428, rough: 0.5 };
+    [-1, 1].forEach(function (s) {
+      var pad = onHead(add(f, new THREE.Group()), E, CS.ball(0.13 * k, 0.095 * k, 0.05 * k, o.pad, 0, 0, 0), s * 0.1 * k, y - 0.1 * k, -0.005);
+      for (var d = 0; d < 3; d++) onHead(f, E, CS.ball(0.011 * k, 0.011 * k, 0.006, LINE, 0, 0, 0), s * (0.09 + d * 0.035) * k, y - (0.08 + (d % 2) * 0.03) * k, 0.04 * k);
+      stroke(f, E, [[0, y - 0.075 * k, 0.012 * k], [s * 0.035 * k, y - 0.115 * k, 0.014 * k], [s * 0.085 * k, y - 0.12 * k, 0.013 * k], [s * 0.125 * k, y - 0.095 * k, 0.009 * k]], LINE, 0.045 * k);
+    });
+    stroke(f, E, [[0, y - 0.01 * k, 0.012 * k], [0, y - 0.078 * k, 0.012 * k]], LINE, 0.045 * k);
+    var nose = add(f, new THREE.Group()), NOSE = { color: o.nose, rough: 0.35 };                                          // a soft little triangle
+    onHead(nose, E, CS.ball(0.06 * k, 0.03 * k, 0.025 * k, NOSE, 0, 0, 0), 0, y + 0.022 * k, 0.03 * k); onHead(nose, E, CS.ball(0.026 * k, 0.026 * k, 0.022 * k, NOSE, 0, 0, 0), 0, y - 0.004 * k, 0.03 * k);
+    var hole = onHead(add(f, new THREE.Group()), E, CS.ball(0.05 * k, 0.045 * k, 0.012, { color: 0x5a1422, rough: 0.7 }, 0, 0, 0), 0, y - 0.15 * k, 0.04 * k), HY = hole.scale.y;
+    P.jaw = pivot(head, 0, y, E[0][2] + E[1][2] * 0.8); P.mouth = pivot(head, 0, y - 0.1 * k, E[0][2] + E[1][2] + 0.05);
+    function talk(v) { var a = Math.max(0, Math.min(1, (v - 0.1) / 0.55)); hole.visible = a > 0.02; hole.scale.y = HY * a; }
+    talk(0);
+    return talk;
+  }
+  /* Almond eyes lined in kohl, the old way: a heavy lid brushed with lapis,
+     the line drawn out past the corner into a long wing, a slit of a pupil
+     like a cat's, and a fine high brow. `s` is the side, -1 or 1. */
+  function kohlEye(p, E, s, x, y, o) {
+    o = o || {};
+    var f = add(p, new THREE.Group()), a = 0.2, ca = Math.cos(a), sa = Math.sin(a), K = { color: 0x16101a, rough: 0.3 };
+    function at(ex, ey) { return [s * x + s * (ex * ca - ey * sa), y + ex * sa + ey * ca]; }
+    function put(m, ex, ey, lift, spin) { var q = at(ex, ey); return onHead(add(f, new THREE.Group()), E, m, q[0], q[1], lift, s * (a + (spin || 0))); }
+    function line(pts, lift) { stroke(f, E, pts.map(function (q) { var v = at(q[0], q[1]); return [v[0], v[1], q[2]]; }), K, lift); }
+    put(CS.ball(0.25, 0.13, 0.02, { color: o.shadow || 0x2a6ab8, rough: 0.35, metal: 0.25 }, 0, 0, 0), 0.03, 0.09, 0.0, 0.08);         // lapis shadow
+    put(CS.ball(0.1, 0.035, 0.02, { color: 0xf2c34e, rough: 0.25, metal: 0.5 }, 0, 0, 0), -0.06, 0.13, 0.012, 0.15);                   // and gold up under the brow
+    put(CS.ball(0.17, 0.085, 0.03, { color: 0xfffaf0, rough: 0.3 }, 0, 0, 0), 0, 0, 0.01);
+    put(CS.ball(0.075, 0.075, 0.02, { color: o.iris || 0x58b060, rough: 0.12 }, 0, 0, 0), -0.01, -0.005, 0.025);
+    put(CS.ball(0.019, 0.062, 0.012, K, 0, 0, 0), -0.01, -0.005, 0.034, -a * 0.5);                                                       // a cat's pupil
+    put(CS.ball(0.02, 0.02, 0.008, { color: 0xffffff, basic: true }, 0, 0, 0), -0.04, 0.025, 0.045);
+    put(CS.ball(0.17, 0.05, 0.03, { color: o.lid || 0x2a5aa8, rough: 0.35, metal: 0.2 }, 0, 0, 0), 0, 0.052, 0.028);                    // the heavy lid
+    line([[-0.17, 0.0, 0.009], [-0.1, 0.01, 0.014], [0.0, 0.006, 0.019], [0.1, 0.004, 0.02], [0.18, 0.02, 0.016], [0.25, 0.055, 0.01], [0.31, 0.1, 0.005]], 0.052);
+    line([[-0.15, -0.035, 0.005], [-0.07, -0.072, 0.008], [0.04, -0.078, 0.009], [0.14, -0.05, 0.009], [0.2, -0.012, 0.007], [0.26, 0.03, 0.004]], 0.035);
+    [[0.08, 0.035, 0.12, 0.085], [0.14, 0.03, 0.2, 0.075], [0.19, 0.045, 0.26, 0.11]].forEach(function (l) { line([[l[0], l[1], 0.008], [l[2], l[3], 0.004]], 0.05); });
+    line([[-0.16, 0.2, 0.008], [-0.04, 0.245, 0.013], [0.1, 0.25, 0.012], [0.22, 0.21, 0.008], [0.28, 0.16, 0.004]], 0.02);
+    put(CS.ball(0.018, 0.018, 0.01, { color: 0xf2c34e, rough: 0.2, metal: 0.6 }, 0, 0, 0), -0.19, -0.01, 0.03);                       // a speck of gold at the inner corner
+  }
+
   /* --------------------------------------------- 1. THE HENHOUSE HERD */
   function hen(p, x, y, z, s, hex, o) {
     var m = CS.models.hen({ hex: hex, pattern: o.pat || 0 }), g = add(p, new THREE.Group());
@@ -127,62 +230,87 @@ window.CS = window.CS || {};
   /* ------------------------------------------------- 3. STELLA MARIS */
   LOOKS.starfish = function () {
     var R = rig(), g = R.g, P = R.P;
-    var SK = { color: 0xff8248, rough: 0.55 }, SK_D = { color: 0xe05c28, rough: 0.6 }, SPOT = { color: 0xffd08a, rough: 0.5 };
-    // she stands on two of her arms
-    [-1, 1].forEach(function (s) {
-      for (var i = 0; i < 6; i++) { var k = i / 5, r = 0.75 - k * 0.45; add(g, CS.ball(r, r * 0.9, r * 0.72, SK, s * (0.5 + k * 1.1), 1.9 - k * 1.7, 0)); if (i > 0) add(g, CS.ball(0.13, 0.13, 0.08, SPOT, s * (0.5 + k * 1.1), 1.9 - k * 1.7, r * 0.68)); }
-    });
-    var body = P.body = pivot(g, 0, 2.0, 0);
-    add(body, CS.ball(1.35, 1.25, 0.85, SK, 0, 0.55, 0));
-    for (var d = 0; d < 14; d++) { var a = d * 2.4, rr = 0.35 + d * 0.06; add(body, CS.ball(0.1, 0.1, 0.06, SPOT, Math.sin(a) * rr, 0.5 + Math.cos(a) * rr * 0.9, -0.8 + rr * 0.1)); }
+    var SK = { color: 0xff8a3a, rough: 0.5 }, DOT = { color: 0xffc47e, rough: 0.45 }, PEARL = { color: 0xfff8f0, rough: 0.08 };
+    var C = 2.05, BODY = [[0, 0, 0], [1.18, 1.18, 0.95]];
+    // one plump, five-pointed star: the middle, the point on top and the two
+    // she stands on all melt into one soft body; every point ends in a round tip
+    var body = P.body = pivot(g, 0, C, 0);
+    add(body, CS.ball(1.18, 1.18, 0.86, SK, 0, 0, 0));
+    function point(p, ang, len, r0, r1, x0, y0) {
+      var dx = Math.cos(ang), dy = Math.sin(ang);
+      for (var i = 0; i <= 8; i++) { var u = i / 8, r = r0 + (r1 - r0) * Math.pow(u, 0.8); add(p, CS.ball(r, r, r * 0.74, SK, x0 + dx * len * u, y0 + dy * len * u, 0)); }
+      // a row of pale freckles down the middle of the point, like a real starfish
+      for (var d = 0; d < 3; d++) { var v = 0.42 + d * 0.2, rr = r0 + (r1 - r0) * Math.pow(v, 0.8); add(p, CS.ball(0.075 - d * 0.01, 0.075 - d * 0.01, 0.03, DOT, x0 + dx * len * v, y0 + dy * len * v, rr * 0.72)); }
+    }
+    point(body, Math.PI / 2, 1.85, 0.92, 0.36, 0, 0.1);
+    point(body, Math.PI * 1.3, 1.9, 0.92, 0.42, -0.1, -0.1);
+    point(body, -Math.PI * 0.3, 1.9, 0.92, 0.42, 0.1, -0.1);
+    // the other two points are her arms, and wave about as arms do
     ['armL', 'armR'].forEach(function (id, k) {
-      var s = k ? 1 : -1, a = P[id] = pivot(body, s * 0.95, 0.95, 0);
-      for (var i = 0; i < 6; i++) { var u = i / 5, r = 0.6 - u * 0.36; add(a, CS.ball(r, r, r * 0.75, SK, s * u * 0.6, -u * 1.75, 0)); if (i) add(a, CS.ball(0.11, 0.11, 0.07, SPOT, s * u * 0.6, -u * 1.75, r * 0.7)); }
-      for (var b = 0; b < 8; b++) add(a, CS.ball(0.1, 0.1, 0.1, { color: 0xfff8f0, rough: 0.1 }, s * 0.42 + Math.sin(b * 0.785) * 0.3, -1.2, Math.cos(b * 0.785) * 0.3));
+      var s = k ? 1 : -1, a = P[id] = pivot(body, s * 0.55, 0.2, 0), ang = k ? 0.32 : Math.PI - 0.32;
+      point(a, ang, 1.75, 0.8, 0.36, 0, 0);
     });
-    // pearls, and a feather boa of seaweed
-    for (var p = 0; p < 13; p++) { var pa = -1.2 + p * 0.2; add(body, CS.ball(0.13, 0.13, 0.13, { color: 0xfff8f0, rough: 0.08 }, Math.sin(pa) * 0.85, 0.95 - Math.cos(pa) * 0.42, 0.72 + Math.cos(pa) * 0.12)); }
-    for (var w = 0; w < 12; w++) add(body, CS.ball(0.24, 0.2, 0.22, { color: w % 2 ? 0x3a9a6a : 0x58c088, tex: 'fluff', rough: 0.9 }, -1.3 + w * 0.236, 1.35 - Math.abs(w - 5.5) * 0.07, 0.35 + Math.sin(w) * 0.1));
-    var head = P.head = pivot(body, 0, 1.5, 0.05);
-    for (var i = 0; i < 5; i++) { var u = i / 4, r = 0.95 - u * 0.62; add(head, CS.ball(r, r * 0.72, r * 0.78, SK, 0, 0.1 + u * 1.75, 0)); }
-    eyes(head, 0.36, 0.34, 0.62, 0.25, { lash: true, iris: 0x2a9ac0 });
-    [-1, 1].forEach(function (s) { var sh = add(head, CS.ball(0.27, 0.12, 0.12, { color: 0x4ac0d8, rough: 0.4 }, s * 0.36, 0.62, 0.66)); sh.rotation.z = -s * 0.15; add(head, CS.ball(0.16, 0.1, 0.06, { color: 0xff5a7a, rough: 0.7 }, s * 0.66, 0.02, 0.6)); });
-    var LIP = { color: 0xd8204a, rough: 0.2 };
-    maw(P, head, 0.34, -0.12, 0.72, LIP);
-    add(head, CS.ball(0.34, 0.09, 0.16, LIP, 0, -0.06, 0.82)); add(head, CS.ball(0.045, 0.045, 0.03, INK, 0.42, -0.06, 0.76));
-    // tiara of shells
-    [-2, -1, 0, 1, 2].forEach(function (k) { var s = add(head, CS.ball(0.12, 0.28 - Math.abs(k) * 0.04, 0.08, k % 2 ? { color: 0xffd0e0, rough: 0.2 } : GOLD, k * 0.2, 1.14 - Math.abs(k) * 0.08, 0.62 - Math.abs(k) * 0.06)); s.rotation.z = -k * 0.28; });
-    return { group: g, parts: P, scale: 1.1, arrive: 'rise', lightColor: 0x8af0ff, lightY: 3.4, puff: 0x9fe8f8, pose: { lz: -0.35, rz: 0.35 } };
+    // the face sits right in the middle of her, as a starfish's should
+    var head = P.head = pivot(body, 0, 0, 0);
+    var twinkle = sparkleEyes(head, BODY, 0.38, 0.22, 0.23, 0.31, { dark: 0x2a1424, iris: 0x7a3a2a, lash: true });
+    [-1, 1].forEach(function (s) { onHead(add(head, new THREE.Group()), BODY, CS.ball(0.19, 0.11, 0.03, { color: 0xff5a6a, rough: 0.7, opacity: 0.75 }, 0, 0, 0), s * 0.66, -0.16, 0.01); });
+    var talk = softMouth(P, head, BODY, -0.24, { w: 0.2, line: 0x7a2418, smile: 0.06, tongue: 0xff7a8a });
+    // a tiara of shells, set at the foot of her top point
+    var tia = add(head, new THREE.Group());
+    [-2, -1, 0, 1, 2].forEach(function (k) {
+      var sh = onHead(add(tia, new THREE.Group()), BODY, CS.ball(0.1, 0.2 - Math.abs(k) * 0.035, 0.06, k % 2 ? { color: 0xffd6e6, rough: 0.25 } : GOLD, 0, 0, 0), k * 0.15, 0.86 - Math.abs(k) * 0.07, 0.02, -k * 0.3);
+      if (!k) onHead(add(tia, new THREE.Group()), BODY, CS.ball(0.06, 0.07, 0.04, { color: 0x4ac8e8, rough: 0.1 }, 0, 0, 0), 0, 0.84, 0.08);
+    });
+    return { group: g, parts: P, scale: 1.08, arrive: 'rise', lightColor: 0x8af0ff, lightY: 3.4, puff: 0x9fe8f8, pose: { lz: 0.1, rz: -0.1 },
+      anim: function (B, t) { talk(P.jaw.rotation.x); twinkle(t); P.head.rotation.set(0, P.head.rotation.y * 0.12, 0); } };
   };
 
   /* ------------------------------------------------ 4. OLD MIREBELLY */
   LOOKS.swamp = function () {
     var R = rig(), g = R.g, P = R.P;
-    var MUD = { color: 0x6a5230, rough: 0.35 }, MUD_D = { color: 0x4e3a20, rough: 0.4 }, MOSS = { color: 0x7aa040, tex: 'fluff', rough: 1 };
-    for (var i = 0; i < 10; i++) { var a = i / 10 * 6.283; add(g, CS.ball(0.7 + hash(i) * 0.3, 0.32, 0.6, i % 2 ? MUD : MUD_D, Math.sin(a) * 1.7, 0.14, Math.cos(a) * 1.3)); }
+    var SKIN = { color: 0xa8e05a, rough: 0.42 }, SKIN_D = { color: 0x86c440, rough: 0.45 }, BELLY = { color: 0xf4f6c0, rough: 0.5 }, PAD = { color: 0x6aae4a, rough: 0.5 };
+    // he sits on a lily pad the size of a pond, in a ring of soft mud
+    var lp = add(g, CS.cyl(2.6, 2.6, 0.12, PAD, 0, 0.08, 0, 40)); lp.scale.z = 0.86;
+    add(g, CS.box(0.9, 0.14, 0.5, { color: 0x6a5232, rough: 0.6 }, 0, 0.05, 2.15)).rotation.y = 0.1;
+    for (var v = 0; v < 8; v++) { var va = v / 8 * 6.283; add(g, CS.box(2.3, 0.02, 0.03, { color: 0x86c060, rough: 0.5 }, Math.cos(va) * 1.15, 0.15, Math.sin(va) * 1.0)).rotation.y = -va; }
+    [[-1.9, 1.3, 0.3], [2.1, 1.0, -0.2], [1.6, -1.6, 0.6]].forEach(function (f, i) { for (var k = 0; k < 8; k++) { var fa = k * 0.785; var pe = add(g, CS.ball(0.09, 0.22, 0.05, { color: i % 2 ? 0xfff0f6 : 0xffb6d6, rough: 0.5 }, f[0] + Math.sin(fa) * 0.12, 0.3, f[1] + Math.cos(fa) * 0.12)); pe.rotation.set(Math.cos(fa) * 0.9, 0, -Math.sin(fa) * 0.9); } add(g, CS.ball(0.08, 0.08, 0.08, { color: 0xffe066, rough: 0.4 }, f[0], 0.32, f[1])); });
     var body = P.body = pivot(g, 0, 0.2, 0);
-    add(body, CS.ball(2.0, 1.35, 1.6, MUD, 0, 1.0, 0)); add(body, CS.ball(1.65, 1.4, 1.35, MUD, 0, 2.0, 0));
-    add(body, CS.ball(1.15, 1.05, 0.7, { color: 0x8a7046, rough: 0.35 }, 0, 1.35, 1.1));
-    for (var d = 0; d < 9; d++) add(body, CS.ball(0.14, 0.3, 0.14, MUD_D, Math.sin(d * 0.9 + 0.3) * 1.75, 1.0 - hash(d) * 0.4, Math.cos(d * 0.9 + 0.3) * 1.35));
-    for (var m = 0; m < 14; m++) { var ma = m * 2.4; add(body, CS.ball(0.42, 0.24, 0.4, MOSS, Math.sin(ma) * 1.25, 2.8 + hash(m) * 0.25, Math.cos(ma) * 0.95 - 0.1)); }
-    // reeds and a lily growing on his back
-    for (var r = 0; r < 7; r++) { var rx = -1.0 + r * 0.33; var st = add(body, CS.cyl(0.04, 0.05, 1.3, { color: 0x7a9a3a }, rx, 3.4, -0.7, 6)); st.rotation.z = (r - 3) * -0.07; if (r % 2) add(body, CS.ball(0.09, 0.26, 0.09, { color: 0x6a4224 }, rx + (r - 3) * 0.05, 4.05, -0.7)); }
-    ['armL', 'armR'].forEach(function (id, k) {
-      var s = k ? 1 : -1, a = arm(P, id, body, s, 1.65, 2.3, 0.2, MUD, 1.7, 0.42, MUD_D);
-      add(a, CS.ball(0.5, 0.3, 0.45, MOSS, 0, 0.05, 0)); [-0.2, 0, 0.2].forEach(function (x) { add(a, CS.ball(0.13, 0.28, 0.13, MUD_D, x, -1.98, 0.22)); });
+    // one round, sat-down frog: a pear of a body, a pale tummy, big back legs folded at his sides
+    add(body, CS.ball(1.75, 1.45, 1.5, SKIN, 0, 1.3, -0.1)); add(body, CS.ball(1.5, 1.1, 1.3, SKIN, 0, 2.35, 0.05));
+    add(body, CS.ball(1.25, 1.2, 0.8, BELLY, 0, 1.3, 0.85));
+    [-1, 1].forEach(function (s) {
+      add(body, CS.ball(0.95, 0.75, 1.15, SKIN, s * 1.35, 0.7, -0.15));                                  // haunch
+      for (var t = 0; t < 4; t++) add(body, CS.ball(0.26, 0.12, 0.42, SKIN, s * (1.35 + (t - 1.5) * 0.3), 0.1, 1.05 + Math.abs(t - 1.5) * -0.12));      // long webbed toes
+      for (var t2 = 0; t2 < 4; t2++) add(body, CS.ball(0.13, 0.11, 0.13, SKIN_D, s * (1.35 + (t2 - 1.5) * 0.32), 0.12, 1.42 - Math.abs(t2 - 1.5) * 0.12));
+      // a few darker freckles over his back
+      [[0.5, 2.7, -0.6], [1.0, 2.1, -0.85], [0.3, 1.6, -1.35], [1.45, 1.2, -0.85]].forEach(function (q, i) { add(body, CS.ball(0.17 - i * 0.02, 0.17 - i * 0.02, 0.07, SKIN_D, s * q[0], q[1], q[2])); });
     });
-    var head = P.head = pivot(body, 0, 3.05, 0.45);
-    add(head, CS.ball(1.15, 0.78, 0.95, MUD, 0, 0.1, 0));
-    // eyes up on stalks, like something that waits under water
-    [-1, 1].forEach(function (s) { add(head, CS.ball(0.36, 0.42, 0.34, MUD, s * 0.55, 0.75, 0.2)); });
-    eyes(head, 0.55, 0.86, 0.42, 0.26, { iris: 0xc8d83a, brow: MOSS, tilt: 0.25 });
-    maw(P, head, 0.85, -0.12, 0.55, MUD_D, { teeth: true });
-    [-1, 1].forEach(function (s) { add(head, CS.ball(0.07, 0.05, 0.05, INK, s * 0.16, 0.28, 0.9)); });
-    add(head, CS.cyl(0.6, 0.6, 0.06, { color: 0x5a9a3a, rough: 0.5 }, 0.1, 0.98, -0.2, 16)); for (var l = 0; l < 7; l++) { var pe = add(head, CS.ball(0.1, 0.24, 0.06, { color: 0xffb0d4, rough: 0.5 }, 0.1 + Math.sin(l * 0.9) * 0.18, 1.18, -0.2 + Math.cos(l * 0.9) * 0.18)); pe.rotation.set(Math.cos(l * 0.9) * 0.6, 0, -Math.sin(l * 0.9) * 0.6); }
-    add(head, CS.ball(0.1, 0.1, 0.1, GOLD, 0.1, 1.16, -0.2));
-    napkin(body, 1.0, 0.75, 0, 2.5, 1.22, -0.2);
-    return { group: g, parts: P, scale: 1.08, arrive: 'rise', lightColor: 0xc8ff8a, lightY: 3.2, puff: 0x8a9a5a, pose: { lz: -0.2, rz: 0.2 },
-      anim: function (B, t, dt, k) { if (Math.random() < dt * 1.6) { var p = B.g.position; k.cloud(p.x + (Math.random() - 0.5) * 3, 0.4, p.z + 1.2, 1, { color: 0xa8b870, size: 0.3, spread: 0.3, rise: 0.8, life: 1.2, opacity: 0.4 }); } } };
+    ['armL', 'armR'].forEach(function (id, k) {
+      var s = k ? 1 : -1, a = arm(P, id, body, s, 1.2, 2.2, 0.55, SKIN, 1.25, 0.3, SKIN);
+      [-0.24, 0, 0.24].forEach(function (x) { add(a, CS.ball(0.12, 0.1, 0.12, SKIN_D, x, -1.32, 0.3)); });                 // round toe pads
+    });
+    // a wide, round head with the eyes up on top, the way frogs wear them
+    var head = P.head = pivot(body, 0, 3.0, 0.3), HEAD = [[0, 0.1, 0], [1.45, 0.95, 1.15]];
+    add(head, CS.ball(1.45, 0.95, 1.15, SKIN, 0, 0.1, 0));
+    var DOME = [[0, 0, 0], [0.55, 0.55, 0.5]], twinkle = [];
+    [-1, 1].forEach(function (s) {
+      var d = add(head, new THREE.Group()); d.position.set(s * 0.68, 0.82, 0.35);
+      add(d, CS.ball(0.55, 0.55, 0.5, SKIN, 0, 0, 0));
+      twinkle.push(sparkleEyes(d, DOME, 0, 0.04, 0.33, 0.37, { dark: 0x1e1a2a, iris: 0x8ad86a, side: s }));
+    });
+    [-1, 1].forEach(function (s) { onHead(add(head, new THREE.Group()), HEAD, CS.ball(0.26, 0.15, 0.04, { color: 0xff8a9a, rough: 0.7, opacity: 0.8 }, 0, 0, 0), s * 0.95, -0.02, 0.01); });
+    [-1, 1].forEach(function (s) { onHead(add(head, new THREE.Group()), HEAD, CS.ball(0.045, 0.035, 0.02, { color: 0x3a6a2a, rough: 0.5 }, 0, 0, 0), s * 0.18, 0.42, 0.01); });          // nostrils
+    var talk = softMouth(P, head, HEAD, 0.05, { w: 0.72, line: 0x3a6a2a, smile: 0.13, tongue: 0xff8aa0 });
+    // his lily-pad crown, with the pink water lily still on it
+    add(head, CS.cyl(0.6, 0.6, 0.06, { color: 0x5a9a3a, rough: 0.5 }, 0.0, 1.02, -0.35, 16)).rotation.x = -0.15;
+    for (var l = 0; l < 7; l++) { var pe = add(head, CS.ball(0.1, 0.24, 0.06, { color: 0xffb0d4, rough: 0.5 }, Math.sin(l * 0.9) * 0.18, 1.22, -0.35 + Math.cos(l * 0.9) * 0.18)); pe.rotation.set(Math.cos(l * 0.9) * 0.6, 0, -Math.sin(l * 0.9) * 0.6); }
+    add(head, CS.ball(0.1, 0.1, 0.1, GOLD, 0, 1.2, -0.35));
+    napkin(body, 1.0, 0.75, 0, 2.15, 1.28, -0.2);
+    return { group: g, parts: P, scale: 1.04, arrive: 'rise', lightColor: 0xd8ff9a, lightY: 3.2, puff: 0xb8d890, pose: { lz: -0.2, rz: 0.2 },
+      anim: function (B, t, dt, k) {
+        talk(P.jaw.rotation.x); twinkle[0](t); twinkle[1](t + 1.3);
+        if (Math.random() < dt * 1.2) { var p = B.g.position; k.cloud(p.x + (Math.random() - 0.5) * 3, 0.4, p.z + 1.2, 1, { color: 0xd8ecb0, size: 0.3, spread: 0.3, rise: 0.8, life: 1.2, opacity: 0.35 }); }
+      } };
   };
 
   /* -------------------------------------------------- 6. MAYOR CLUBB */
@@ -250,10 +378,12 @@ window.CS = window.CS || {};
     // the striped headcloth
     for (var i = 0; i < 12; i++) add(head, new THREE.Mesh(drape(i / 12, (i + 1) / 12), CS.mat({ color: (i % 2 ? LAP : GOLD).color, rough: 0.4, metal: i % 2 ? 0 : 0.3, side: true })));
     add(head, CS.cyl(0.86, 0.86, 0.18, GOLD, 0, 0.72, 0.02, 24)); strut(head, [0, 0.74, 0.84], [0, 1.2, 0.95], 0.09, 0.06, GOLD); add(head, CS.ball(0.16, 0.2, 0.1, TEAL, 0, 1.24, 0.95));
-    eyes(head, 0.32, 0.26, 0.66, 0.2, { iris: 0x2a8a60, lash: true }); [-1, 1].forEach(function (s) { var k = add(head, CS.box(0.5, 0.05, 0.06, INK, s * 0.46, 0.46, 0.68)); k.rotation.z = s * 0.12; k = add(head, CS.box(0.34, 0.045, 0.06, INK, s * 0.62, 0.2, 0.62)); k.rotation.z = -s * 0.25; add(head, CS.cone(0.22, 0.4, { color: 0xecc080, rough: 0.7 }, s * 0.55, 1.1, -0.1, 4)); });
-    add(head, CS.ball(0.12, 0.09, 0.1, { color: 0x8a4a3a, rough: 0.4 }, 0, 0.02, 0.8)); maw(P, head, 0.3, -0.24, 0.72, { color: 0xecc080, rough: 0.6 }); add(head, CS.ball(0.26, 0.06, 0.1, { color: 0xc83a4a, rough: 0.3 }, 0, -0.18, 0.82));
+    // a queen's face: almond eyes lined in kohl, and a cat's mouth
+    var EGG = [[0, 0.12, 0.06], [0.8, 0.84, 0.74]];
+    [-1, 1].forEach(function (s) { kohlEye(head, EGG, s, 0.3, 0.3); add(head, CS.cone(0.22, 0.4, { color: 0xecc080, rough: 0.7 }, s * 0.55, 1.1, -0.1, 4)); });
+    var talk = catMouth(P, head, EGG, 0.0, { nose: 0xd8807a });
     napkin(body, 0.85, 0.65, 0, 2.1, 1.05, -0.2);
-    return { group: g, parts: P, scale: 1.08, arrive: 'drop', lightColor: 0xffe08a, lightY: 3.6, puff: 0xf0d090, anim: function (B, t) { P.tail.rotation.z = Math.sin(t * 1.2) * 0.18; P.tail.rotation.y = Math.sin(t * 0.8) * 0.3; } };
+    return { group: g, parts: P, scale: 1.08, arrive: 'drop', lightColor: 0xffe08a, lightY: 3.6, puff: 0xf0d090, anim: function (B, t) { talk(P.jaw.rotation.x); P.tail.rotation.z = Math.sin(t * 1.2) * 0.18; P.tail.rotation.y = Math.sin(t * 0.8) * 0.3; } };
   };
 
   /* ------------------------------------------------ 8. SIR SCOOPS-A-LOT */
@@ -274,7 +404,7 @@ window.CS = window.CS || {};
     });
     var head = P.head = pivot(body, 0, 4.0, 0);
     scoop(head, 1.14, 0.15, 0xffb8d0, 10); eyes(head, 0.4, 0.28, 1.04, 0.25, { brow: STEEL }); [-1, 1].forEach(function (s) { add(head, CS.ball(0.17, 0.11, 0.07, { color: 0xff7aa0, rough: 0.7 }, s * 0.76, 0.02, 0.96)); });
-    maw(P, head, 0.4, -0.18, 1.1, { color: 0xffb8d0, rough: 0.45 });
+    P.jaw = pivot(head, 0, -0.18, 0.9); P.mouth = pivot(head, 0, -0.25, 1.2);           // no mouth: he is a knight, and knights do not chatter
     scoop(head, 0.84, 1.12, 0xfff4dc, 9); for (var sp = 0; sp < 16; sp++) { var sa = sp * 2.4; add(head, CS.box(0.16, 0.05, 0.05, { color: [0xff5a8a, 0x5ac8ff, 0xffd03a, 0x7ad86a][sp % 4], rough: 0.4 }, Math.sin(sa) * 0.62, 1.5 - (sp % 5) * 0.07, Math.cos(sa) * 0.62)).rotation.set(0, sa, 0.5); }
     add(head, CS.ball(0.32, 0.31, 0.32, { color: 0xe8183a, rough: 0.08 }, 0, 1.98, 0)); var stem = add(head, CS.cyl(0.03, 0.03, 0.5, { color: 0x5a8a34 }, 0.1, 2.4, 0, 6)); stem.rotation.z = -0.4;
     var waf = add(head, CS.box(0.12, 1.0, 0.5, WAF, -0.75, 1.6, -0.2)); waf.rotation.z = 0.5;
@@ -331,11 +461,12 @@ window.CS = window.CS || {};
     add(head, CS.ball(0.82, 0.78, 0.74, SKIN, 0, 0.1, 0));
     [[0, 0.9, -0.15, 0.62], [0.5, 0.65, -0.1, 0.46], [-0.5, 0.65, -0.1, 0.46], [0.78, 0.2, -0.12, 0.38], [-0.78, 0.2, -0.12, 0.38], [0, 1.45, -0.15, 0.42], [0, 0.35, -0.5, 0.75]].forEach(function (h) { add(head, CS.ball(h[3], h[3] * 0.9, h[3], HAIR, h[0], h[1], h[2])); });
     eyes(head, 0.3, 0.18, 0.62, 0.18, { iris: 0x8a5ad8, lash: true }); [-1, 1].forEach(function (s) { add(head, CS.torus(0.27, 0.03, 0, GOLD, s * 0.3, 0.17, 0.76)); add(head, CS.ball(0.17, 0.12, 0.08, { color: 0xff9ab0, rough: 0.8 }, s * 0.55, -0.08, 0.58)); var ear = add(head, CS.cone(0.12, 0.4, SKIN, s * 0.92, 0.2, 0.05, 6)); ear.rotation.z = -s * 1.1; });
-    add(head, CS.ball(0.13, 0.12, 0.13, { color: 0xffb8a8, rough: 0.6 }, 0, -0.02, 0.78)); maw(P, head, 0.27, -0.28, 0.66, { color: 0xffd0b8, rough: 0.6 }); add(head, CS.ball(0.24, 0.06, 0.09, { color: 0xe0508a, rough: 0.3 }, 0, -0.22, 0.74));
+    add(head, CS.ball(0.13, 0.12, 0.13, { color: 0xffb8a8, rough: 0.6 }, 0, -0.02, 0.78));
+    var talk = softMouth(P, head, [[0, 0.1, 0], [0.82, 0.78, 0.74]], -0.29, { w: 0.2, lips: 0xe0608e, smile: 0.035 });
     add(head, CS.torus(0.42, 0.06, 0, GOLD, 0, 1.28, -0.1)).rotation.x = Math.PI / 2; [-0.26, 0, 0.26].forEach(function (x) { add(head, CS.cone(0.08, x ? 0.28 : 0.42, GOLD, x, 1.48, 0.25, 5)); });
     napkin(body, 0.7, 0.5, 0, 2.6, 0.72, -0.35);
     return { group: g, parts: P, scale: 1.12, arrive: 'fly', float: true, lightColor: 0xffc0ff, lightY: 3.8, puff: 0xffd8ff,
-      anim: function (B, t, dt, k) { var f = Math.sin(t * (B.state === 'arrive' ? 26 : 11)) * 0.28; P.wingL.rotation.y = 0.35 + f; P.wingR.rotation.y = -0.35 - f; P.star.rotation.z = t * 1.4; if (Math.random() < dt * 7) { var w = k.worldOf(P.star); CS.fx.spawn(w.x, w.y, w.z, { color: CS.pick([0xfff0a0, 0xffc0f4, 0xc0f0ff]), life: 1.2, vy: 0.4, g: -0.5 }); } } };
+      anim: function (B, t, dt, k) { talk(P.jaw.rotation.x); var f = Math.sin(t * (B.state === 'arrive' ? 26 : 11)) * 0.28; P.wingL.rotation.y = 0.35 + f; P.wingR.rotation.y = -0.35 - f; P.star.rotation.z = t * 1.4; if (Math.random() < dt * 7) { var w = k.worldOf(P.star); CS.fx.spawn(w.x, w.y, w.z, { color: CS.pick([0xfff0a0, 0xffc0f4, 0xc0f0ff]), life: 1.2, vy: 0.4, g: -0.5 }); } } };
   };
 
   /* ------------------------------------------------ 12. EMPEROR ZORP */

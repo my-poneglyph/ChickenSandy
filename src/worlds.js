@@ -134,9 +134,9 @@ window.CS = window.CS || {};
       levels: ['Lily Pad Landing', 'Bullrush Bend', 'Firefly Hollow', 'The Deep Bog'],
       boss: {
         id: 'swamp', look: 'swamp', css: '#8ab04a', pron: 'him',
-        name: 'Old Mirebelly', title: 'The Beast of the Bog',
+        name: 'Old Mirebelly', title: 'The Big Frog of the Bog',
         story: [
-          'Old Mirebelly is nine parts mud and one part stomach. He has been sitting on the only road out of the valley since before there was a road.',
+          'Old Mirebelly is the biggest frog in the valley, and nine tenths of him is tummy. He has been sitting on the only road out of the valley since before there was a road.',
           'He will move when he is full. Nobody has ever found out when that is.'
         ],
         quirk: { name: 'Mudslinger', text: 'He flings mud when he is excited, and buries a station for a few seconds. Big, saucy plates.' },
