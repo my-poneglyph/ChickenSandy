@@ -23,28 +23,46 @@ window.CS = window.CS || {};
     patience: { base: 1, how: 'mul' },
     cups:     { base: 3, how: 'max' },
     orders:   { base: 0, how: 'add' },
-    tips:     { base: 1, how: 'mul' }
+    tips:     { base: 1, how: 'mul' },
+    // the bosses' gifts (tales.js)
+    wage:       { base: 1, how: 'mul' },     // what the helpers' wages come to
+    crewAct:    { base: 1, how: 'mul' },     // how long a helper takes at a station
+    crewSpeed:  { base: 1, how: 'mul' },     // how fast the helpers walk
+    skillCap:   { base: 0, how: 'add' },     // extra ranks on every one of Biscuit's skills
+    happy:      { base: 0, how: 'add' },     // extra happiness in the dining room
+    frenzyCool: { base: 1, how: 'mul' }      // Feather Frenzy's recharge time
   };
 
   function blank() {
     return {
       v: 1,
       wallet: 0,
-      day: 1,
+      reached: 1,       // the newest plate open on the map, 1..CS.LEVEL_COUNT
+      at: 1,            // the plate Biscuit is standing on
+      done: {},         // level number -> best stars, for every one cooked
+      seen: [],         // story beats told: 'p', 'r3' (island uncovered), 'a3' (arrived)
+      rescued: false,
       owned: [],        // upgrade ids bought (gear + land)
       stock: {},        // partId -> how many bought but not yet placed
       staff: [],        // [{ kind, training: [id, ...] }]
       layout: null,     // CS.layout.serialize()
       career: { days: 0, served: 0, earned: 0, tips: 0, best: 0 },
-      bosses: [],       // ids of the castle bosses fed, first time round
-      bossDays: [],     // every boss day beaten, so a lap's bosses gate too
+      bosses: [],       // ids of the bosses fed, first time round
       decor: { floor: null, wall: null },   // which owned floor and wallpaper are on show
       chef: blankChef()
     };
   }
 
-  /* Sandy's own progress: experience, level, unspent points, skill ranks. */
+  /* Biscuit's own progress: experience, level, unspent points, skill ranks. */
   function blankChef() { return { xp: 0, level: 1, points: 0, skills: {} }; }
+
+  /* A shop from before there was a map counted days in one long line. Put it
+     on the plate where the same things are being learnt; the shifts behind it
+     count as cooked, and the bosses it walked past are still hungry. */
+  function fromDays(s, day) {
+    s.reached = s.at = day <= 4 ? Math.max(1, day) : day <= 8 ? day + 1 : 11;
+    for (var n = 1; n < s.reached; n++) if (!CS.isBossLevel(n)) s.done[n] = 1;
+  }
 
   function skillDef(id) {
     for (var i = 0; i < CS.SKILLS.length; i++) if (CS.SKILLS[i].id === id) return CS.SKILLS[i];
@@ -58,6 +76,10 @@ window.CS = window.CS || {};
     // a boss's trophy is owned the same way a piece of gear is
     for (var j = 0; j < CS.TROPHIES.length; j++) {
       if (CS.TROPHIES[j].id === id) return CS.TROPHIES[j];
+    }
+    // and so is the gift each one sends after it
+    for (var k = 0; k < (CS.GIFTS || []).length; k++) {
+      if (CS.GIFTS[k].id === id) return CS.GIFTS[k];
     }
     return null;
   }
@@ -79,10 +101,16 @@ window.CS = window.CS || {};
 
       var s = blank();
       s.wallet = typeof d.wallet === 'number' && isFinite(d.wallet) ? Math.max(0, d.wallet) : 0;
-      s.day = Math.max(1, parseInt(d.day, 10) || 1);
+      if (d.reached === undefined) fromDays(s, parseInt(d.day, 10) || 1);
+      else {
+        s.reached = CS.clamp(parseInt(d.reached, 10) || 1, 1, CS.LEVEL_COUNT);
+        s.at = CS.clamp(parseInt(d.at, 10) || 1, 1, s.reached);
+        for (var n in d.done || {}) if (+n >= 1 && +n <= s.reached) s.done[+n] = CS.clamp(parseInt(d.done[n], 10) || 0, 0, 3);
+        s.seen = (d.seen || []).filter(function (x) { return typeof x === 'string'; });
+        s.rescued = !!d.rescued;
+      }
       s.owned = (d.owned || []).filter(upgrade);
       s.bosses = (d.bosses || []).filter(function (id) { return typeof id === 'string'; });
-      s.bossDays = (d.bossDays || []).filter(function (n) { return typeof n === 'number'; });
       s.stock = d.stock && typeof d.stock === 'object' ? d.stock : {};
       if (d.decor && typeof d.decor === 'object') {
         ['floor', 'wall'].forEach(function (k) {
@@ -94,7 +122,7 @@ window.CS = window.CS || {};
       if (d.career) for (var k in s.career) {
         if (typeof d.career[k] === 'number') s.career[k] = d.career[k];
       }
-      // saves from before the chef could level up simply start her at 1
+      // saves from before the chef could level up simply start him at 1
       if (d.chef && typeof d.chef === 'object') {
         s.chef.xp = Math.max(0, +d.chef.xp || 0);
         s.chef.level = Math.max(1, parseInt(d.chef.level, 10) || 1);
@@ -102,15 +130,20 @@ window.CS = window.CS || {};
         var sk = d.chef.skills || {};
         CS.SKILLS.forEach(function (def) {
           var r = parseInt(sk[def.id], 10) || 0;
-          if (r > 0) s.chef.skills[def.id] = Math.min(def.max, r);
+          if (r > 0) s.chef.skills[def.id] = Math.min(def.max + 1, r);
         });
       }
       E.state = s;
+      // a shop that fed bosses before they sent gifts gets them now
+      CS.WORLDS.forEach(function (w) { if (s.bosses.indexOf(w.boss.id) >= 0) E.grant(w.boss.gift); });
 
       // The layout has the last word on whether a save is usable: if it will
       // not load cleanly, layout.js falls back to the starting kitchen and we
       // keep the wallet rather than throwing the whole save away.
       CS.layout.load(d.layout);
+      // cheese came later: an older kitchen has no board for it yet
+      var cheese = upgrade('cheese');
+      if (cheese && !E.partCount(cheese) && !CS.layout.addToWall('E')) s.stock.cheese = 1;
       E.state.layout = CS.layout.serialize();
       return true;
     },
@@ -149,7 +182,7 @@ window.CS = window.CS || {};
     has: function (id) { return E.state.owned.indexOf(id) >= 0; },
 
     /* How happy the dining room makes people: every piece of decor on show,
-       plus a point for each castle boss trophy in the cabinet. */
+       plus a point for each boss trophy in the cabinet. */
     happiness: function () {
       var n = 0;
       E.state.owned.forEach(function (id) {
@@ -158,7 +191,7 @@ window.CS = window.CS || {};
         if (u.slot && E.state.decor[u.slot] !== id) return;     // owned, but not on show
         n += u.happy;
       });
-      return n + E.trophies().length * CS.HAPPY.perTrophy;
+      return n + E.trophies().length * CS.HAPPY.perTrophy + E.mod('happy');
     },
 
     /* Put an owned floor or wallpaper on show (or `null` for the original). */
@@ -254,12 +287,14 @@ window.CS = window.CS || {};
       return def ? (E.state.chef.skills[id] || 0) * def.per : 0;
     },
     skillRank: function (id) { return E.state.chef.skills[id] || 0; },
+    /* How many ranks a skill has: a knight trains one further. */
+    skillMax: function (id) { var def = skillDef(id); return def ? def.max + E.mod('skillCap') : 0; },
 
     learn: function (id) {
       var def = skillDef(id), c = E.state.chef;
       if (!def) return { ok: false, why: '' };
       var r = c.skills[id] || 0;
-      if (r >= def.max) return { ok: false, why: 'Mastered' };
+      if (r >= E.skillMax(id)) return { ok: false, why: 'Mastered' };
       if (c.points < 1) return { ok: false, why: 'Needs a skill point' };
       c.points--;
       c.skills[id] = r + 1;
@@ -272,11 +307,18 @@ window.CS = window.CS || {};
       var def = CS.STAFF_DEFS[kind];
       if (!def) return { ok: false, why: '' };
       if (E.hired(kind)) return { ok: false, why: 'Already on the payroll' };
+      if (!E.canMeet(kind)) return { ok: false, why: 'Feed ' + def.from + ' first' };
       if (E.state.wallet < def.hire) return { ok: false, why: 'Not enough money' };
       E.state.wallet = Math.round((E.state.wallet - def.hire) * 100) / 100;
       E.state.staff.push({ kind: kind, training: [] });
       E.save();
       return { ok: true };
+    },
+
+    /* Each helper is sent by a boss, and can be hired once that boss is fed. */
+    canMeet: function (kind) {
+      var def = CS.STAFF_DEFS[kind];
+      return !!def && (!def.boss || E.state.bosses.indexOf(def.boss) >= 0 || E.hired(kind));
     },
 
     hired: function (kind) {
@@ -316,6 +358,7 @@ window.CS = window.CS || {};
           });
           if (t.mult) for (var k in t.mult) out[k] *= t.mult[k];
         });
+        out.speed *= E.mod('crewSpeed'); out.act *= E.mod('crewAct');
         return out;
       });
     },
@@ -328,7 +371,7 @@ window.CS = window.CS || {};
         var w = (net || 0) * c.wageShare;
         if (w < c.wageMin) w = c.wageMin;
         if (w > c.wageMax) w = c.wageMax;
-        return n + w;
+        return n + w * E.mod('wage');
       }, 0);
       // front-of-house staff (the slushie server) are paid the same way
       E.frontOfHouse().forEach(function (u) {
@@ -459,7 +502,7 @@ window.CS = window.CS || {};
        goes in the wallet, and a shift that did not cover them simply banks
        nothing; it never reaches into the wallet to take what is already
        there. `passed` survives only to pick the wording and the stars. The
-       day does NOT advance here -- see `advance()`. */
+       way on does NOT open here -- see `finish()`. */
     settle: function () {
       var L = E.ledger;
       if (!L) return null;
@@ -482,33 +525,48 @@ window.CS = window.CS || {};
       return L;
     },
 
-    /* Move to the next day. Split out from settle() so the result screen can
-       offer "carry on" and "run that day again" as a real choice: a replay
-       keeps the money you already banked and does not skip the day. */
-    advance: function () {
-      E.state.day++;
+    /* Cooked level `n`, for `stars`. Keeps the best score, and opens the next
+       plate if this was the newest one; cooking an old plate again never
+       moves anything. Returns true if the way on has just opened. */
+    finish: function (n, stars) {
+      var s = E.state, opened = false;
+      s.done[n] = Math.max(s.done[n] || 0, stars);
+      if (n === s.reached && n < CS.LEVEL_COUNT) { s.reached = n + 1; opened = true; }
       E.save();
-      return E.state.day;
+      return opened;
+    },
+    done: function (n) { return E.state.done[n] !== undefined; },
+
+    /* Golden feathers: one from the princess for every island's boss fed. */
+    feathers: function () {
+      return CS.WORLDS.filter(function (w) { return E.done(w.last); }).length;
     },
 
     /* ------------------------------------------------------- the bosses
        A fed boss pays its bounty into the day's books (settle() banks it)
        and, the first time round, leaves its trophy. Returns the trophy if
        this was the first time, so the result card can show it off. */
-    bossBeaten: function (day) { return E.state.bossDays.indexOf(day) >= 0; },
-
-    beatBoss: function (boss, day) {
+    beatBoss: function (boss) {
       if (E.ledger) E.ledger.bounty = boss.bounty;
-      if (E.state.bossDays.indexOf(day) < 0) E.state.bossDays.push(day);
-      var first = E.state.bosses.indexOf(boss.id) < 0;
-      if (first) E.state.bosses.push(boss.id);
+      if (E.state.bosses.indexOf(boss.id) < 0) E.state.bosses.push(boss.id);
       var trophy = null;
       if (boss.trophy && !E.has(boss.trophy.id)) {
         E.state.owned.push(boss.trophy.id);
         trophy = boss.trophy;
       }
+      var gift = E.grant(boss.gift);
       E.save();
-      return trophy;
+      return { trophy: trophy, gift: gift };
+    },
+
+    /* A boss's gift, given once: it is owned (so its mod counts), and may
+       come with skill points or a piece of kit for the tray. */
+    grant: function (g) {
+      if (!g || E.has(g.id)) return null;
+      E.state.owned.push(g.id);
+      if (g.points) E.state.chef.points += g.points;
+      if (g.part) E.state.stock[g.part] = (E.state.stock[g.part] || 0) + 1;
+      return g;
     },
 
     trophies: function () {
@@ -529,6 +587,12 @@ window.CS = window.CS || {};
     return m && m[key] ? m[key] : 1;
   }
 
+  /* How the island this level is on bends the kitchen; 1 when it does not. */
+  CS.perk = function (key) {
+    var lv = CS.orders && CS.orders.level;
+    return lv && lv.perk && lv.perk[key] ? lv.perk[key] : 1;
+  };
+
   /* The fryer clock, after whatever you have bolted to the fryers. Everything
      that starts a basket goes through here rather than reading CS.COOK, so a
      Vented Basket speeds up the staff's baskets as well as yours. */
@@ -541,8 +605,8 @@ window.CS = window.CS || {};
     return {
       done: base.done, burnt: base.burnt, label: base.label,
       // and a boss can bend the fryers for the day (a dragon's breath, say)
-      cook: base.cook * E.mod('fryCook') * bossMod(lv, 'fryCook'),
-      grace: base.grace * E.mod('fryGrace') * gentle * (1 + E.skill('sizzle')) * bossMod(lv, 'fryGrace')
+      cook: base.cook * E.mod('fryCook') * bossMod(lv, 'fryCook') * CS.perk('fryCook'),
+      grace: base.grace * E.mod('fryGrace') * gentle * (1 + E.skill('sizzle')) * bossMod(lv, 'fryGrace') * CS.perk('fryGrace')
     };
   };
 

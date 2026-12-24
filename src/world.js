@@ -2,10 +2,11 @@
    Also owns the little particle pool used for sparks and spatter, and the
    soft steam and smoke puffs.
 
-   The look is a storybook castle kitchen: sandstone flags underfoot, pale
+   The look is a storybook cottage kitchen: sandstone flags underfoot, pale
    dressed-stone walls, honey-oak cabinets with limestone tops, stone stoves
-   with iron skillets over glowing coals, royal-blue banners, copper pans on
-   the wall and an arched window onto a castle on the hill. */
+   with iron skillets over glowing coals, pennants in the island's colours, copper pans
+   on the wall and an arched window onto wherever the kitchen has landed
+   (dressFor() has the island's part in it).                              */
 window.CS = window.CS || {};
 (function (CS) {
   'use strict';
@@ -21,6 +22,21 @@ window.CS = window.CS || {};
   var COPPER = { color: 0xc8744a, rough: 0.32, metal: 0.85 };
   var ROYAL = { color: 0x2f4f96, rough: 0.8 };
   var CREAM = { color: 0xf4ead6, rough: 0.8 };
+
+  /* Every island dresses the kitchen in its own colours. The option objects
+     above are read each time something is built, so changing them here, at the
+     top of a build, is all it takes. */
+  var PORCH = { color: 0x3c4a7a, rough: 1 };
+  function dressFor(look) {
+    OAK.color = look.wood;
+    LIME.color = look.top;
+    STONE.color = look.coping;
+    ROYAL.color = look.accent;
+    CREAM.color = look.cream;
+    PORCH.color = look.clear;
+    STONE_TINTS = look.stones;
+    MORTAR_TINT = look.mortar; PLINTH_TINT = look.plinth; COPING_TINT = look.coping;
+  }
 
   function glow(color) { return CS.mat({ color: color, basic: true }); }
   function put(parent, mesh) { parent.add(mesh); return mesh; }
@@ -118,6 +134,28 @@ window.CS = window.CS || {};
          [0.36, 0.08], [-0.22, 0.36], [0.2, 0.36]].forEach(function (p, i) {
           g.add(CS.ball(0.16, 0.14, 0.16, { color: c, rough: 0.25 }, p[0], top + 0.12, p[1]));
           put(g, CS.cone(0.05, 0.03, { color: 0x3f8f2a }, p[0], top + 0.27, p[1], 5)).rotation.y = i;
+        });
+      } else if (st.def.ing === 'cheese') {
+        // a golden wheel with a wedge cut out, a few slices fanned in front
+        var RIND = { color: CS.shade(c, -34), rough: 0.55 }, PASTE = { color: c, rough: 0.4 };
+        var wheel = new THREE.Group();
+        wheel.position.set(-0.04, top, -0.14);
+        g.add(wheel);
+        var arc = Math.PI * 2 - 0.95;
+        wheel.add(new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.34, 40, 1, false, 0.95, arc), CS.mat(RIND)));
+        wheel.children[0].position.y = 0.17;
+        wheel.add(new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.425, 0.352, 40, 1, false, 0.95, arc), CS.mat(PASTE)));
+        wheel.children[1].position.y = 0.17;
+        [0, 0.95].forEach(function (a) {             // the two cut faces
+          var cut = CS.box(0.012, 0.32, 0.44, PASTE, Math.sin(a) * 0.22, 0.17, Math.cos(a) * 0.22, 0);
+          cut.rotation.y = a;
+          wheel.add(cut);
+          [[0.12, 0.1], [0.28, 0.2], [0.36, 0.08]].forEach(function (h) {      // and the holes in them
+            wheel.add(CS.ball(0.032, 0.036, 0.032, { color: CS.shade(c, -46), rough: 0.7 }, Math.sin(a) * h[0], h[1], Math.cos(a) * h[0]));
+          });
+        });
+        [0, 1, 2].forEach(function (i) {
+          put(g, CS.box(0.34, 0.03, 0.34, { color: CS.shade(c, i * 9), rough: 0.35 }, 0.3 + i * 0.06, top + 0.02 + i * 0.03, 0.36)).rotation.y = 0.3 + i * 0.3;
         });
       } else if (CS.isThanksgiving) {
         // sweet corn on the cob, husks peeled back
@@ -325,7 +363,7 @@ window.CS = window.CS || {};
      lip. It stands `proud` out from the face. */
   function band(out, cx, cz, nx, nz, w, y, h, proud, tint) {
     var tx = Math.abs(nz), tz = Math.abs(nx), d = 0.3;
-    var m = CS.box(tx ? w : d, h, tz ? w : d, { round: 0.035 },
+    var m = CS.box(tx ? w : d, h, tz ? w : d, { round: 0.075 },
       cx + nx * (proud - d / 2), y + h / 2, cz + nz * (proud - d / 2));
     out.push(tinted(m, tint));
   }
@@ -348,7 +386,7 @@ window.CS = window.CS || {};
       stoneCourses(parts, cx, cz, nx, nz, T, from === 0 ? 0.26 : from, h);
       band(parts, cx, cz, nx, nz, T, h, 0.15, 0.12, COPING_TINT);
     });
-    parts.push(tinted(CS.box(T, 0.15, T, { round: 0.035 }, x, h + 0.075, z), COPING_TINT));
+    parts.push(tinted(CS.box(T, 0.15, T, { round: 0.075 }, x, h + 0.075, z), COPING_TINT));
     scene.add(stoneMesh(parts));
   }
 
@@ -415,10 +453,9 @@ window.CS = window.CS || {};
     var porch = CS.box(w + 3.0, 0.08, 4.0, { color: 0xffffff, tex: 'diningFloor' }, x, -0.05, z - 2.2);
     porch.receiveShadow = true;
     scene.add(porch);
-    var DUSK = { color: 0x3c4a7a, rough: 1 };
-    scene.add(CS.box(w + 4.4, 3.4, 0.4, DUSK, x, 1.7, z - 4.3));
-    scene.add(CS.box(0.4, 3.4, 4.4, DUSK, x - (w + 4.0) / 2, 1.7, z - 2.2));
-    scene.add(CS.box(0.4, 3.4, 4.4, DUSK, x + (w + 4.0) / 2, 1.7, z - 2.2));
+    scene.add(CS.box(w + 4.4, 3.4, 0.4, PORCH, x, 1.7, z - 4.3));
+    scene.add(CS.box(0.4, 3.4, 4.4, PORCH, x - (w + 4.0) / 2, 1.7, z - 2.2));
+    scene.add(CS.box(0.4, 3.4, 4.4, PORCH, x + (w + 4.0) / 2, 1.7, z - 2.2));
 
     lantern(scene, x - (w / 2 + 0.75), 2.15, z - 0.55);
   }
@@ -468,7 +505,7 @@ window.CS = window.CS || {};
     scene.add(g);
   }
 
-  /* Arched window onto the castle on the hill. */
+  /* Arched window onto the island. */
   function kitchenWindow(scene, x, y, z, w, h) {
     var g = new THREE.Group();
     g.position.set(x, y, z);
@@ -503,7 +540,7 @@ window.CS = window.CS || {};
     scene.add(f);
   }
 
-  /* A royal-blue pennant on a little brass rod. */
+  /* A pennant in the island's colours, on a little brass rod. */
   function banner(scene, x, y, z, w) {
     var b = CS.models.banner(w || 1.1);
     b.position.set(x, y, z + 0.04);
@@ -640,6 +677,7 @@ window.CS = window.CS || {};
     build: function (parent, opts) {
       opts = opts || {};
       var lowSpec = !!opts.lowSpec;
+      dressFor(CS.here().look);
       var stations = [];
       var solids = [];
       var scene = new THREE.Group();
@@ -663,7 +701,7 @@ window.CS = window.CS || {};
       var fw = bw * T, fh = bh * T;
       var fx = CS.OX + (B.c0 * T) + fw / 2, fz = CS.OZ + (B.r0 * T) + fh / 2;
       var floor = new THREE.Mesh(new THREE.PlaneGeometry(fw, fh),
-        CS.mat({ color: 0xffffff, tex: 'floor', rough: 0.2 }));
+        CS.mat({ color: CS.here().look.floor, tex: 'floor', rough: 0.2 }));
       floor.material = floor.material.clone();
       floor.material.map = CS.texRepeat('floor', bw / 2, bh / 2);
       floor.rotation.x = -Math.PI / 2;
@@ -679,6 +717,10 @@ window.CS = window.CS || {};
       // The back wall stands tall behind everything. The side walls are low,
       // like the front one, or they would stand in front of the stoves and
       // trays mounted along them and hide them from the camera.
+      // a station the menu has not got to yet is not there: just wall
+      function standing(ch, col, row) {
+        return CS.STATION_DEFS[ch] && !CS.stationOpen(ch) ? (CS.layout.isBorder(col, row) ? '#' : '.') : ch;
+      }
       function wallHeight(col, row) {
         if (row === B.r1) return CS.LOW_WALL_H;
         if (row > B.r0 && (col === B.c0 || col === B.c1)) return CS.SIDE_WALL_H;
@@ -691,7 +733,7 @@ window.CS = window.CS || {};
         var out = [];
         [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
           var c = col + d[0], r = row + d[1];
-          var nb = CS.charAt(c, r);
+          var nb = standing(CS.charAt(c, r), c, r);
           if (row === B.r1 && d[1] === 1) out.push([0, 1, 0]);      // faces the camera
           else if (nb === '.') out.push([d[0], d[1], 0]);
           else if (CS.STATION_DEFS[nb]) out.push([d[0], d[1], 0.85]);  // shows above the kit
@@ -705,7 +747,7 @@ window.CS = window.CS || {};
 
       for (var row = 0; row < CS.MAP_H; row++) {
         for (var col = 0; col < CS.MAP_W; col++) {
-          var ch = CS.MAP[row][col];
+          var ch = standing(CS.MAP[row][col], col, row);
           if (ch === '.') continue;
           var p = CS.tileToWorld(col, row);
           solids.push({ col: col, row: row, x: p.x, z: p.z });

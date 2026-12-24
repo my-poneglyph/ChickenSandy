@@ -27,7 +27,7 @@ window.CS = window.CS || {};
     classic: { c0: 0, c1: 14, r0: 0, r1: 10, map: function () { return CS.CLASSIC_MAP; } }
   };
 
-  var WALL_STATIONS = 'FSKTLOIUMQHY';   // must sit on a boundary wall
+  var WALL_STATIONS = 'FSKTLOIEUMQHY';   // must sit on a boundary wall
   var FLOOR_STATIONS = 'CPB';           // must sit on open floor
   var ANY_STATIONS = 'X';               // a bin is happy either way, and the
                                         // starting kitchen has its two set
@@ -250,6 +250,22 @@ window.CS = window.CS || {};
         if (!L.count(need[i][0])) return { ok: false, why: 'A kitchen needs a ' + need[i][1] };
       }
       return { ok: true };
+    },
+
+    /* A kitchen from before a station existed gets it for free: set into the
+       first plain bit of wall with floor in front, the east wall for choice.
+       False if there is no room, and the caller puts it in the tray. */
+    addToWall: function (ch) {
+      var b = L.bounds, best = null;
+      for (var c = b.c1; c >= b.c0 && !best; c--) {
+        for (var r = b.r0; r <= b.r1 && !best; r++) {
+          if (CS.charAt(c, r) !== '#') continue;
+          if ((c > b.c0 && CS.charAt(c - 1, r) === '.') || (c < b.c1 && CS.charAt(c + 1, r) === '.') ||
+              (r > b.r0 && CS.charAt(c, r - 1) === '.') || (r < b.r1 && CS.charAt(c, r + 1) === '.')) best = { col: c, row: r, ch: ch };
+        }
+      }
+      if (best) L.rebuild(L.stations().concat([best]));
+      return !!best;
     },
 
     count: function (ch) {

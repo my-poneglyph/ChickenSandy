@@ -73,10 +73,10 @@ window.CS = window.CS || {};
     p.armR.rotation.x = sw * 0.7;
     c.group.position.y = Math.abs(Math.sin(c.walk)) * 0.06 * c.gait
       + Math.sin(c.bob) * 0.016 * (1 - c.gait);
-    if (sp.tail === 'wag') {
+    if (sp.sway === 'wag') {
       // a pup wags hard while walking and idles with a slow sweep
       p.tail.rotation.y = Math.sin(c.walk * 1.6 + c.bob * 4) * (0.25 + 0.45 * c.gait);
-    } else if (sp.tail !== 'none') {
+    } else if (sp.sway !== 'none') {
       p.tail.rotation.y = Math.sin(c.bob * 1.15) * 0.16;
     }
   }
@@ -142,13 +142,25 @@ window.CS = window.CS || {};
       var cups = [];
       for (var i = 0; i < nCups; i++) cups.push(CS.pick(dips));
 
+      // on the day something new arrives, every other ticket asks for it
+      if (lv.fresh && nextId % 2 === 1) {
+        var f = lv.fresh.id, dip = f === 'ketchup' ? f : f.indexOf('cup:') === 0 ? f.slice(4) : null;
+        if (f === 'fries') wantsFries = true;
+        else if (dip) { if (cups.indexOf(dip) < 0) cups[0] = dip; }
+        else {
+          sandwich = sandwich || { toppings: [], sauces: [] };
+          var pile = CS.ING[f].kind === 'topping' ? sandwich.toppings : sandwich.sauces;
+          if (pile.indexOf(f) < 0) { if (pile.length) pile[0] = f; else pile.push(f); }
+        }
+      }
+
       var extra = sandwich ? sandwich.toppings.length + sandwich.sauces.length : 0;
 
       /* Patience. A fussier order buys more time, and a Waiting Bench buys
          more again -- which is the whole reason to pay for one. */
       var limit = (CS.lerp(lv.limit[0], lv.limit[1], progress)
         + extra * 5.0 + (wantsFries ? 9 : 0) + cups.length * 5.0)
-        * CS.econ.mod('patience') * (1 + CS.econ.skill('charm'));
+        * CS.econ.mod('patience') * (1 + CS.econ.skill('charm')) * CS.perk('patience');
 
       var t = {
         id: nextId++,
@@ -175,9 +187,9 @@ window.CS = window.CS || {};
        busier than the roster is long. */
     pickSpecies: function () {
       var taken = this.list.map(function (o) { return o.species; });
-      var free = [];
-      for (var i = 0; i < CS.CRITTERS.length; i++) if (taken.indexOf(i) < 0) free.push(i);
-      return free.length ? CS.pick(free) : ri(CS.CRITTERS.length);
+      var folk = CS.folkOf(CS.here());        // whoever lives on this island
+      var free = folk.filter(function (i) { return taken.indexOf(i) < 0; });
+      return CS.pick(free.length ? free : folk);
     },
 
     /* A boss day has no queue. The boss stands in the dining room and its
@@ -273,7 +285,7 @@ window.CS = window.CS || {};
       c.t = 0;
       c.state = 'leave';
       c.cheer = happy ? 0.6 : 0;
-      if (happy) CS.audio.voice(order.critter.look, 0.8);     // a happy kweh, kupo...
+      if (happy) CS.audio.voice(order.critter.look, 0.8);     // a happy baa, ribbit...
 
       c.speed = happy ? WALK : HURRY;
       c.path = [{ x: EXIT_X, z: c.group.position.z }];
@@ -417,7 +429,7 @@ window.CS = window.CS || {};
           lg.rotation.y += dt * 7;
           lc.parts.armL.rotation.x = -1.9;
           lc.parts.armR.rotation.x = -1.9;
-          if (lc.parts.species.tail === 'wag') lc.parts.tail.rotation.y = Math.sin(lc.t * 22) * 0.8;
+          if (lc.parts.species.sway === 'wag') lc.parts.tail.rotation.y = Math.sin(lc.t * 22) * 0.8;
         } else if (lc.sitting > 0) {
           // sat at a table, tucking in
           lc.sitting -= dt;
