@@ -360,16 +360,30 @@ are tipped, not what you are paid.
 ![The map](Images/worlds/map.jpg)
 
 Between shifts Biscuit stands on the **world map**. There are twelve lands in one connected country, joined by
-roads, a boat, a rainbow and a rocket, with five plates on each: four shifts and a boss. Walk with the arrow keys
-or WASD, or tap a plate to stroll over to it, and press `E` (or the button) to cook.
+roads, a boat, a rainbow and a rocket, with five plates on each: four shifts and a boss. It is a place to run about in,
+with the camera behind him: over the hills, round the trees, through the shallows and up the rainbow on foot.
+
+| | Keyboard and mouse | Touch |
+| --- | --- | --- |
+| Run | WASD or arrows | left thumb |
+| Look around | drag (wheel to zoom, `Q` to look ahead) | drag on the right |
+| Jump, flap, glide | `Space`, again in the air, hold | JUMP |
+| Dash | `Shift` | DASH |
+| Cook, talk, open, sail | `E` | USE (its word changes to suit) |
+| Whole map | `Tab` | WHOLE MAP, or tap the small map |
+
+* A tall light stands on the newest plate, and the small map shows where he is.
+* Every land hides **three golden eggs** ($3 each). Find all three and its **treasure
+  chest** opens ($15). Three locals stroll about with hints and gossip.
+* Chickens float, so ponds and shallows are for paddling. Lava is not.
 
 * Serve **at least one customer** on a shift and the way to the next plate opens.
 * **Feed the boss** on the fifth plate and the fog blows away from the next land.
   Until then it is hidden: no name, no peeking.
 * **Every plate you have reached can be replayed** whenever you like, and keeps your
   best star rating.
-* The side arrows hop a whole land at a time. `WHOLE MAP` zooms out to see all
-  twelve, and `STORY` replays the scenes you have seen.
+* `WHOLE MAP` zooms out to see all twelve: pick any land you have reached and
+  `GO HERE` whisks him over. `STORY` replays the scenes you have seen.
 
 ### The twelve lands
 
@@ -709,7 +723,8 @@ src/
   story.js                    the story's cast: Princess Chicken Sandy herself
   sets.js                     the story's sets: skies, lands, deep space, coach and ship
   film.js                     the story scenes: acting, cameras and thought bubbles
-  worldmap.js                 the world map: one country, its roads, boat, rocket and fog
+  worldmap.js                 the world map: the country, running about in it, eggs, boat, rocket and fog
+  wander.js                   what the locals on the map have to say
   nature.js                   leaves, feathers, water, fog and everything the wind moves
   hens.js                     hens, the princess's face, and soft plush down
   melt.js                     melts the bosses' parts into one smooth skin

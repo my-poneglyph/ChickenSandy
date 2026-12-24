@@ -263,7 +263,7 @@ window.CS = window.CS || {};
         '<li>Fast serves build a <b>combo</b></li>' +
         '</ul></div>' +
         '<div class="col"><h3>GROWING</h3><ul>' +
-        '<li>Walk the <b>map</b>, plate to plate</li>' +
+        '<li>Run about the <b>world</b> and hunt for golden eggs</li>' +
         '<li>Feed the <b>boss</b> to clear the clouds</li>' +
         '<li>Orders earn Biscuit <b>XP</b></li>' +
         '<li>Level up, spend <b>skill points</b></li>' +

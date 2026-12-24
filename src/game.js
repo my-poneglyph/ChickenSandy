@@ -833,9 +833,11 @@ window.CS = window.CS || {};
         // a focused button already answers to these by itself
         var onButton = document.activeElement && document.activeElement.tagName === 'BUTTON';
         if (!onButton && S.phase === 'story') { CS.story.next(); return; }
-        if (!onButton && S.phase === 'map') { CS.worldmap.cook(); return; }
       }
-      if (S.phase === 'map' && k === 'e') { CS.worldmap.cook(); return; }
+      if (S.phase === 'map') {
+        var does = { ' ': 'jump', shift: 'dash', e: 'use', f: 'use', enter: 'use', q: 'cam', tab: 'map', escape: 'back' }[k];
+        if (does) { e.preventDefault(); CS.worldmap.press(does); return; }
+      }
       if (k === 'p') setPixelStep(pixelStep % 3 + 1);
       if (k === 'c') cycleCam();
       if (S.phase === 'play') {
@@ -852,17 +854,14 @@ window.CS = window.CS || {};
     // Click-to-use is a mouse convenience; on touch the USE button owns it and
     // stray taps must not fire interactions.
     renderer.domElement.addEventListener('pointerdown', function (e) {
-      if (S.phase === 'map') {
-        var b = renderer.domElement.getBoundingClientRect();
-        CS.worldmap.tap(e.clientX - b.left, e.clientY - b.top, b.width, b.height);
-        return;
-      }
       if (S.phase !== 'play' || CS.platform.coarse || e.pointerType === 'touch') return;
       var r = renderer.domElement.getBoundingClientRect();
       mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1;
       mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
       pendingClick = true;
     });
+
+    CS.worldmap.attach(renderer.domElement);        // dragging looks around out on the map
 
     document.getElementById('btnMute').onclick = toggleMute;
     document.getElementById('btnCam').onclick = cycleCam;
@@ -1432,7 +1431,7 @@ window.CS = window.CS || {};
     if (S.phase === 'story') return;
     if (S.phase === 'map') {
       var m = steer();
-      CS.worldmap.update(dt, m[0], m[1], CS.platform.size());
+      CS.worldmap.update(dt, m[0], m[1], CS.platform.size(), !!keys[' ']);
       if (S.phase === 'map') renderer.render(CS.worldmap.scene(), CS.worldmap.camera());
       return;
     }
@@ -1587,6 +1586,7 @@ window.CS = window.CS || {};
       if (what === 'cam') { cycleCam(); return; }
       if (what === 'mute') { toggleMute(); return; }
       if (what === 'pixel') { setPixelStep(pixelStep % 3 + 1); return; }
+      if (S.phase === 'map') { CS.worldmap.press(what); return; }
       if (S.phase !== 'play') return;
       if (what === 'use') interact();
       else if (what === 'jump') tryJump();

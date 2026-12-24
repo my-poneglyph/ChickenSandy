@@ -7,13 +7,16 @@
    are reached by boat and by rainbow, and the last one is reached by rocket.
    The trees, lamps and landmarks are the same ones that stand outside the
    shop in each place (see scenery.js), and there are five plates in each.
-   Biscuit waddles from plate to plate. A plate opens when the one before it has
-   been cooked, and country you have not reached yet is under a bank of fog,
-   which blows away the first time the way to it opens.
+   Biscuit runs about in it as he pleases, with the camera at his back: over
+   the hills, round the trees, through the shallows and up the rainbow. A plate
+   opens when the one before it has been cooked, and country you have not
+   reached yet is under a bank of fog, too thick to walk into, which blows away
+   the first time the way to it opens. There are golden eggs to find, a chest
+   in every land, and locals to talk to (what they say is in wander.js).
 
    Positions are measured in "steps": plate 1 is at u = 1, plate 60 at
-   u = 60, and curve(u) says where in the world any u is, so walking is just
-   sliding u along and never has to think about hills, piers or rockets.
+   u = 60, and curve(u) says where in the world any u is. The road is painted along it,
+   and the boat and the rocket travel on it.
 
    At the far end, in a bubble among the stars, is the reason for all this. */
 window.CS = window.CS || {};
@@ -39,17 +42,15 @@ window.CS = window.CS || {};
     galaxy: { x: -22, z: -104, y: 17, by: 'rocket', sky: true }
   };
   var SEA = -1;
+  var sky, skyU, beam, mini;
   var scene, cam, hemi, sun, sea, chef, shadow, princess, bubble, pin, boat, rocket, nebula, trail;
   var isles = [], plates = [], built = false, act = null;
-  var u = 1, goal = 1, yaw = 0, walkT = 0, idle = 0, t = 0;
+  var yaw = 0, walkT = 0, idle = 0, t = 0;
   var zoom = 0, zoomK = 0, reveal = null, look = null, fresh = true;
   var bg = new THREE.Color(), seaC = new THREE.Color(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), focus = new THREE.Vector3();
 
   function ease(k) { return k * k * (3 - 2 * k); }
   function smooth(a, b, v) { return ease(CS.clamp((v - a) / (b - a), 0, 1)); }
-  function turn(want, rate) {
-    yaw += (((want - yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * Math.min(1, rate);
-  }
 
   /* -------------------------------------------------------------- layout */
   var road = [], ponds = [];
@@ -159,7 +160,7 @@ window.CS = window.CS || {};
         for (var k = 0; k < 8; k++) p.y = Math.min(p.y, land(p.x + Math.sin(k * 0.785) * p.r, p.z + Math.cos(k * 0.785) * p.r));
       });
     });
-    isles.forEach(function (s) { ponds = ponds.concat(s.ponds); });
+    isles.forEach(function (s) { s.ponds.forEach(function (p) { p.lava = s.L.pool === 'lava'; }); ponds = ponds.concat(s.ponds); });
   }
 
   /* How Biscuit gets from place i to the next, and the points along the
@@ -201,14 +202,6 @@ window.CS = window.CS || {};
     var p = bez(s, Math.min(1, f / 4));
     return out.set(p[0], (s.sky ? s.y : land(p[0], p[1])) + 0.1, p[1]);
   }
-  /* Is step v aboard the boat or the rocket, and if so how far across? */
-  function riding(v) {
-    var i = Math.floor((v - 1) / CS.SPOTS), k = v - (i * CS.SPOTS + 1) - 4;
-    if (k <= 0 || i > 10) return null;
-    var w = crossing(i);
-    return (w.by === 'boat' || w.by === 'rocket') && k > w.a && k < w.z ? { by: w.by, i: i, k: (k - w.a) / (w.z - w.a) } : null;
-  }
-
   /* The country from above, painted once: every place's own ground running
      into its neighbours' with a ragged edge, sand wherever it meets the sea,
      and the road, cobble by cobble. */
@@ -265,7 +258,11 @@ window.CS = window.CS || {};
         x.fillStyle = css(CS.shade(p[2], Math.round((hash(n * 7 + m) - 0.4) * 46)), 1); x.beginPath(); x.ellipse(cx, cz, r, r * 0.78, a, 0, 6.3); x.fill();
       }
     });
-    var tx = CS.srgb(new THREE.CanvasTexture(c)); tx.anisotropy = 8;
+    // a little one, for the corner of the screen
+    mini = document.createElement('canvas'); mini.width = WW * 2; mini.height = DD * 2;
+    var mc = mini.getContext('2d'); mc.fillStyle = '#4aa4c4'; mc.fillRect(0, 0, mini.width, mini.height); mc.drawImage(c, 0, 0, mini.width, mini.height);
+    mc.fillStyle = '#4aa4c4'; for (var my = 0; my < DD * 2; my++) for (var mx = 0; mx < WW * 2; mx++) if (ground(X0 + mx / 2, Z0 + my / 2) < SEA) mc.fillRect(mx, my, 1, 1);
+    var tx = CS.srgb(new THREE.CanvasTexture(c)); tx.anisotropy = 16;
     return tx;
   }
   function mesh(pos, uv, idx, mat) {
@@ -280,6 +277,7 @@ window.CS = window.CS || {};
       var x = X0 + i / A * WW, z = Z0 + j / B * DD, y = land(x, z);
       H.push(y); pos.push(x, y, z); uv.push(i / A, 1 - j / B);
     }
+    GX = A; GZ = B; GH = H;
     // and, over the edges of it, the shallows: a skin of water that knows how deep it is, for the surf to run up
     var sp = [], su = [], si = [], map = {};
     function v(q) { if (map[q] == null) { map[q] = sp.length / 3; sp.push(pos[q * 3], SEA + 0.03, pos[q * 3 + 2]); su.push(0, (SEA - H[q]) / 2.2); } return map[q]; }
@@ -321,11 +319,12 @@ window.CS = window.CS || {};
   function bump(x, z) { return (vn(x * 0.6, z * 0.6) - 0.5) * 0.2; }
 
   /* ------------------------------------------------------------- a place */
+  function grid(x, z) { return ground(x, z); }
   function buildIsle(s) {
     var w = s.w, L = w.look, kit = CS.scenery.kit(w.id), b = new CS.scenery.Bag(), k, low = CS.platform.mobile, oy = s.sky ? s.y : 0;
     var g = s.g = new THREE.Group();
     g.position.set(s.x, oy, s.z);
-    function ground(x, z) { return s.sky ? bump(x + s.x, z + s.z) : land(x + s.x, z + s.z); }
+    function ground(x, z) { return s.sky ? bump(x + s.x, z + s.z) : grid(x + s.x, z + s.z); }
     if (s.sky) {
       buildFloat(s);
       s.pts.forEach(function (q, k) { b.cyl(0.6, 0.64, 0.1, k % 2 ? L.path : CS.shade(L.path, 16), q[0] - s.x, 0.04, q[1] - s.z, { seg: 12, stone: true }); });
@@ -339,6 +338,7 @@ window.CS = window.CS || {};
     function gap(x, z) { return s.sky ? clear(s, x + s.x, z + s.z) : roadGap(x + s.x, z + s.z); }
     var mx = s.mark.x - s.x, mz = s.mark.z - s.z;
     b.at(mx, mz, 0.3, mx * -0.05, function (bag) { kit.landmark(bag, 1); }, ground(mx, mz) - 0.12);
+    outline(s, b, 0);
     // the planting fills in round both, thinning out into the country
     var put = 0, most = low ? 40 : 84;
     for (k = 0; k < 420 && put < most; k++) {
@@ -349,10 +349,12 @@ window.CS = window.CS || {};
       else if ((n === 1 || wild && n === 5) && pz < (wild ? 4 : -2) && cl > 2.2) piece = 'tall';
       else if (n === 3 && !wild) piece = 'prop';
       else if (n === 4 && cl < 3) piece = 'lamp';
+      var from = b.paint.length, leaves = b.leaf.length;
       stand(b, kit[piece], px, ground(px, pz) - 0.05, pz, piece === 'bush' ? 0.55 : 0.52, put + s.i);
+      outline(s, b, from, true, leaves);
       put++;
     }
-    CS.scenery.meadow(b, w.id, low ? 130 : 620, 0.62, function (i) {
+    CS.scenery.meadow(b, w.id, low ? 200 : 1000, 0.62, function (i) {
       var an = i * 2.4 + 1, rr = Math.sqrt(hash(i * 1.7 + s.i)) * (s.sky ? R : 14), x = Math.sin(an) * rr, z = Math.cos(an) * rr;
       return gap(x, z) < 0.95 || Math.hypot(x - mx, z - mz) < 1.6 || !mine(x, z) ? null : [x, ground(x, z) - 0.03, z];
     });
@@ -371,6 +373,15 @@ window.CS = window.CS || {};
     s.cloud = N.bank(14.5, s.i + 3, low ? 28 : 54, { lit: 0xffffff, dim: w.id === 'galaxy' ? 0x7a70b8 : 0x93a6cc, gain: 1.2, order: 6 });
     s.cloud.position.set(s.x, s.y + 0.6, s.z);
     scene.add(s.cloud);
+    // and round the edge of it, a rolling wall of the stuff, down at Biscuit's height
+    if (s.sky) return;
+    var wall = [], ring = low ? 34 : 60;
+    for (k = 0; k < ring * 2; k++) {
+      var wa = k / ring * 6.283 + hash(k) * 0.08, wr = 11.6 + hash(k * 3 + s.i) * 1.5 - (k >= ring ? 1.2 : 0), wx = Math.sin(wa) * wr, wz = Math.cos(wa) * wr;
+      wall.push([wx, Math.max(grid(wx + s.x, wz + s.z), SEA) - s.y - 0.6 + (k >= ring ? 2.1 : 0.6) + hash(k * 7) * 0.7, wz, 1.9 + hash(k * 5) * 0.9, 0.95]);
+    }
+    s.wall = N.fog(wall, { lit: 0xffffff, dim: 0xa8b6d6, gain: 1.2, order: 6 });
+    s.wall.position.copy(s.cloud.position); scene.add(s.wall);
   }
   function stand(b, fn, x, y, z, size, n) {
     b.at(x, z, size, hash(n) * 6, function (bag) { fn(bag, n); }, y);
@@ -419,7 +430,7 @@ window.CS = window.CS || {};
       var m = mesh(pos, uv, idx, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
       m.geometry.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); s.g.add(m);
       var l = [];
-      for (k = 0; k < 9; k++) [0, 1].forEach(function (f) { at(Math.abs(f - k / 8 * 0.06)); l.push([P.x + (hash(k + f * 4) - 0.5) * 2, P.y - 0.25, P.z, 0.9 + hash(k * 3 + f), 0.75]); });
+      for (k = 0; k < 9; k++) [0, 1].forEach(function (f) { at(Math.abs(f - k / 8 * 0.06)); l.push([P.x + (hash(k + f * 4) - 0.5) * 2, P.y - 0.25, P.z, (f ? 0.9 : 0.4) + hash(k * 3 + f) * (f || 0.4), f ? 0.75 : 0.4]); });
       s.g.add(N.fog(l, { dim: 0xc8b8f0 }));
     } else if (w.by === 'rocket') {
       [w.a, w.z].forEach(function (e, j) {
@@ -466,37 +477,8 @@ window.CS = window.CS || {};
     nebula.rotation.x = -Math.PI / 2; nebula.renderOrder = 3; nebula.frustumCulled = false; nebula.userData.k = 0;
     [boat, rocket, trail, nebula].forEach(function (o) { scene.add(o); });
   }
-  function drawRides(dt) {
-    var r = riding(u), fly = r && r.by === 'rocket', i = r ? r.i : u < 2.5 * CS.SPOTS + 1 ? 1 : 2, w;
-    if (r && !fly) { boat.position.copy(tmp); boat.rotation.y = yaw; }
-    else if (!r) {            // moored at whichever pier Biscuit is nearer to
-      w = crossing(i); span(i, u > (i + 1) * CS.SPOTS + 0.5 ? w.z - 0.055 : w.a + 0.055, boat.position);
-      boat.rotation.y = Math.atan2(w.b[0] - w.e[0], w.b[1] - w.e[1]);
-      boat.position.x += Math.cos(boat.rotation.y) * 1.4; boat.position.z -= Math.sin(boat.rotation.y) * 1.4;
-    }
-    boat.position.y = SEA + 0.06 + Math.sin(t * 1.7) * 0.06; boat.rotation.z = Math.sin(t * 1.3) * 0.06; boat.rotation.x = Math.sin(t * 1.1 + 1) * 0.04;
-    boat.visible = !fly && isles[i + 1].g.visible;
-
-    var B = rocket.userData.body.rotation, F = rocket.userData.fire, k = Math.min(1, dt * 5), lx = 0, lz = 0; w = crossing(10);
-    rocket.visible = isles[11].g.visible;
-    if (fly) {
-      rocket.position.copy(tmp); curve(u + (goal < u ? -0.01 : 0.01), tmp2); tmp2.sub(tmp);
-      var l = Math.sin(r.k * Math.PI) * 0.75 / (tmp2.length() || 1); lx = tmp2.z * l; lz = -tmp2.x * l;
-    } else span(10, u > 11 * CS.SPOTS + 0.5 ? w.z : w.a, rocket.position);
-    B.x = CS.lerp(B.x, lx, k); B.z = CS.lerp(B.z, lz, k);
-    rocket.position.y += 0.1;
-    F.visible = !!fly; F.scale.set(1, 0.8 + Math.sin(t * 41) * 0.18 + Math.sin(t * 67) * 0.12, 1);
-    // smoke: old puffs swell and thin out, and the oldest is born again at the tail
-    var P = trail.geometry.attributes.aP, Q = trail.geometry.attributes.aQ, A = trail.userData;
-    A.wait -= dt;
-    if (fly && A.wait <= 0) { A.wait = 0.085; A.n = (A.n + 1) % PUFFS; A.age[A.n] = 0; P.setXYZ(A.n, rocket.position.x + (hash(t) - 0.5) * 0.4, rocket.position.y - 0.5, rocket.position.z); }
-    trail.visible = false;
-    for (i = 0; i < PUFFS; i++) { A.age[i] += dt; var a = A.age[i] / 1.9; if (a < 1) trail.visible = true; P.setW(i, 0.5 + a * 1.7); Q.setY(i, Math.max(0, 1 - a) * 0.9); }
-    P.needsUpdate = Q.needsUpdate = true;
-    return r;
-  }
   /* k = 0 is a solid bank of fog, k = 1 is blown clean away. */
-  function part(s, k) { s.cloud.userData.u.csPart.value = k; }
+  function part(s, k) { s.cloud.userData.u.csPart.value = k; if (s.wall) s.wall.userData.u.csPart.value = k; }
 
   /* ---------------------------------------------------------- the plates */
   var starTex = {};
@@ -550,7 +532,7 @@ window.CS = window.CS || {};
       // what is on the plate comes off it while Biscuit is standing there
       p.top = new THREE.Group(); g.add(p.top);
       b.bake(p.top, true);
-      if (done) { var sp = starSprite(st.done[n]); sp.position.set(0, boss ? 1.75 : 1.1, 0); p.top.add(sp); }
+      if (done) { var sp = starSprite(st.done[n]); sp.position.set(0, boss ? 1.75 : 1.1, 0); p.top.add(sp); p.star = sp; }
       scene.add(g);
     }
     p.g.visible = CS.worldIndexOf(n) <= CS.worldIndexOf(st.reached);
@@ -563,7 +545,7 @@ window.CS = window.CS || {};
     hash = CS.scenery.hash; N = CS.nature;
     scene = new THREE.Scene();
     scene.environment = N.sky || null;
-    cam = new THREE.PerspectiveCamera(38, 1, 0.5, 700);
+    cam = new THREE.PerspectiveCamera(38, 1, 0.25, 700);
     hemi = new THREE.HemisphereLight(CS.linear(0xfff6e6), CS.linear(0x8a90a8), 0.74);
     sun = new THREE.DirectionalLight(CS.linear(0xffe6bc), 1.15);
     scene.add(hemi); scene.add(sun); scene.add(sun.target);
@@ -571,13 +553,21 @@ window.CS = window.CS || {};
       sun.castShadow = true;
       sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05;
       var sc = sun.shadow.camera;
-      sc.left = sc.bottom = -22; sc.right = sc.top = 22; sc.near = 1; sc.far = 90;
+      sc.left = sc.bottom = -17; sc.right = sc.top = 17; sc.near = 1; sc.far = 90;
     }
     scene.background = bg;
     scene.fog = new THREE.Fog(0xffffff, 40, 95);
     sea = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), N.sea({ foam: 0.5 }));
     sea.material.color = seaC; sea.rotation.x = -Math.PI / 2; sea.position.set(0, SEA, -40);
     scene.add(sea);
+    // the kitchen's sky, with colours of its own: haze is painted on last, just as
+    // it is, so the sky has to be too or there is a seam along the horizon
+    sky = N.dome();
+    var sm = sky.material, su = {}; for (var k in sm.uniforms) su[k] = sm.uniforms[k];
+    skyU = { csTop: { value: new THREE.Color() }, csLow: { value: bg }, csPuff: { value: new THREE.Color(0xffffff) }, csAmt: { value: 1 }, csStar: { value: 0 } };
+    for (k in skyU) su[k] = skyU[k];
+    sky.material = new THREE.ShaderMaterial({ uniforms: su, vertexShader: sm.vertexShader, fragmentShader: sm.fragmentShader.replace('#include <tonemapping_fragment>', '').replace('#include <encodings_fragment>', ''), side: THREE.BackSide, depthWrite: false });
+    scene.add(sky);
     lay();
     buildLand();
     isles.forEach(buildIsle);
@@ -586,7 +576,7 @@ window.CS = window.CS || {};
       plates[n] = { at: curve(n, new THREE.Vector3()) };
       plates[n].at.y -= 0.04;
     }
-    chef = CS.models.chef(); CS.models.cape(chef); chef.group.scale.setScalar(1.05);
+    chef = CS.models.chef(); CS.models.cape(chef); chef.parts.tail.visible = false;      /* tucked under the cape */ chef.group.scale.setScalar(SIZE);
     shadow = CS.models.blobShadow();
     princess = CS.models.princess();
     bubble = CS.models.bubble(1.35);
@@ -595,65 +585,571 @@ window.CS = window.CS || {};
     pb.ball(0.3, 0.2, 0.3, 0xff4a5a, 0, 0.32, 0, { glow: true });
     pin = new THREE.Group(); pb.bake(pin);
     [chef.group, shadow, princess.group, bubble, pin].forEach(function (o) { scene.add(o); });
+    // the light over the newest plate: a soft shaft, always turned to face you
+    var bc = document.createElement('canvas'), bx = bc.getContext('2d'); bc.width = 64; bc.height = 128;
+    var bg1 = bx.createLinearGradient(0, 0, 64, 0); [[0, 0], [0.3, 0.22], [0.5, 1], [0.7, 0.22], [1, 0]].forEach(function (s) { bg1.addColorStop(s[0], 'rgba(255,226,140,' + s[1] + ')'); });
+    bx.fillStyle = bg1; bx.fillRect(0, 0, 64, 128); bx.globalCompositeOperation = 'destination-in';
+    var bg2 = bx.createLinearGradient(0, 0, 0, 128); bg2.addColorStop(0, 'rgba(0,0,0,0)'); bg2.addColorStop(0.6, 'rgba(0,0,0,0.7)'); bg2.addColorStop(0.96, 'rgba(0,0,0,1)'); bg2.addColorStop(1, 'rgba(0,0,0,0)'); bx.fillStyle = bg2; bx.fillRect(0, 0, 64, 128);
+    beam = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 20), new THREE.MeshBasicMaterial({ map: CS.srgb(new THREE.CanvasTexture(bc)), transparent: true, depthWrite: false, fog: false }));
+    beam.geometry.translate(0, 9.8, 0); beam.renderOrder = 6;
+    scene.add(beam);
+    buildDust();
+    hide();
   }
 
-  /* ------------------------------------------------------------- walking */
-  function at() { return Math.round(u); }
-  function still() { return !reveal && Math.abs(u - goal) < 0.1; }
-
-  function go(n) {
-    if (reveal) return;
-    var reached = CS.econ.state.reached;
-    if (n > reached) {
-      goal = reached;
-      CS.audio.error();
-      CS.ui.toast('Cook ' + CS.levelTag(reached) + ' to open the way', 'info');
-      return;
+  /* ------------------------------------------------------ what is underfoot
+     `floor` is the height Biscuit would stand at: the ground as it is drawn,
+     or a pier, the rainbow, a plate or a raft of cloud if he is near enough
+     to its level to step up on it.                                          */
+  var GX = 0, GZ = 0, GH = null;
+  function ground(x, z) {
+    var a = (x - X0) / WW * GX, b = (z - Z0) / DD * GZ, i = Math.floor(a), j = Math.floor(b);
+    if (i < 0 || j < 0 || i >= GX || j >= GZ) return -3.4;
+    a -= i; b -= j;
+    var k = j * (GX + 1) + i, A = GH[k], B = GH[k + 1], C = GH[k + GX + 1], D = GH[k + GX + 2];
+    return a + b < 1 ? A + (B - A) * a + (C - A) * b : D + (C - D) * (1 - a) + (B - D) * (1 - b);
+  }
+  function rim(s, x, z) {
+    var dx = x - s.x, dz = z - s.z, d = Math.hypot(dx, dz) || 1;
+    return d < 11.2 * (0.92 + (vn(dx / d * 1.6 + 5, dz / d * 1.6 + s.i) - 0.5) * 0.34) - 0.1;
+  }
+  function known(i) { return i <= CS.worldIndexOf(CS.econ.state.reached); }
+  function floor(x, z, y) {
+    var h = ground(x, z), i, s, w, q;
+    function up(v) { if (v > h && v <= y + 0.55) h = v; }
+    for (i = 1; i < 12; i++) {
+      s = isles[i];
+      if (!known(i)) continue;
+      if (s.sky && rim(s, x, z)) up(s.y + bump(x, z) + (clear(s, x, z) < 0.5 ? 0.08 : 0));
+      if (s.by !== 'boat' && s.by !== 'rainbow' && s.by !== 'rocket') continue;
+      w = crossing(i - 1);
+      var dx = w.b[0] - w.e[0], dz = w.b[1] - w.e[1], l = Math.hypot(dx, dz), k = ((x - w.e[0]) * dx + (z - w.e[1]) * dz) / l / l, o = ((x - w.e[0]) * dz - (z - w.e[1]) * dx) / l;
+      if (s.by === 'boat') {
+        if (Math.abs(o) < 0.78 && (k > w.a - 0.045 && k < w.a + 0.12 || k > w.z - 0.12 && k < w.z + 0.045)) up(Math.max(DECK, land(x, z) + 0.1) - 0.04);
+      } else if (s.by === 'rainbow') {
+        if (Math.abs(o) < 0.95 && k > 0 && k < 1) up(span(i - 1, k, tmp3).y - 0.08 - o * o * 0.12);
+      } else [w.a, w.z].forEach(function (e, n) {
+        q = Math.hypot(x - CS.lerp(w.e[0], w.b[0], e), z - CS.lerp(w.e[1], w.b[1], e));
+        if (q < 1.55) up((n ? s.y : isles[i - 1].y) + 0.17);
+      });
     }
-    goal = CS.clamp(n, 1, CS.LEVEL_COUNT);
+    for (i = 1; i <= CS.LEVEL_COUNT; i++) {
+      q = plates[i];
+      if (Math.abs(q.at.x - x) < 1.4 && Math.abs(q.at.z - z) < 1.4 && Math.hypot(q.at.x - x, q.at.z - z) < (CS.isBossLevel(i) ? 1.35 : 0.92)) up(q.at.y + 0.14);
+    }
+    return h;
   }
-  /* One plate along, in whichever direction the stick or the keys point. */
-  function step(dx, dz) {
-    if (Math.abs(u - goal) > 0.35) return;
-    var here = goal, best = 0, bd = 0.35;
-    curve(here, tmp);
-    [1, -1].forEach(function (s) {
-      if (here + s < 1 || here + s > CS.LEVEL_COUNT) return;
-      curve(here + s * 0.45, tmp2);
-      var x = tmp2.x - tmp.x, z = tmp2.z - tmp.z, d = (x * dx + z * dz) / (Math.hypot(x, z) || 1);
-      if (d > bd) { bd = d; best = s; }
+  /* The water he would float in, if the floor is far enough under it. */
+  function water(x, z) {
+    for (var i = 0; i < ponds.length; i++) {
+      var p = ponds[i];
+      if (Math.hypot(x - p.x, z - p.z) < p.r + 1.1) return { y: p.y - 0.2, lava: p.lava };
+    }
+    return { y: SEA, sea: true };
+  }
+
+  /* --------------------------------------------------- what is in the way
+     Every trunk, boulder and wall that was planted left its outline here:
+     a circle, or a box for anything long and straight.                      */
+  var solid = {}, CELL = 3;
+  function keep(c) {
+    var r = c.r || 0, x0 = c.r ? c.x - r : c.x0, x1 = c.r ? c.x + r : c.x1, z0 = c.r ? c.z - r : c.z0, z1 = c.r ? c.z + r : c.z1;
+    for (var i = Math.floor((x0 - 0.4) / CELL); i <= Math.floor((x1 + 0.4) / CELL); i++) for (var j = Math.floor((z0 - 0.4) / CELL); j <= Math.floor((z1 + 0.4) / CELL); j++) (solid[i + ',' + j] = solid[i + ',' + j] || []).push(c);
+  }
+  var box = new THREE.Box3(), box2 = new THREE.Box3();
+  /* Outline what was added to bag `b` since `from`. whole: treat it all as
+     one thing (a tree); otherwise each piece stands for itself (a castle). */
+  function outline(s, b, from, whole, leaves) {
+    var oy = s.sky ? s.y : 0, any = false;
+    function put(B, lens) {
+      var sx = B.max.x - B.min.x, sz = B.max.z - B.min.z, cx = (B.max.x + B.min.x) / 2 + s.x, cz = (B.max.z + B.min.z) / 2 + s.z, c = { y0: B.min.y + oy, y1: B.max.y + oy, lens: lens };
+      if (Math.max(sx, sz) < 0.1) return;
+      if (Math.max(sx, sz) < 1.6 * Math.min(sx, sz) || whole) { c.x = cx; c.z = cz; c.r = Math.min(sx, sz) * 0.44; }
+      else { c.x0 = cx - sx * 0.47; c.x1 = cx + sx * 0.47; c.z0 = cz - sz * 0.47; c.z1 = cz + sz * 0.47; }
+      keep(c);
+    }
+    box2.makeEmpty();
+    for (var i = from; i < b.paint.length; i++) {
+      var m = b.paint[i]; m.updateMatrix();
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      box.copy(m.geometry.boundingBox).applyMatrix4(m.matrix);
+      var g = (s.sky ? bump(s.x, s.z) : ground((box.min.x + box.max.x) / 2 + s.x, (box.min.z + box.max.z) / 2 + s.z));
+      if (box.max.y < g + 0.3) continue;                                    // low enough to step on
+      if (box.min.y > g + 0.45) { if (Math.max(box.max.x - box.min.x, box.max.z - box.min.z) > 0.7) put(box, true); continue; }      // over his head: only the camera minds
+      if (whole) { box2.union(box); any = true; } else put(box);
+    }
+    if (any) put(box2);
+    // a crown of leaves is nothing to him, but the camera should stay out of it
+    box2.makeEmpty(); any = false;
+    for (i = leaves; whole && i < b.leaf.length; i++) {
+      m = b.leaf[i]; m.updateMatrix();
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      box2.union(box.copy(m.geometry.boundingBox).applyMatrix4(m.matrix)); any = true;
+    }
+    if (any && box2.max.y - box2.min.y > 0.9) put(box2, true);
+  }
+  /* Push a spot out of anything solid; r is how wide the one pushing is. */
+  function shove(p, r) {
+    for (var n = 0; n < 2; n++) {
+      var l = solid[Math.floor(p.x / CELL) + ',' + Math.floor(p.z / CELL)];
+      if (!l) return;
+      for (var i = 0; i < l.length; i++) {
+        var c = l[i], dx, dz, d;
+        if (c.lens || p.y > c.y1 - 0.08 || p.y + 0.8 < c.y0) continue;
+        if (c.r) {
+          dx = p.x - c.x; dz = p.z - c.z; d = Math.hypot(dx, dz);
+          if (d < c.r + r) { if (d < 1e-4) { dx = 1; d = 1; } p.x = c.x + dx / d * (c.r + r); p.z = c.z + dz / d * (c.r + r); }
+        } else if (p.x > c.x0 - r && p.x < c.x1 + r && p.z > c.z0 - r && p.z < c.z1 + r) {
+          var a = p.x - c.x0 + r, b = c.x1 + r - p.x, e = p.z - c.z0 + r, f = c.z1 + r - p.z, m = Math.min(a, b, e, f);
+          if (m === a) p.x = c.x0 - r; else if (m === b) p.x = c.x1 + r; else if (m === e) p.z = c.z0 - r; else p.z = c.z1 + r;
+        }
+      }
+    }
+  }
+  function blocked(x, z, r, y) {
+    var p = { x: x, y: y, z: z }; shove(p, r);
+    return Math.hypot(p.x - x, p.z - z) > 0.01;
+  }
+
+  /* ------------------------------------------------- folk, eggs and chests */
+  var EGG = 3, HOARD = 15;            // dollars an egg is worth, and the chest three of them open
+  var eggs = [], chests = [], folk = [];
+  function has(k) { return CS.econ.state.seen.indexOf(k) >= 0; }
+  function mark(k) { if (!has(k)) CS.econ.state.seen.push(k); }
+  function eggsIn(i) { return [0, 1, 2].filter(function (k) { return has('egg' + i + '-' + k); }).length; }
+  /* Everywhere in a land that can be walked to from its road, as a set of
+     half-step squares. Nothing is ever hidden outside it. */
+  function walkable(s, far) {
+    var seen = {}, list = [], st = 0.5;
+    function h(x, z) { return s.sky ? s.y + bump(x, z) : ground(x, z); }
+    s.pts.forEach(function (q) { list.push([Math.round((q[0] - s.x) / st), Math.round((q[1] - s.z) / st)]); });
+    while (list.length) {
+      var c = list.pop(), id = c[0] + ',' + c[1], x = s.x + c[0] * st, z = s.z + c[1] * st, y = h(x, z);
+      if (seen[id]) continue;
+      seen[id] = true;
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+        var a = x + d[0] * st, b = z + d[1] * st, e = h(a, b);
+        if (seen[(c[0] + d[0]) + ',' + (c[1] + d[1])] || Math.hypot(a - s.x, b - s.z) > far || e - y > st * 1.5 || !s.sky && e < SEA - 0.3 || blocked(a, b, 0.3, e + 0.05)) return;
+        list.push([c[0] + d[0], c[1] + d[1]]);
+      });
+    }
+    return function (x, z) { return seen[Math.round((x - s.x) / st) + ',' + Math.round((z - s.z) / st)]; };
+  }
+  function hide() {
+    isles.forEach(function (s) {
+      var far = s.sky ? 8.4 : 8.1, spots = [], x, z, y, k, n, can = walkable(s, far + 1);
+      for (n = 0; n < 700; n++) {
+        var a = n * 2.399 + s.i, d = Math.sqrt((n + 0.5) / 700) * far;
+        x = s.x + Math.sin(a) * d; z = s.z + Math.cos(a) * d; y = s.sky ? s.y + bump(x, z) : ground(x, z);
+        if (!s.sky && y < SEA + 0.35 || !can(x, z) || blocked(x, z, 0.5, y + 0.1)) continue;
+        if (!s.sky && (Math.abs(ground(x + 0.5, z) - ground(x - 0.5, z)) > 1.1 || Math.abs(ground(x, z + 0.5) - ground(x, z - 0.5)) > 1.1)) continue;
+        if (s.ponds.some(function (p) { return Math.hypot(p.x - x, p.z - z) < p.r + 1.3; })) continue;
+        spots.push({ x: x, y: y, z: z, road: clear(s, x, z), mark: Math.hypot(x - s.mark.x, z - s.mark.z), plate: plates.reduce(function (m, q) { return Math.min(m, Math.hypot(q.at.x - x, q.at.z - z)); }, 99) });
+      }
+      var used = [];
+      function pick(score) {
+        var best = null, bv = -1e9;
+        spots.forEach(function (p) {
+          var v = score(p);
+          used.forEach(function (o) { if (Math.hypot(o.x - p.x, o.z - p.z) < 2.6) v -= 99; });
+          if (v > bv) { bv = v; best = p; }
+        });
+        used.push(best);
+        return best;
+      }
+      var c = pick(function (p) { return (p.road < 1.7 ? -50 : 0) - p.road - Math.abs(p.mark - 3.4) * 1.5; });
+      chests.push(chest(s, c));
+      [function (p) { return p.road - (p.mark < 2 ? 9 : 0) - Math.abs(p.mark - 3) * 0.8; },       // round the back of the landmark
+        function (p) { return p.road + p.mark * 0.5; },                                             // out in the wilds
+        function (p) { return (p.road < 1.5 ? -9 : 0) + p.y * 2.2 + p.road * 0.3; }                 // up high
+      ].forEach(function (f, k) { eggs.push(egg(s, pick(f), k)); });
+      for (k = 0; k < 3; k++) {
+        var q = s.pts[5 + k * 8];
+        folk.push({ s: s, k: k, home: pick(function (p) { return -Math.hypot(p.x - q[0], p.z - q[1]) - (p.road < 1.5 ? 20 : 0) - (p.plate < 2.6 ? 20 : 0); }) });
+      }
     });
-    if (best) go(here + best);
   }
-  /* A tap: walk to that plate, or cook if Biscuit is already standing on it. */
-  function tap(px, py, w, h) {
-    if (reveal) return;
-    var best = 0, bd = Math.max(34, Math.min(w, h) * 0.06);
-    for (var n = 1; n <= CS.LEVEL_COUNT; n++) {
-      if (!plates[n].g.visible) continue;
-      tmp.copy(plates[n].at).project(cam);
-      if (tmp.z > 1) continue;
-      var d = Math.hypot((tmp.x + 1) / 2 * w - px, (1 - tmp.y) / 2 * h - py);
-      if (d < bd) { bd = d; best = n; }
-    }
-    if (!best) return;
-    if (best === at() && still()) act.cook(best); else go(best);
+  function egg(s, p, k) {
+    var g = new THREE.Group(), b = new CS.scenery.Bag(), e = { g: g, s: s, k: k, id: 'egg' + s.i + '-' + k, x: p.x, y: p.y, z: p.z };
+    b.still = true;
+    b.ball(0.17, 0.23, 0.17, 0xffc83a, 0, 0, 0, { k: 'gloss' }); b.ball(0.175, 0.05, 0.175, 0xfff2b0, 0, 0.02, 0, { k: 'gloss' });
+    for (var n = 0; n < 4; n++) b.ball(0.028, 0.028, 0.028, 0xfff6c8, Math.sin(n * 1.571) * 0.34, Math.cos(n * 2.1) * 0.14, Math.cos(n * 1.571) * 0.34, { glow: true });
+    b.bake(g); scene.add(g);
+    return e;
   }
-  /* Straight to the next or last place. */
-  function hop(d) {
-    var i = CS.worldIndexOf(goal) + d;
-    if (i < 0 || i > 11 || reveal) return;
-    var w = CS.WORLDS[i], reached = CS.econ.state.reached;
-    if (w.first > reached) {
-      CS.audio.error();
-      CS.ui.toast('Still under the fog. Feed ' + CS.WORLDS[i - 1].boss.name + ' first', 'info');
-      return;
+  function chest(s, p) {
+    var g = new THREE.Group(), lid = new THREE.Group(), b = new CS.scenery.Bag(), W = 0xb0703a, G = 0xf2c14e;
+    b.still = true;
+    b.box(0.86, 0.4, 0.56, W, 0, 0.2, 0, { k: 'plank' }); b.box(0.9, 0.06, 0.6, G, 0, 0.05, 0, { k: 'gloss' });
+    [-0.3, 0.3].forEach(function (x) { b.box(0.08, 0.42, 0.6, G, x, 0.21, 0, { k: 'gloss' }); });
+    b.ball(0.32, 0.08, 0.18, 0xffe07a, 0, 0.36, 0, { glow: true });
+    b.bake(g, true);
+    b.box(0.88, 0.2, 0.58, W, 0, 0.1, 0.28, { k: 'plank', round: 0.09 }); b.box(0.1, 0.22, 0.62, G, 0, 0.1, 0.28, { k: 'gloss' }); b.ball(0.08, 0.09, 0.05, 0xfff0b0, 0, 0.02, 0.6, { k: 'gloss' });
+    b.bake(lid, true);
+    lid.position.set(0, 0.4, -0.28); g.add(lid);
+    // it faces the road
+    var q = s.pts.reduce(function (m, o) { return Math.hypot(o[0] - p.x, o[1] - p.z) < Math.hypot(m[0] - p.x, m[1] - p.z) ? o : m; });
+    g.position.set(p.x, p.y - 0.03, p.z); g.rotation.y = Math.atan2(q[0] - p.x, q[1] - p.z); g.scale.setScalar(0.85);
+    scene.add(g); keep({ x: p.x, z: p.z, r: 0.36, y0: p.y - 1, y1: p.y + 0.5 });
+    return { g: g, lid: lid, s: s, id: 'chest' + s.i, x: p.x, y: p.y, z: p.z, open: 0 };
+  }
+  /* The locals are dressed the first time Biscuit gets near them. */
+  function dress(f) {
+    var w = f.s.w, c = CS.models.customer(CS.folkIndex(w.folk[f.k]), 7 + f.k * 5 + f.s.i);
+    f.g = c.group; f.parts = c.parts; f.x = f.home.x; f.z = f.home.z; f.y = f.home.y; f.yaw = f.k * 2; f.wait = 1 + f.k; f.t = f.k * 2;
+    if (f.parts.mark) f.parts.mark.visible = false;
+    f.g.scale.setScalar(0.62);
+    f.shadow = CS.models.blobShadow(); f.shadow.scale.setScalar(0.5);
+    scene.add(f.g); scene.add(f.shadow);
+  }
+  function stroll(f, dt) {
+    var d = Math.hypot(f.home.x - P.x, f.home.z - P.z) + Math.abs(f.home.y - P.y) * 0.5, on = known(f.s.i) && d < 26 && zoomK < 0.5;
+    if (on && !f.g) dress(f);
+    if (!f.g) return;
+    f.g.visible = f.shadow.visible = on;
+    if (!on) return;
+    f.t += dt;
+    var near = Math.hypot(f.x - P.x, f.z - P.z) < 2.2 && !trip, go = false, want = f.yaw, p = f.parts;
+    if (near) want = Math.atan2(P.x - f.x, P.z - f.z);
+    else if ((f.wait -= dt) < 0) {
+      if (!f.to) { var a = hash(f.t + f.k) * 6.28; f.to = [f.home.x + Math.sin(a) * 0.8, f.home.z + Math.cos(a) * 0.8]; }
+      var dx = f.to[0] - f.x, dz = f.to[1] - f.z, l = Math.hypot(dx, dz);
+      if (l < 0.1 || f.wait < -4) { f.to = null; f.wait = 1.5 + hash(f.t) * 4; }
+      else {
+        var q = { x: f.x + dx / l * dt * 0.7, y: f.y, z: f.z + dz / l * dt * 0.7 };
+        shove(q, 0.25); f.x = q.x; f.z = q.z; want = Math.atan2(dx, dz); go = true;
+      }
     }
-    go(Math.min(d > 0 ? w.first : w.last, reached));
+    f.y = f.s.sky ? f.s.y + bump(f.x, f.z) : Math.max(ground(f.x, f.z), SEA - 0.1);
+    f.yaw += wrap(want - f.yaw) * Math.min(1, dt * 6);
+    var sw = go ? Math.sin(f.t * 10) : 0;
+    f.g.position.set(f.x, f.y + (go ? Math.abs(sw) * 0.05 : Math.abs(Math.sin(f.t * 2)) * 0.015), f.z); f.g.rotation.set(0, f.yaw, sw * 0.05);
+    p.legL.rotation.x = sw * 0.7; p.legR.rotation.x = -sw * 0.7;
+    if (p.armR) p.armR.rotation.z = near ? 2.3 + Math.sin(f.t * 9) * 0.35 : 0.1; if (p.armL) p.armL.rotation.z = -0.1;
+    if (near && !f.met) CS.audio.voice(p.species.look, 0.5);
+    f.met = near;
+    f.shadow.position.set(f.x, f.y + 0.03, f.z);
   }
 
-  /* ---------------------------------------------------------- the panels */
-  var el = null, infoFor = null;
+  /* ------------------------------------------------------- Biscuit himself
+     The same waddle, flap, glide and dash as in the kitchen, but smaller
+     against a much bigger world, and steered from behind.                   */
+  var SIZE = 0.62, RUN = 5.4, SPRINT = 8.2, GRAV = 17, HOP = 5.9, FLAP = 4.9, FLAPS = 2, FALL = 1.5;
+  var P = { x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, on: true, flaps: 2, dash: 0, cool: 0, squash: 0, swim: false };
+  var safe = { x: 0, y: 0, z: 0, t: 0 }, held = false, trip = null, auto = null, warping = 0;
+  var spot = 1, near = 0, aim = null, talk = null, where = 0, fogT = 0;
+  var camYaw = 0, tilt = 0.36, reach = 1, boom = 1, drag = null, dragT = 9;
+  var tmp3 = new THREE.Vector3();
+  function wrap(a) { return ((a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; }
+  function at() { return spot; }
+  function busy() { return !!reveal || !!trip || warping > 0; }
+
+  /* Which land is this? */
+  function landAt(x, z, y) {
+    var best = 0, bd = 1e9;
+    isles.forEach(function (s) {
+      var d = Math.hypot(x - s.x, z - s.z);
+      if (s.sky) d = y > s.y - 2.5 && d < 13 ? 0 : 1e9;
+      if (d < bd) { bd = d; best = s.i; }
+    });
+    return best;
+  }
+  function place(n) {
+    var p = plates[n].at, q = n < CS.LEVEL_COUNT ? curve(n + 0.35, tmp2) : isles[11];
+    P.x = p.x; P.z = p.z; P.y = floor(P.x, P.z, p.y + 0.3); P.vx = P.vz = P.vy = 0; P.on = true; P.flaps = FLAPS;
+    yaw = Math.atan2(q.x - p.x, q.z - p.z); camYaw = wrap(yaw + Math.PI);
+    safe.x = P.x; safe.y = P.y; safe.z = P.z;
+    spot = n; auto = null; trip = null; look = null; fresh = true; Q.t = 0;
+    where = landAt(P.x, P.z, P.y); title();
+  }
+  /* Can he move from where he is to (x, z)? */
+  function open(x, z) {
+    var r = CS.worldIndexOf(CS.econ.state.reached), i, s, d;
+    for (i = r + 1; i < 12; i++) {
+      s = isles[i]; if (s.sky) continue;
+      d = Math.hypot(x - s.x, z - s.z);
+      if (d < 15 && d < Math.hypot(P.x - s.x, P.z - s.z)) {
+        if (fogT <= 0) { fogT = 5; CS.audio.error(); CS.ui.toast('The fog is too thick. Feed ' + CS.WORLDS[r].boss.name + ' to clear it', 'info'); }
+        return false;
+      }
+    }
+    var f = floor(x, z, P.y), h = f - P.y, l = Math.hypot(x - P.x, z - P.z);
+    if (!P.on) return h < 0.3;
+    if (h > 0.05 && h / Math.max(l, 0.02) > 1.9 && f > SEA + 0.1) return false;                // too steep to climb
+    return !(f < SEA - 1.5 && P.y < SEA + 1.2);                                                // out of his depth
+  }
+  function travel(dx, dz) {
+    if (open(P.x + dx, P.z + dz)) { P.x += dx; P.z += dz; }
+    else if (Math.abs(dx) > 1e-5 && open(P.x + dx, P.z)) { P.x += dx; P.vz *= 0.5; }
+    else if (Math.abs(dz) > 1e-5 && open(P.x, P.z + dz)) { P.z += dz; P.vx *= 0.5; }
+    else { P.vx *= 0.3; P.vz *= 0.3; }
+    shove(P, 0.24);
+    // nor through the rocket, wherever it is parked
+    var rx = P.x - rocket.position.x, rz = P.z - rocket.position.z, rd = Math.hypot(rx, rz);
+    if (rocket.visible && rd < 0.95 && rd > 0.01 && Math.abs(P.y - rocket.position.y) < 2) { P.x += rx / rd * (0.95 - rd); P.z += rz / rd * (0.95 - rd); }
+  }
+  function run(dt, ix, iz) {
+    var len = Math.min(1, Math.hypot(ix, iz)), mx = 0, mz = 0;
+    if (len > 0.12) {
+      auto = null;
+      var f = Math.hypot(ix, iz), a = ix / f * len, b = iz / f * len;
+      mx = Math.cos(camYaw) * a + Math.sin(camYaw) * b; mz = -Math.sin(camYaw) * a + Math.cos(camYaw) * b;
+    } else if (auto) {                    // sent there with a tap
+      var ax = auto.x - P.x, az = auto.z - P.z, al = Math.hypot(ax, az);
+      auto.t += dt;
+      if (al < 0.4 || auto.t > 0.8 && Math.hypot(P.vx, P.vz) < 0.6 || auto.t > 12) auto = null;
+      else { mx = ax / al; mz = az / al; len = 1; }
+    }
+    if (len <= 0.12 && !auto) len = 0;
+    P.cool = Math.max(0, P.cool - dt); fogT -= dt;
+    P.dash = Math.max(0, P.dash - dt);
+    var top = P.swim ? 2.6 : P.dash > 0 ? SPRINT * 1.25 : RUN, k = Math.min(1, dt * (P.on ? 13 : 5));
+    if (P.dash > 0 && len === 0) { mx = Math.sin(yaw); mz = Math.cos(yaw); }
+    P.vx += (mx * top - P.vx) * k; P.vz += (mz * top - P.vz) * k;
+    var speed = Math.hypot(P.vx, P.vz);
+    // in small steps, so a sprint cannot carry him through a fence
+    var steps = Math.ceil(speed * dt / 0.12) || 1;
+    for (var n = 0; n < steps && speed > 0.01; n++) travel(P.vx * dt / steps, P.vz * dt / steps);
+    if (speed > 0.3) yaw += wrap(Math.atan2(P.vx, P.vz) - yaw) * Math.min(1, dt * 13);
+
+    // up and down
+    var g = floor(P.x, P.z, P.y), w = water(P.x, P.z), was = P.on, wet = g < w.y - 0.2;
+    if (wet) g = w.y - 0.2;
+    if (P.on && P.y - g < 0.42 && P.vy <= 0) { P.y = g; P.vy = 0; }
+    else {
+      P.vy -= GRAV * dt;
+      if (held && P.vy < -FALL) P.vy = -FALL;
+      P.y += P.vy * dt; P.on = false;
+      if (P.y <= g && P.vy <= 0) { P.squash = Math.min(0.4, 0.1 - P.vy * 0.03); P.y = g; P.vy = 0; P.on = true; P.flaps = FLAPS; }
+    }
+    P.swim = P.on && wet;
+    if (P.on && !was) { if (wet) CS.audio.drop(); else CS.audio.land(); puff(4); }
+    if (P.swim && w.lava) { P.vy = 7; P.on = P.swim = false; P.flaps = FLAPS; CS.audio.burn(); CS.ui.toast('Hot hot hot!', 'bad'); }
+    if (P.swim && w.sea && ground(P.x, P.z) < SEA - 1.55) {                                    // fell in the deep
+      CS.audio.drop(); CS.ui.toast('Splash! A passing gull fishes you out', 'info');
+      warp(function () { P.x = safe.x; P.y = safe.y; P.z = safe.z; P.vx = P.vz = P.vy = 0; P.on = true; });
+    }
+    safe.t += dt;
+    if (P.on && !P.swim && safe.t > 0.4) {
+      safe.t = 0;
+      if ([[1, 0], [-1, 0], [0, 1], [0, -1]].every(function (d) { return Math.abs(floor(P.x + d[0], P.z + d[1], P.y) - P.y) < 1; })) { safe.x = P.x; safe.y = P.y; safe.z = P.z; }
+    }
+    return speed;
+  }
+  function jump() {
+    if (busy()) return;
+    if (P.on) { P.vy = P.swim ? HOP * 0.8 : HOP; P.on = false; P.swim = false; CS.audio.jump(); puff(3); }
+    else if (P.flaps > 0) { P.flaps--; P.vy = FLAP; CS.audio.flap(); flapT = 0.3; }
+  }
+  function dash() {
+    if (busy() || P.cool > 0 || P.swim) return;
+    P.dash = 0.42; P.cool = 0.95; CS.audio.dash(); puff(5);
+  }
+  var flapT = 0, puffT = 0;
+  function animate(dt, speed) {
+    var A = chef.parts, g = chef.group, run = P.on && speed > 0.4, was = Math.floor(walkT / Math.PI);
+    walkT += dt * (run ? 5 + speed * 1.9 : 0); idle = run ? 0 : idle + dt; flapT -= dt;
+    if (run && Math.floor(walkT / Math.PI) !== was) { if (!P.swim) CS.audio.land(); if (P.dash > 0 || (puffT = (puffT + 1) % 3) === 0) puff(1); }
+    var sw = run ? Math.sin(walkT) : 0, big = CS.lerp(SIZE, 2.4, ease(zoomK));
+    P.squash = Math.max(0, P.squash - dt * 2);
+    g.scale.set(big * (1 + P.squash * 0.35), big * (1 - P.squash * 0.5), big * (1 + P.squash * 0.35));
+    g.position.set(P.x, P.y + (run ? Math.abs(sw) * 0.06 : Math.abs(Math.sin(idle * 2.2)) * 0.015), P.z);
+    g.rotation.set(P.dash > 0 ? 0.3 : run ? 0.07 : 0, yaw, sw * 0.06);
+    A.legL.rotation.x = P.on ? sw * 0.85 : 0.6; A.legR.rotation.x = P.on ? -sw * 0.85 : 0.35;
+    var up = !P.on ? (flapT > 0 ? 1.1 + Math.sin(t * 46) * 0.7 : held && P.vy < 0 ? 1.25 + Math.sin(t * 16) * 0.16 : 0.8) : run ? 0.25 + Math.abs(sw) * 0.35 : P.swim ? 0.5 + Math.sin(t * 5) * 0.2 : 0.05;
+    A.wingL.rotation.z = -up; A.wingR.rotation.z = up;
+    A.head.rotation.z = Math.sin(t * 1.5) * 0.04;
+    var f = floor(P.x, P.z, P.y), w = water(P.x, P.z).y;
+    shadow.visible = !P.swim; shadow.position.set(P.x, Math.max(f, w) + 0.04, P.z); shadow.scale.setScalar(big * 0.95 * CS.clamp(1.1 - (P.y - f) * 0.12, 0.45, 1));
+    ripple.visible = P.swim;
+    if (P.swim) { var rk = (t * 1.1) % 1; ripple.position.set(P.x, P.y + 0.225, P.z); ripple.scale.setScalar(0.35 + rk * 0.6); ripple.material.opacity = 0.55 * (1 - rk); }
+  }
+
+  /* Dust at his heels: a handful of soft puffs, used over and over. */
+  var dust = null, ripple = null, DUST = 14;
+  function buildDust() {
+    var l = []; for (var i = 0; i < DUST; i++) l.push([0, -50, 0, 0.1, 0]);
+    dust = N.fog(l, { lit: 0xfff4e0, dim: 0xd8c4a0, order: 6 }); dust.userData.age = l.map(function () { return 9; }); dust.userData.n = 0;
+    ripple = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 36), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false }));
+    ripple.rotation.x = -Math.PI / 2; ripple.renderOrder = 3;
+    scene.add(dust); scene.add(ripple);
+  }
+  function puff(n) {
+    var D = dust.userData, a = dust.geometry.attributes.aP;
+    while (n--) { D.n = (D.n + 1) % DUST; D.age[D.n] = 0; a.setXYZ(D.n, P.x + (Math.random() - 0.5) * 0.4, P.y + 0.08, P.z + (Math.random() - 0.5) * 0.4); }
+  }
+  function drawDust(dt) {
+    var D = dust.userData, a = dust.geometry.attributes.aP, q = dust.geometry.attributes.aQ; dust.visible = false;
+    for (var i = 0; i < DUST; i++) { D.age[i] += dt; var k = D.age[i] / 0.6; if (k < 1) dust.visible = true; a.setW(i, 0.16 + k * 0.32); q.setY(i, Math.max(0, 1 - k) * 0.8); }
+    a.needsUpdate = q.needsUpdate = true;
+  }
+
+  /* ------------------------------------------------------ boat and rocket */
+  function moor(i, far, out) {
+    var w = crossing(i), a = Math.atan2(w.b[0] - w.e[0], w.b[1] - w.e[1]);
+    span(i, far ? w.z - 0.055 : w.a + 0.055, out);
+    out.x += Math.cos(a) * 1.4; out.z -= Math.sin(a) * 1.4;
+    return a;
+  }
+  /* The nearest place to climb aboard something, as { i, far, d }. */
+  function dock(by) {
+    var best = null;
+    for (var i = 0; i < 11; i++) {
+      if (isles[i + 1].by !== by || !known(i + 1)) continue;
+      [false, true].forEach(function (far) {
+        if (by === 'boat') moor(i, far, tmp3); else span(i, far ? crossing(i).z : crossing(i).a, tmp3);
+        var d = Math.hypot(tmp3.x - P.x, tmp3.z - P.z) + Math.abs(tmp3.y - P.y) * 0.4;
+        if (!best || d < best.d) best = { i: i, far: far, d: d };
+      });
+    }
+    return best;
+  }
+  function board(by) {
+    var h = dock(by), w = crossing(h.i), pad = by === 'boat' ? 0.09 : 0.002;
+    trip = { by: by, i: h.i, dir: h.far ? -1 : 1, k: h.far ? w.z - pad : w.a + pad, end: h.far ? w.a + pad : w.z - pad, len: Math.hypot(w.b[0] - w.e[0], w.b[1] - w.e[1]), w: w };
+    CS.audio.fanfare(); if (by === 'rocket') CS.audio.dash();
+  }
+  function ferry(dt) {
+    var T = trip, w = T.w;
+    T.k += T.dir * dt * (T.by === 'boat' ? 2.9 : 5.2) / T.len;
+    if ((T.end - T.k) * T.dir <= 0) {
+      T.k = T.dir > 0 ? w.z + (T.by === 'boat' ? 0.02 : 0.07) : w.a - (T.by === 'boat' ? 0.02 : 0.07);
+      span(T.i, T.k, tmp); trip = null;
+      P.x = tmp.x; P.z = tmp.z; P.y = floor(P.x, P.z, tmp.y + 0.6); P.vx = P.vz = P.vy = 0; P.on = true; P.flaps = FLAPS;
+      safe.x = P.x; safe.y = P.y; safe.z = P.z; CS.audio.land();
+      return;
+    }
+    span(T.i, T.k, tmp);
+    P.x = tmp.x; P.y = tmp.y; P.z = tmp.z;
+    yaw += wrap(Math.atan2((w.b[0] - w.e[0]) * T.dir, (w.b[1] - w.e[1]) * T.dir) - yaw) * Math.min(1, dt * 4);
+  }
+  function drawRides(dt) {
+    var T = trip, fly = T && T.by === 'rocket', h = dock('boat'), i, r = T ? (T.k - T.w.a) / (T.w.z - T.w.a) : 0;
+    boat.visible = !!h && !fly;
+    if (T && !fly) { boat.position.set(P.x, 0, P.z); boat.rotation.y = yaw; }
+    else if (h) boat.rotation.y = moor(h.i, h.far, boat.position);
+    boat.position.y = SEA + 0.06 + Math.sin(t * 1.7) * 0.06; boat.rotation.z = Math.sin(t * 1.3) * 0.06; boat.rotation.x = Math.sin(t * 1.1 + 1) * 0.04;
+
+    var B = rocket.userData.body.rotation, F = rocket.userData.fire, k = Math.min(1, dt * 5), lx = 0, lz = 0;
+    h = dock('rocket');
+    rocket.visible = !!h;
+    if (fly) {
+      rocket.position.copy(tmp); span(T.i, T.k + T.dir * 0.01, tmp2); tmp2.sub(tmp);
+      var l = Math.sin(r * Math.PI) * 0.75 / (tmp2.length() || 1); lx = tmp2.z * l; lz = -tmp2.x * l;
+    } else if (h) span(h.i, h.far ? crossing(h.i).z : crossing(h.i).a, rocket.position);
+    B.x = CS.lerp(B.x, lx, k); B.z = CS.lerp(B.z, lz, k);
+    rocket.position.y += 0.1;
+    F.visible = !!fly; F.scale.set(1, 0.8 + Math.sin(t * 41) * 0.18 + Math.sin(t * 67) * 0.12, 1);
+    // smoke: old puffs swell and thin out, and the oldest is born again at the tail
+    var Pa = trail.geometry.attributes.aP, Qa = trail.geometry.attributes.aQ, A = trail.userData;
+    A.wait -= dt;
+    if (fly && A.wait <= 0) { A.wait = 0.085; A.n = (A.n + 1) % PUFFS; A.age[A.n] = 0; Pa.setXYZ(A.n, rocket.position.x + (hash(t) - 0.5) * 0.4, rocket.position.y - 0.5, rocket.position.z); }
+    trail.visible = false;
+    for (i = 0; i < PUFFS; i++) { A.age[i] += dt; var a = A.age[i] / 1.9; if (a < 1) trail.visible = true; Pa.setW(i, 0.5 + a * 1.7); Qa.setY(i, Math.max(0, 1 - a) * 0.9); }
+    Pa.needsUpdate = Qa.needsUpdate = true;
+    if (!T) return;
+    var g = chef.group, bob = Math.abs(Math.sin(t * 2.2)) * 0.02;
+    if (fly) g.position.set(0, 2.2, 0).applyEuler(B).add(rocket.position); else g.position.set(P.x, boat.position.y + 0.06 + bob, P.z);
+    shadow.visible = ripple.visible = false;
+    chef.parts.legL.rotation.x = chef.parts.legR.rotation.x = 0;
+    chef.parts.wingL.rotation.z = -0.9 - Math.sin(t * 9) * 0.35; chef.parts.wingR.rotation.z = -chef.parts.wingL.rotation.z;
+  }
+
+  /* The princess: far off in her bubble, or right behind Biscuit. */
+  var Q = { x: 0, y: 0, z: 0, yaw: 0, t: 0, walk: 0 };
+  function placePrincess(dt) {
+    var g = princess.group, A = princess.parts, home = CS.econ.state.rescued;
+    bubble.visible = !home;
+    if (home) {
+      var dx = P.x - Q.x, dz = P.z - Q.z, d = Math.hypot(dx, dz), go = false;
+      if (!Q.t || d > 9 || trip) {
+        Q.t = 1; Q.x = P.x - Math.sin(yaw) * (trip ? 0.75 : 1.2); Q.z = P.z - Math.cos(yaw) * (trip ? 0.75 : 1.2); Q.yaw = yaw;
+        if (trip && trip.by === 'rocket') { Q.x = P.x + 1.8; Q.z = P.z; }
+        Q.y = P.y;
+      } else if (d > 1.25) { var m = Math.min(d - 1.2, dt * Math.max(3, d * 3.4)); Q.x += dx / d * m; Q.z += dz / d * m; go = m > dt * 0.4; Q.yaw += wrap(Math.atan2(dx, dz) - Q.yaw) * Math.min(1, dt * 9); }
+      if (trip) Q.y = trip.by === 'boat' ? boat.position.y + 0.06 : P.y;
+      else { var f = floor(Q.x, Q.z, Math.max(Q.y, P.y)), w = water(Q.x, Q.z).y - 0.2; Q.y += (Math.max(f, w, P.y - 2.5) - Q.y) * Math.min(1, dt * 14); }
+      Q.walk += go ? dt * 12 : 0;
+      g.scale.setScalar(CS.lerp(0.56, 2.2, ease(zoomK)));
+      g.position.set(Q.x, Q.y + (go ? Math.abs(Math.sin(Q.walk)) * 0.05 : 0), Q.z); g.rotation.set(0, Q.yaw, go ? Math.sin(Q.walk) * 0.06 : 0);
+      A.arms();          // wings folded at her waist
+    } else {
+      var z = isles[11], y = z.y + 7.2 + Math.sin(t * 0.8) * 0.4;
+      g.scale.setScalar(1.5); g.position.set(z.x, y - 1.4, z.z + 3);
+      g.rotation.set(0, where === 11 && !trip ? Math.atan2(P.x - z.x, P.z - z.z - 3) : Math.sin(t * 0.5) * 0.5, 0);
+      bubble.position.set(z.x, y, z.z + 3); bubble.scale.setScalar(1.5);
+      A.arms(null, [-0.4, 0, 2.1 + Math.sin(t * 5) * 0.3]);
+    }
+    A.head.rotation.z = Math.sin(t * 1.2) * 0.07;
+  }
+
+  /* -------------------------------------------------- what he can do here
+     The nearest thing worth pressing USE for: { d, word, go }.              */
+  function look4() {
+    var best = null, st = CS.econ.state;
+    function offer(d, r, word, go, o) { if (d < r && (!best || d / r < best.d)) best = { d: d / r, word: word, go: go, plate: o && o.plate, f: o && o.f }; }
+    near = 0;
+    if (busy() || zoomK > 0.3) return null;
+    for (var n = 1; n <= CS.LEVEL_COUNT; n++) {
+      var p = plates[n].at, d = Math.hypot(p.x - P.x, p.z - P.z);
+      if (d > (CS.isBossLevel(n) ? 1.6 : 1.25) || Math.abs(p.y - P.y) > 1.6 || !plates[n].g.visible) continue;
+      near = n; if (n <= st.reached) spot = n;
+      (function (n) {
+        offer(d, 1.6, n > st.reached ? 'LOCKED' : 'COOK', function () {
+          if (n > st.reached) { CS.audio.error(); CS.ui.toast('Cook ' + CS.levelTag(st.reached) + ' first', 'info'); } else act.cook(n);
+        }, { plate: n });
+      })(n);
+    }
+    folk.forEach(function (f) { if (f.g && f.g.visible) offer(Math.hypot(f.x - P.x, f.z - P.z) + Math.abs(f.y - P.y), 1.5, 'TALK', function () { chat(f); }, { f: f }); });
+    chests.forEach(function (c) {
+      if (!has(c.id) && known(c.s.i)) offer(Math.hypot(c.x - P.x, c.z - P.z) + Math.abs(c.y - P.y), 1.4, 'OPEN', function () { pry(c); });
+    });
+    var h = dock('boat'); if (h) offer(h.d, 2.3, 'SAIL', function () { board('boat'); });
+    h = dock('rocket'); if (h) offer(h.d, 2.0, 'BLAST OFF', function () { board('rocket'); });
+    return best;
+  }
+  function use() {
+    if (busy()) return;
+    if (zoom) { flyTo(pick); return; }
+    if (talk) { talk.k++; if (talk.k >= talk.lines.length) talk = null; else CS.audio.page(); card(true); return; }
+    if (aim) aim.go();
+  }
+  function chat(f) {
+    var w = f.s.w;
+    talk = { f: f, who: w.folk[f.k], lines: CS.CHATTER[w.id][f.k], k: 0 };
+    CS.audio.voice(f.parts.species.look, 0.8); card(true);
+  }
+  function pry(c) {
+    var n = eggsIn(c.s.i);
+    if (n < 3) { CS.audio.error(); CS.ui.toast('Three egg-shaped locks. You have ' + n + ' of 3 golden eggs', 'info'); return; }
+    mark(c.id); CS.econ.state.wallet += HOARD; CS.econ.save();
+    CS.audio.fanfare(); CS.audio.coins(); CS.platform.haptic('medium');
+    CS.ui.toast('Treasure! ' + CS.money(HOARD) + ' for the shop', 'good'); title();
+  }
+  function gather(dt) {
+    eggs.forEach(function (e) {
+      var on = known(e.s.i) && !has(e.id) && zoomK < 0.5, d = Math.hypot(e.x - P.x, e.z - P.z);
+      e.g.visible = on && d < 40;
+      if (!on || d > 40) return;
+      e.g.position.set(e.x, e.y + 0.42 + Math.sin(t * 2 + e.k) * 0.06, e.z); e.g.rotation.y = t * 1.6 + e.k;
+      if (d > 0.62 || Math.abs(e.y + 0.3 - P.y) > 1.1 || busy()) return;
+      mark(e.id); CS.econ.state.wallet += EGG; CS.econ.save();
+      var n = eggsIn(e.s.i);
+      CS.audio.ding(); CS.audio.coins(); CS.platform.haptic('light'); puff(6);
+      CS.ui.toast('Golden egg! ' + n + ' of 3 (+' + CS.money(EGG) + ')', 'good');
+      if (n === 3) setTimeout(function () { if (act) { CS.audio.reveal(); CS.ui.toast('Somewhere nearby, a chest goes click', 'tip'); } }, 900);
+      title();
+    });
+    chests.forEach(function (c) {
+      c.g.visible = known(c.s.i);
+      c.open += ((has(c.id) ? 1 : 0) - c.open) * Math.min(1, dt * 5);
+      c.lid.rotation.x = -c.open * 1.9;
+      if (!has(c.id) && eggsIn(c.s.i) === 3) c.lid.rotation.x = -0.05 - Math.abs(Math.sin(t * 5)) * 0.07;       // rattling to be let open
+    });
+  }
+
+  /* ----------------------------------------------------------- the panels */
+  var el = null, pick = 1;
   function q(id) { return el.querySelector(id); }
   function dom() {
     if (el) return;
@@ -661,219 +1157,384 @@ window.CS = window.CS || {};
     el.id = 'map'; el.className = 'hidden';
     el.innerHTML =
       '<div class="mtop">' +
-        '<div class="mtitle"><small id="mNo"></small><b id="mName"></b><span id="mTag"></span></div>' +
+        '<div class="mleft"><div class="mtitle"><small id="mNo"></small><b id="mName"></b><span id="mTag"></span></div>' +
+        '<canvas id="mMini" width="184" height="232" aria-label="Small map"></canvas></div>' +
         '<div class="mquest"><b id="mQuest"></b><i><em id="mBar"></em></i><span id="mPurse"></span></div>' +
       '</div>' +
       '<div class="mtools">' +
         '<button class="btn" id="mZoom">WHOLE MAP</button><button class="btn" id="mShop">SHOP</button>' +
         '<button class="btn" id="mStory">STORY</button><button class="btn" id="mMenu">MENU</button>' +
       '</div>' +
+      '<div class="mhello" id="mHello"><small></small><b></b></div>' +
+      '<button class="mact hidden" id="mAct"><i>E</i><span></span></button>' +
       '<div class="mbot">' +
         '<button class="btn mside" id="mPrev" aria-label="The land before">&#9666;</button>' +
-        '<div class="minfo" id="mInfo"></div>' +
+        '<div class="minfo hidden" id="mInfo"></div>' +
         '<button class="btn mside" id="mNext" aria-label="Next land">&#9656;</button>' +
-      '</div>';
+      '</div>' +
+      '<div class="mfade" id="mFade"></div>';
     document.body.appendChild(el);
+    // a button that keeps the focus would answer to the space bar, which is for jumping
+    el.addEventListener('click', function () { if (document.activeElement) document.activeElement.blur(); });
     q('#mPrev').onclick = function () { hop(-1); };
     q('#mNext').onclick = function () { hop(1); };
     q('#mZoom').onclick = function () { setZoom(zoom ? 0 : 1); };
-    q('#mShop').onclick = function () { if (!reveal) act.shop(); };
-    q('#mMenu').onclick = function () { if (!reveal) act.menu(); };
-    q('#mStory').onclick = function () { if (!reveal) act.story(CS.worldIndexOf(at())); };
+    q('#mMini').onclick = function () { setZoom(1); };
+    q('#mAct').onclick = use;
+    q('#mShop').onclick = function () { if (!busy()) act.shop(); };
+    q('#mMenu').onclick = function () { if (!busy()) act.menu(); };
+    q('#mStory').onclick = function () { if (!busy()) act.story(where); };
   }
-  function setZoom(z) { zoom = z; el.classList.toggle('far', !!z); q('#mZoom').textContent = z ? 'CLOSE UP' : 'WHOLE MAP'; }
+  function setZoom(z) {
+    if (z && busy()) return;
+    zoom = z; talk = null; pick = CS.worldOf(spot).index === where ? spot : Math.min(CS.WORLDS[where].first, CS.econ.state.reached);
+    el.classList.toggle('far', !!z); q('#mZoom').textContent = z ? 'BACK' : 'WHOLE MAP'; card(true);
+  }
+  /* On the whole map: look at the land before or after. */
+  function hop(d) {
+    var i = CS.worldIndexOf(pick) + d, w = CS.WORLDS[i];
+    if (!w) return;
+    if (w.first > CS.econ.state.reached) { CS.audio.error(); CS.ui.toast('Still under the fog. Feed ' + CS.WORLDS[i - 1].boss.name + ' first', 'info'); return; }
+    pick = Math.min(w.first, CS.econ.state.reached); CS.audio.page(); card(true);
+  }
+  function flyTo(n) {
+    CS.audio.spell();
+    warp(function () { setZoom(0); zoomK = 0; place(n); title(); });
+  }
+  /* A blink of white cloud, with `fn` done while nobody can see. */
+  function warp(fn) {
+    if (warping > 0) return;
+    warping = 0.75; q('#mFade').classList.add('on');
+    setTimeout(function () { if (act) fn(); q('#mFade').classList.remove('on'); }, 330);
+  }
   function stars(n) {
     var s = '';
     for (var i = 0; i < 3; i++) s += '<span class="' + (i < n ? 'on' : '') + '">&#9733;</span>';
     return '<span class="mstars">' + s + '</span>';
   }
-
-  function panels(force) {
-    var n = at(), st = CS.econ.state, w = CS.worldOf(n), key = n + '|' + st.reached;
-    if (key === infoFor && !force) return;
-    infoFor = key;
-    q('#mNo').textContent = 'LAND ' + (w.index + 1) + ' OF 12';
+  function title() {
+    var st = CS.econ.state, w = CS.WORLDS[where], f = CS.econ.feathers(), n = eggsIn(where);
+    q('#mNo').textContent = 'LAND ' + (where + 1) + ' OF 12';
     q('#mName').textContent = w.name;
-    q('#mTag').textContent = w.tag;
-    var f = CS.econ.feathers();
+    q('#mTag').innerHTML = has('chest' + where) ? 'Golden eggs: all found' : 'Golden eggs: ' + n + ' of 3';
     q('#mQuest').innerHTML = '&#9829; ' + (st.rescued ? CS.PRINCESS + ' is safe!' : 'Rescue ' + CS.PRINCESS);
     q('#mBar').style.width = (f / 12 * 100) + '%';
     q('#mPurse').innerHTML = f + '/12 golden feathers &#183; ' + CS.money(st.wallet);
-
-    var lv = CS.levelFor(n), done = CS.econ.done(n), b = lv.boss, hint = '';
-    if (done && n < st.reached) {
-      hint = n === st.reached - 1 ? 'The way on is open: walk to ' + CS.levelTag(st.reached) : 'Cook this one again, or walk on';
+  }
+  function hello() {
+    var h = q('#mHello'), w = CS.WORLDS[where];
+    h.firstChild.textContent = w.kind; h.lastChild.textContent = w.name;
+    h.classList.remove('on'); void h.offsetWidth; h.classList.add('on');
+  }
+  /* The card at the foot of the screen: a level, a land, or a conversation. */
+  var cardFor = null;
+  function card(force) {
+    var st = CS.econ.state, box = q('#mInfo'), n = zoom ? pick : near, key = zoom ? 'z' + pick : talk ? 't' + talk.who + talk.k : n ? 'p' + n : '';
+    if (key === cardFor && !force) return;
+    cardFor = key;
+    box.classList.toggle('hidden', !key); box.classList.toggle('mtalk', !zoom && !!talk);
+    if (!key) return;
+    var w = CS.worldOf(n || 1);
+    if (zoom) {
+      box.innerHTML = '<div class="mline"><small>LAND ' + (w.index + 1) + '</small><b>' + w.name + '</b><button class="btn" id="mCook">GO HERE &#9656;</button></div>';
+      q('#mCook').onclick = function () { flyTo(pick); };
+      q('#mPrev').disabled = w.index === 0; q('#mNext').disabled = w.index === 11;
+      return;
     }
-    q('#mInfo').innerHTML =
+    if (talk) {
+      box.innerHTML = '<div class="mline"><b>' + talk.who + '</b></div><p>' + talk.lines[talk.k] + '</p><button class="btn" id="mCook">' + (talk.k < talk.lines.length - 1 ? 'NEXT' : 'BYE') + '</button>';
+      q('#mCook').onclick = use;
+      return;
+    }
+    var lv = CS.levelFor(n), done = CS.econ.done(n), b = lv.boss, shut = n > st.reached;
+    box.innerHTML =
       '<div class="mline"><small>' + lv.code + (b ? ' &#183; &#9819; BOSS' : '') + '</small><b>' + lv.name + '</b>' +
-        (done ? stars(st.done[n]) : '<em>NEW</em>') + '</div>' +
-      '<p>' + (b ? b.title + '. ' + b.quirk.text : w.perk.text || lv.tag) + '</p>' +
-      '<button class="big" id="mCook">' +
-        (b ? 'FEED ' + (b.pron || 'them').toUpperCase() : done ? 'COOK AGAIN' : 'COOK HERE') + ' &#9656;</button>' +
-      (hint ? '<span class="mhint">' + hint + '</span>' : '');
-    q('#mCook').onclick = function () { CS.worldmap.cook(); };
-    q('#mPrev').disabled = w.index === 0;
-    q('#mNext').disabled = w.index === 11;
+        (done ? stars(st.done[n]) : shut ? '' : '<em>NEW</em>') + '</div>' +
+      (shut ? '<p>Not open yet. Cook ' + CS.levelTag(st.reached) + ' first.</p>' :
+        '<p>' + (b ? b.title + '. ' + b.quirk.text : w.perk.text || lv.tag) + '</p>' +
+        '<button class="big" id="mCook">' + (b ? 'FEED ' + (b.pron || 'them').toUpperCase() : done ? 'COOK AGAIN' : 'COOK HERE') + ' &#9656;</button>' +
+        (done && n < st.reached ? '<span class="mhint">Next up: ' + CS.levelTag(st.reached) + '. Follow the light.</span>' : ''));
+    if (!shut) q('#mCook').onclick = function () { if (!busy()) act.cook(n); };
+  }
+  function prompt() {
+    var b = q('#mAct'), word = aim && !talk ? aim.word : '', pad = document.getElementById('tUse'), say = talk ? 'NEXT' : word === 'BLAST OFF' ? 'LAUNCH' : word || 'USE';
+    b.classList.toggle('hidden', !word || !!aim.plate || CS.platform.coarse);
+    if (word && b.lastChild.textContent !== word) b.lastChild.textContent = word;
+    if (pad && pad.textContent !== say) pad.textContent = say;
   }
 
-  /* ---------------------------------------------------------- each frame */
-  function walk(dt) {
-    var ride = riding(u), d = goal - u, moving = Math.abs(d) > 0.001, P = chef.parts, g = chef.group;
-    if (moving) {
-      // a bridge is longer than a garden path, so step length follows the ground
-      var e = Math.sign(d) * Math.min(0.02, Math.abs(d));
-      curve(u, tmp); curve(u + e, tmp2);
-      var dx = tmp2.x - tmp.x, dz = tmp2.z - tmp.z, per = Math.max(1.2, Math.hypot(dx, dz, tmp2.y - tmp.y) / Math.abs(e));
-      var hurry = ride ? (ride.by === 'rocket' ? 1.5 : 1.15) : Math.abs(d) > 4 ? 2.6 : 1;
-      u += Math.sign(d) * Math.min(Math.abs(d), 6.2 * hurry * dt / per);
-      if (Math.abs(goal - u) < 0.002) u = goal;
-      if (Math.hypot(dx, dz) > 1e-4) turn(Math.atan2(dx, dz), dt * (ride ? 4 : 12));
-      var was = Math.floor(walkT / Math.PI);
-      walkT += dt * 13 * Math.min(1.6, hurry);
-      if (ride) idle += dt;
-      else { if (Math.floor(walkT / Math.PI) !== was) CS.audio.land(); idle = 0; }
-    } else {
-      idle += dt;
-      turn(0, dt * 4);
+  /* ------------------------------------------------------- the small map */
+  var miniBase = null, miniT = 0, miniR = -1;
+  function drawMini(dt) {
+    var c = q('#mMini'), x = c.getContext('2d'), st = CS.econ.state, r = CS.worldIndexOf(st.reached), k = c.width / WW;
+    function X(v) { return (v - X0) * k; } function Z(v) { return (v - Z0) * k + 0; }
+    if (miniR !== r) {
+      miniR = r; miniBase = document.createElement('canvas'); miniBase.width = c.width; miniBase.height = c.height;
+      var y = miniBase.getContext('2d');
+      y.drawImage(mini, 0, 0);
+      isles.forEach(function (s) {
+        if (s.sky && s.i <= r) { y.fillStyle = s.i === 11 ? '#8a7ae0' : '#fff4ff'; y.beginPath(); y.arc(X(s.x), Math.max(16, Z(s.z)), 17, 0, 7); y.fill(); }
+        if (s.i > r) for (var n = 0; n < 9; n++) {
+          var a = n * 2.4, d = n ? 13 : 0, px = X(s.x) + Math.sin(a) * d, pz = Math.max(16, Z(s.z)) + Math.cos(a) * d, g = y.createRadialGradient(px, pz, 2, px, pz, 19);
+          g.addColorStop(0, 'rgba(236,242,252,0.95)'); g.addColorStop(1, 'rgba(236,242,252,0)'); y.fillStyle = g; y.fillRect(px - 20, pz - 20, 40, 40);
+        }
+      });
     }
-    curve(u, tmp);
-    ride = drawRides(dt);
-    var steps = moving && !ride, sw = steps ? Math.sin(walkT) : 0, lift = steps ? Math.abs(sw) * 0.1 : 0.1 + Math.abs(Math.sin(idle * 2.2)) * 0.03;
-    g.position.set(tmp.x, tmp.y + 0.3 + lift, tmp.z);
-    if (ride && ride.by === 'boat') g.position.y = boat.position.y + 0.3 + lift;
-    if (ride && ride.by === 'rocket') g.position.set(0, 2.05, 0).applyEuler(rocket.userData.body.rotation).add(rocket.position);
-    shadow.visible = !ride;
-    g.rotation.set(0, yaw, sw * 0.07);
-    P.legL.rotation.x = sw * 0.8; P.legR.rotation.x = -sw * 0.8;
-    P.wingL.rotation.z = steps ? -0.3 - Math.abs(sw) * 0.4 : ride ? -0.9 - Math.sin(t * 9) * 0.35 : -0.05; P.wingR.rotation.z = -P.wingL.rotation.z;
-    P.head.rotation.z = Math.sin(t * 1.5) * 0.04;
-    shadow.position.set(tmp.x, tmp.y + 0.05, tmp.z);
-    return moving;
+    miniT -= dt; if (miniT > 0) return; miniT = 0.08;
+    x.drawImage(miniBase, 0, 0);
+    for (var n = 1; n <= CS.LEVEL_COUNT; n++) {
+      if (!plates[n].g.visible) continue;
+      var p = plates[n].at, now = n === st.reached, R = now ? 5 + Math.sin(t * 5) * 1.8 : 2.6;
+      x.fillStyle = now ? '#ff4a5a' : CS.econ.done(n) ? '#5ac86a' : '#9a9aa8'; x.strokeStyle = '#fff'; x.lineWidth = now ? 2 : 1;
+      x.beginPath(); x.arc(X(p.x), Math.max(6, Z(p.z)), R, 0, 7); x.fill(); x.stroke();
+    }
+    x.save(); x.translate(CS.clamp(X(P.x), 7, c.width - 7), CS.clamp(Z(P.z), 8, c.height - 8)); x.rotate(Math.PI - yaw);
+    x.fillStyle = '#ffd24a'; x.strokeStyle = '#14203d'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(0, -10); x.lineTo(7, 7); x.lineTo(0, 3); x.lineTo(-7, 7); x.closePath(); x.stroke(); x.fill(); x.restore();
   }
 
-  /* The princess: far off in her bubble, or right here at Biscuit's side. */
-  function placePrincess(moving) {
-    var g = princess.group, P = princess.parts, home = CS.econ.state.rescued;
-    bubble.visible = !home;
-    if (home) {
-      if (u < 1.4) { curve(1, tmp2); tmp2.x -= 1.6; } else curve(u - 0.38, tmp2);
-      var rd = riding(u);
-      if (rd) { tmp2.copy(tmp); if (rd.by === 'boat') { tmp2.y = boat.position.y + 0.2; tmp2.x -= Math.sin(yaw) * 0.7; tmp2.z -= Math.cos(yaw) * 0.7; } else tmp2.x += 1.8; }
-      g.scale.setScalar(0.95);
-      g.position.set(tmp2.x, tmp2.y + 0.02 + (moving ? Math.abs(Math.sin(walkT * 0.9)) * 0.08 : 0), tmp2.z);
-      g.rotation.set(0, yaw, moving ? Math.sin(walkT * 0.9) * 0.06 : 0);
-      P.arms();          // wings folded at her waist
-    } else {
-      var z = isles[11], y = z.y + 7.2 + Math.sin(t * 0.8) * 0.4;
-      g.scale.setScalar(1.5); g.position.set(z.x, y - 1.4, z.z + 3); g.rotation.set(0, Math.sin(t * 0.5) * 0.5, 0);
-      bubble.position.set(z.x, y, z.z + 3); bubble.scale.setScalar(1.5);
-      P.arms(null, [-0.4, 0, 2.1 + Math.sin(t * 5) * 0.3]);
+  /* ----------------------------------------------- mouse, finger and wheel */
+  function onPlate(px, py, w, h) {
+    var best = 0, bd = Math.max(34, Math.min(w, h) * 0.06);
+    for (var n = 1; n <= CS.LEVEL_COUNT; n++) {
+      if (!plates[n].g.visible) continue;
+      tmp2.copy(plates[n].at).project(cam);
+      if (tmp2.z > 1 || !zoom && Math.hypot(plates[n].at.x - P.x, plates[n].at.z - P.z) > 24) continue;
+      var d = Math.hypot((tmp2.x + 1) / 2 * w - px, (1 - tmp2.y) / 2 * h - py);
+      if (d < bd) { bd = d; best = n; }
     }
-    P.head.rotation.z = Math.sin(t * 1.2) * 0.07;
+    return best;
+  }
+  /* A tap: go to that plate, or cook if Biscuit is already standing on it. */
+  function tap(px, py, w, h) {
+    if (busy()) return;
+    var n = onPlate(px, py, w, h), reached = CS.econ.state.reached;
+    if (!n) return;
+    if (zoom) { pick = Math.min(n, reached); card(true); CS.audio.page(); return; }
+    if (n === near) { if (aim && aim.plate) aim.go(); return; }
+    auto = { x: plates[n].at.x, z: plates[n].at.z, t: 0 };
+  }
+  function attach(c) {
+    c.addEventListener('pointerdown', function (e) {
+      if (!act || drag) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0 };
+      try { c.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    c.addEventListener('pointermove', function (e) {
+      if (!act || !drag || drag.id !== e.pointerId) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      drag.x = e.clientX; drag.y = e.clientY; drag.far += Math.abs(dx) + Math.abs(dy);
+      if (drag.far < 7 || zoom || reveal) return;
+      camYaw = wrap(camYaw - dx * 0.0065); tilt = CS.clamp(tilt + dy * 0.004, 0.06, 1.15); dragT = 0;
+    });
+    function up(e) {
+      if (!drag || drag.id !== e.pointerId) return;
+      var d = drag, b = c.getBoundingClientRect(); drag = null;
+      if (act && e.type === 'pointerup' && d.far < 7) tap(e.clientX - b.left, e.clientY - b.top, b.width, b.height);
+    }
+    c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+    c.addEventListener('wheel', function (e) { if (act && !zoom) { reach = CS.clamp(reach * (e.deltaY > 0 ? 1.1 : 0.91), 0.6, 1.9); e.preventDefault(); } }, { passive: false });
+  }
+
+  /* ----------------------------------------------------------- the camera
+     Behind Biscuit and a little above. It swings round after him as he
+     turns, stays wherever it is dragged to for a moment, keeps out of
+     hillsides, and comes in close if a big thing would hide him.            */
+  var lift = 0;
+  /* How far along the way to the lens it is before something is in the way. */
+  function sight(cy, pitch, dist) {
+    for (var n = 1; n <= 14; n++) {
+      var f = n / 14, x = P.x + Math.sin(cy) * Math.cos(pitch) * dist * f, y = P.y + 0.75 + Math.sin(pitch) * dist * f, z = P.z + Math.cos(cy) * Math.cos(pitch) * dist * f, l = solid[Math.floor(x / CELL) + ',' + Math.floor(z / CELL)];
+      if (y < ground(x, z) + 0.2) return f - 0.08;
+      for (var i = 0; l && i < l.length; i++) {
+        var c = l[i];
+        if (y > c.y1 + 0.2 || y < c.y0 - 0.2 || c.y1 < P.y + 1.1) continue;
+        if (c.r ? c.r > 0.42 && Math.hypot(c.x - x, c.z - z) < c.r + 0.25 : x > c.x0 - 0.25 && x < c.x1 + 0.25 && z > c.z0 - 0.25 && z < c.z1 + 0.25) return f - 0.08;
+      }
+    }
+    return 1;
+  }
+  function follow(dt, vp, speed) {
+    var ez, tall, dist, pitch, s, cy = camYaw;
+    zoomK += (zoom - zoomK) * Math.min(1, dt * 3.4); if (Math.abs(zoom - zoomK) < 0.002) zoomK = zoom;
+    ez = ease(zoomK);
+    dragT += dt;
+    if (dragT > 1.1 && !drag && (speed > 1 || trip)) {
+      var df = wrap(yaw + Math.PI - camYaw), k = trip ? 2.2 : Math.abs(df) > 2.5 ? 0 : 1.7 * Math.abs(Math.sin(df)) + 0.15;
+      camYaw = wrap(camYaw + df * Math.min(1, dt * k * (trip ? 1 : speed / RUN)));
+      if (!trip && dragT > 2.5) tilt += (0.36 - tilt) * Math.min(1, dt * 0.8);
+    }
+    cam.aspect = vp.w / Math.max(1, vp.h);
+    tall = cam.aspect < 1 ? 1 + (1 - cam.aspect) * 0.45 : 1;
+    focus.set(P.x, P.y + 0.75, P.z);
+    dist = 6.6 * tall * reach; pitch = tilt;
+    if (trip) { dist = trip.by === 'rocket' ? 13 : 9.5; pitch = 0.42; if (trip.by === 'rocket') focus.y += 1.6; }
+    if (reveal) { s = isles[reveal.i]; focus.set(s.x, s.y + 1, s.z); dist = 27 * (cam.aspect < 1 ? 1 + (1 - cam.aspect) * 0.75 : 1); pitch = 0.6; }
+    // anything big between him and the lens? then look over it, or failing that come in close
+    if (!reveal && !trip && zoomK < 0.5) {
+      var best = null;
+      [0, 0.28, 0.56].forEach(function (up) {
+        var c = sight(cy, Math.min(1.2, pitch + up), dist), v = c - up * 0.5;
+        if (!best || v > best.v + 0.02) best = { v: v, c: c, up: up };
+      });
+      lift += (best.up - lift) * Math.min(1, dt * 3.5);
+      var now = Math.max(0.24, sight(cy, pitch + lift, dist));
+      boom += (now - boom) * Math.min(1, dt * (now < boom ? 16 : 1.8));
+      pitch += lift; dist *= boom;
+    } else { boom = 1; lift = 0; }
+    dist = CS.lerp(dist, 182 * Math.max(1, 0.86 / cam.aspect), ez); pitch = CS.lerp(pitch, 1.02, ez); cy *= 1 - ez;
+    focus.set(CS.lerp(focus.x, -3, ez), CS.lerp(focus.y, 2, ez), CS.lerp(focus.z, -42, ez));
+    if (!look) { look = focus.clone(); look.d = dist; }
+    var kk = Math.min(1, dt * (reveal ? 2.2 : ez > 0.01 && ez < 0.99 ? 8 : 11));
+    look.x += (focus.x - look.x) * kk; look.z += (focus.z - look.z) * kk; look.y += (focus.y - look.y) * Math.min(1, dt * (reveal ? 2.2 : 6));
+    look.d += (dist - look.d) * Math.min(1, dt * (reveal ? 2.2 : 9)); dist = look.d;
+    cam.position.set(look.x + Math.sin(cy) * Math.cos(pitch) * dist, look.y + Math.sin(pitch) * dist, look.z + Math.cos(cy) * Math.cos(pitch) * dist);
+    var low = Math.max(ground(cam.position.x, cam.position.z), SEA) + 0.5;
+    if (where > 9 && P.y > 6) low = Math.max(low, isles[where].y + 0.4);
+    if (cam.position.y < low) cam.position.y = low;
+    cam.lookAt(look.x, look.y, look.z);
+    cam.fov = CS.lerp(52, 38, ez); cam.updateProjectionMatrix();
+    return { ez: ez, dist: dist };
+  }
+
+  /* The sky, sea and haze of wherever Biscuit is standing. */
+  var top = new THREE.Color(), tmpC = new THREE.Color(), hsl = {};
+  function weatherOf(i, ez, dist, dt) {
+    var L = isles[i].w.look, kk = fresh ? 1 : Math.min(1, dt * 1.6), dark = L.cave || L.space || L.storm, D = skyU, low = new THREE.Color(L.clear);
+    fresh = false;
+    if (ez > 0.5) low = CS.linear(0x9fd0e8);
+    else if (L.cave) low.lerp(tmpC.setHex(0x9a6a80), 0.45);
+    else if (i === 9) low.lerp(tmpC.setHex(0xc06a4a), 0.45);
+    else if (!L.space) low.lerp(tmpC.setHex(0xffffff), dark ? 0.12 : i === 2 || i === 5 ? 0.22 : 0.42);
+    bg.lerp(low, kk);
+    top.setHex(L.clear); top.getHSL(hsl); top.setHSL(hsl.h, Math.min(1, hsl.s * 1.2), hsl.l * (dark || i === 9 ? 0.7 : 0.78));
+    D.csTop.value.lerp(top, kk);
+    D.csPuff.value.lerp(tmpC.setHex(L.cave ? 0x7a5068 : L.space ? 0x3a2a80 : L.storm ? 0x7a7ca8 : i === 9 ? 0xc87858 : 0xffffff), kk);
+    D.csAmt.value = CS.lerp(D.csAmt.value, L.space ? 0.35 : L.cave ? 0.5 : 0.9, kk); D.csStar.value = CS.lerp(D.csStar.value, L.space || L.cave ? 1 : L.storm ? 0.3 : 0, kk);
+    sky.position.copy(cam.position); sky.visible = ez < 0.5;
+    seaC.lerp(CS.linear(0x2c86b4).lerp(CS.linear(L.sea), ez > 0.5 || L.seaGlow || L.cave || L.space ? 0 : 0.3).multiplyScalar(0.8), kk);
+    // out past the sky, space closes in below
+    var z = isles[11], nk = nebula.userData.k = CS.lerp(nebula.userData.k, i === 11 && ez < 0.5 ? 1 : 0, kk);
+    nebula.position.set(CS.lerp(z.x, look.x, nk), CS.lerp(z.y - 9, z.y - 10, nk), CS.lerp(z.z, look.z, nk)); nebula.scale.setScalar(CS.lerp(21, 130, nk));
+    nebula.visible = z.g.visible || i > 9 || ez > 0.02;
+    var far = CS.platform.mobile ? 62 : 84;
+    scene.fog.color.copy(bg);
+    scene.fog.near = CS.lerp(reveal ? dist + 10 : 20, dist + 90, ez); scene.fog.far = CS.lerp(reveal ? dist + 95 : far, dist + 420, ez);
+    // no use drawing what the haze has swallowed
+    isles.forEach(function (s) { if (s.wall) s.wall.visible = s.cloud.visible && ez < 0.5 && Math.hypot(s.x - look.x, s.z - look.z) < 46; });
+    isles.forEach(function (s, n) { s.g.visible = known(n) && (ez > 0.02 || !!reveal || Math.hypot(s.x - look.x, s.z - look.z) < far + 14); });
+    sun.target.position.copy(look);
+    sun.position.set(look.x - 14, look.y + 30, look.z + 14);
   }
 
   CS.worldmap = {
     scene: function () { return scene; },
     camera: function () { return cam; },
     isOpen: function () { return !!act; },
+    attach: attach,
+    /* for the console and for tests */
+    debug: function () { return { P: P, isles: isles, plates: plates, eggs: eggs, chests: chests, folk: folk, floor: floor, water: water, blocked: blocked, clear: clear, crossing: crossing, span: span, place: place, trip: function () { return trip; }, aim: function () { return aim; }, look: function (y, p) { camYaw = y; if (p != null) tilt = p; dragT = -9; }, near: function () { return near; } }; },
 
     /* a: { cook(n), shop(), menu(), story(i), arrive(i) } */
     show: function (a) {
       build(); dom();
       act = a;
       var st = CS.econ.state, r = CS.worldIndexOf(st.reached);
-      u = goal = CS.clamp(st.at, 1, st.reached);
       // a place never seen before: hold the fog on it for a moment, then part it
-      reveal = r > 0 && st.seen.indexOf('r' + r) < 0 ? { i: r, t: 0 } : null;
+      reveal = r > 0 && !has('r' + r) ? { i: r, t: 0 } : null;
       for (var n = 1; n <= CS.LEVEL_COUNT; n++) dressPlate(n);
       isles.forEach(function (s, i) {
         s.g.visible = i <= r;
         s.cloud.visible = i > r || (!!reveal && i === r);
         part(s, 0);
       });
-      setZoom(0); zoomK = 0; look = null; fresh = true;
-      el.classList.remove('hidden');
-      panels(true);
+      zoom = zoomK = 0; tilt = 0.36; boom = 1; held = false; talk = null; aim = null; warping = 0; dragT = 9; drag = null; miniR = -1;
+      place(CS.clamp(st.at, 1, st.reached));
+      el.classList.remove('hidden'); el.classList.remove('far'); q('#mZoom').textContent = 'WHOLE MAP';
+      var pad = document.getElementById('touch'); if (pad) el.appendChild(pad);           // the same thumb controls as the kitchen
+      title(); card(true);
+      if (!has('roam') && !reveal && has('a0')) {
+        mark('roam'); CS.econ.save();
+        talk = { who: 'Biscuit', k: 0, x: P.x, z: P.z, lines: CS.platform.coarse ?
+          ['A whole world, and every bit of it for running about in! Use your left thumb to go, and drag on the right to look around.', 'JUMP, then JUMP again to flap, and hold it to glide. USE does whatever I am standing next to.', 'The tall light shows where to cook next. And I have heard there are golden eggs hidden in every land!'] :
+          ['A whole world, and every bit of it for running about in! WASD to run, and drag the mouse to look around.', 'SPACE to jump, again to flap, and hold it to glide. SHIFT to dash. E does whatever I am standing next to.', 'The tall light shows where to cook next. And I have heard there are golden eggs hidden in every land!'] };
+        card(true);
+      }
     },
     hide: function () {
       if (!act) return;
       CS.econ.state.at = at();
-      act = null;
+      act = null; held = false;
       el.classList.add('hidden');
+      var pad = document.getElementById('touch'), use = document.getElementById('tUse');
+      if (pad) document.getElementById('hud').appendChild(pad);
+      if (use) use.textContent = 'USE';
+      CS.touch.release();
     },
-    step: step, go: go, tap: tap,
-    cook: function () { if (act && still()) act.cook(at()); },
+    /* What the keys and the thumb buttons do out here. */
+    press: function (what) {
+      if (!act) return;
+      if (what === 'jump') jump(); else if (what === 'dash') dash(); else if (what === 'use') use();
+      else if (what === 'map') setZoom(zoom ? 0 : 1); else if (what === 'back') { if (zoom) setZoom(0); else if (talk) { talk = null; card(true); } }
+      else if (what === 'cam') { camYaw = wrap(yaw + Math.PI); tilt = 0.36; dragT = 9; }
+    },
+    cook: function () { use(); },
 
-    update: function (dt, ix, iz, vp) {
-      t += dt;
-      if (!reveal && Math.hypot(ix, iz) > 0.4) step(ix, iz);
-      var moving = walk(dt), i = CS.worldIndexOf(at()), st = CS.econ.state;
-      focus.copy(tmp);
-      placePrincess(moving);
+    update: function (dt, ix, iz, vp, glide) {
+      t += dt; warping = Math.max(0, warping - dt); held = glide;
+      var speed = 0, st = CS.econ.state, n;
+      if (trip) ferry(dt);
+      else if (!reveal && !zoom && !warping) speed = run(dt, ix, iz);
+      else { P.vx = P.vz = 0; if (P.on) P.y = Math.max(floor(P.x, P.z, P.y), water(P.x, P.z).y - 0.2); }
+      animate(dt, speed);
+      drawRides(dt); drawDust(dt); placePrincess(dt);
 
-      // the pin bounces over the newest plate
-      var rp = plates[st.reached].at;
-      pin.visible = !reveal && at() !== st.reached;
-      pin.position.set(rp.x, rp.y + 2.3 + Math.abs(Math.sin(t * 3)) * 0.5, rp.z);
-      pin.rotation.y = t * 2;
-      for (var pn = 1; pn <= st.reached; pn++) plates[pn].top.visible = Math.abs(u - pn) > 0.22;
+      // somewhere new?
+      var i = trip ? ((trip.k - trip.w.a) / (trip.w.z - trip.w.a) > 0.6 ? trip.i + 1 : trip.i) : landAt(P.x, P.z, P.y);
+      if (i !== where && known(i)) { where = i; CS.audio.setWorld(i); title(); hello(); }
+
+      // a tall light stands on the newest plate, and a pin bounces over it
+      var rp = plates[st.reached].at, off = Math.hypot(rp.x - P.x, rp.z - P.z);
+      pin.visible = !reveal && off > 1.2;
+      pin.position.set(rp.x, rp.y + 1.9 + Math.abs(Math.sin(t * 3)) * 0.35, rp.z); pin.rotation.y = t * 2; pin.scale.setScalar(CS.lerp(0.62, 2.6, ease(zoomK)));
+      beam.visible = pin.visible && zoomK < 0.5; beam.position.set(rp.x, rp.y, rp.z); beam.rotation.y = camYaw; beam.material.opacity = (0.72 + Math.sin(t * 2.4) * 0.12) * CS.clamp((off - 1) / 4, 0, 1);
+      for (n = 1; n <= CS.LEVEL_COUNT; n++) plates[n].top.visible = zoomK > 0.3 || Math.hypot(plates[n].at.x - P.x, plates[n].at.z - P.z) > 1.1 || P.y - plates[n].at.y > 1.4;
+      for (n = 1; n <= CS.LEVEL_COUNT; n++) if (plates[n].star) { var sk = CS.lerp(0.5, 1, zoomK); plates[n].star.scale.set(1.8 * sk, 0.6 * sk, 1); plates[n].star.position.y = (CS.isBossLevel(n) ? 1.45 : 0.75) + zoomK * 0.35; }
+      folk.forEach(function (f) { stroll(f, dt); });
+      gather(dt);
 
       // sails turn, ducks paddle, butterflies go about their day: near enough to see, anyway
       isles.forEach(function (s) {
-        if (s.g.visible && (zoomK > 0.2 || Math.hypot(s.x - focus.x, s.z - focus.z) < 38)) { CS.scenery.animate(s.g, t); CS.life.update(s.life, t); }
+        if (s.g.visible && (zoomK > 0.2 || Math.hypot(s.x - P.x, s.z - P.z) < 38)) { CS.scenery.animate(s.g, t); CS.life.update(s.life, t); }
       });
       if (reveal) {
         var s = isles[reveal.i];
         reveal.t += dt;
-        if (reveal.t > 1 && !reveal.on) {
+        if (reveal.t > 1.2 && !reveal.on) {
           reveal.on = true;
           CS.audio.reveal();
           CS.ui.toast(s.w.name.toUpperCase() + ' DISCOVERED!', 'tip');
         }
-        part(s, ease(CS.clamp((reveal.t - 1) / 1.9, 0, 1)));
-        focus.set(s.x, s.y, s.z);
+        part(s, ease(CS.clamp((reveal.t - 1.2) / 1.9, 0, 1)));
         i = reveal.i;
-        if (reveal.t > 3.8) {
+        if (reveal.t > 4) {
           s.cloud.visible = false;
-          for (var k = 1; k <= reveal.i; k++) if (st.seen.indexOf('r' + k) < 0) st.seen.push('r' + k);
+          for (var k = 1; k <= reveal.i; k++) mark('r' + k);
           CS.econ.save();
-          reveal = null;
-          panels(true);
+          reveal = null; miniR = -1; fresh = true;
         }
-      } else if (!moving && st.seen.indexOf('a' + i) < 0) {
-        // the first plate of somewhere new: Biscuit has something to say
-        st.seen.push('a' + i); st.at = at();
+      } else if (!trip && P.on && !has('a' + i) && known(i) && Math.hypot(P.x - isles[i].x, P.z - isles[i].z) < 8.5) {
+        // somewhere new: Biscuit has something to say
+        mark('a' + i); spot = Math.min(CS.WORLDS[i].first, st.reached); st.at = spot;
         CS.econ.save();
         act.arrive(i);
         return;
       }
+      if (talk && (talk.f ? Math.hypot(talk.f.x - P.x, talk.f.z - P.z) > 2.6 : Math.hypot(talk.x - P.x, talk.z - P.z) > 9)) talk = null;
+      aim = look4(); card(); prompt();
 
-      // ---- camera: behind and above Biscuit, or high enough to see everything
-      zoomK += (zoom - zoomK) * Math.min(1, dt * 3);
-      cam.aspect = vp.w / Math.max(1, vp.h);
-      var ez = ease(zoomK), tall = cam.aspect < 1 ? 1 + (1 - cam.aspect) * 0.75 : 1;
-      var dist = CS.lerp((reveal ? 27 : 21) * tall, 182 * Math.max(1, 0.86 / cam.aspect), ez), pitch = CS.lerp(0.72, 1.02, ez);
-      focus.set(CS.lerp(focus.x, -3, ez), CS.lerp(focus.y, 2, ez), CS.lerp(focus.z, -42, ez));
-      if (!look) look = focus.clone();
-      look.lerp(focus, Math.min(1, dt * (reveal ? 2.2 : 4.5)));
-      cam.position.set(look.x, look.y + Math.sin(pitch) * dist, look.z + Math.cos(pitch) * dist);
-      cam.lookAt(look.x, look.y + 0.3, look.z);
-      cam.updateProjectionMatrix();
-
-      // ---- the weather of wherever Biscuit is standing
-      var L = isles[i].w.look, kk = fresh ? 1 : Math.min(1, dt * 1.8);
-      fresh = false;
-      bg.lerp(CS.linear(ez > 0.5 ? 0x9fd0e8 : L.clear), kk);
-      seaC.lerp(CS.linear(0x2c86b4).lerp(CS.linear(L.sea), ez > 0.5 || L.seaGlow || L.cave || L.space ? 0 : 0.3).multiplyScalar(0.8), kk);
-      // out past the sky, space closes in below
-      var z = isles[11], nk = nebula.userData.k = CS.lerp(nebula.userData.k, i === 11 && ez < 0.5 ? 1 : 0, kk);
-      nebula.position.set(CS.lerp(z.x, look.x, nk), CS.lerp(z.y - 9, z.y - 10, nk), CS.lerp(z.z, look.z, nk)); nebula.scale.setScalar(CS.lerp(21, 130, nk));
-      nebula.visible = z.g.visible || i > 9 || ez > 0.02;
-      scene.fog.color.copy(bg);
-      scene.fog.near = dist + CS.lerp(16, 90, ez); scene.fog.far = dist + CS.lerp(95, 420, ez);
-      sun.target.position.copy(look);
-      sun.position.set(look.x - 14, look.y + 30, look.z + 14);
-      panels();
+      var v = follow(dt, vp, speed);
+      weatherOf(i, v.ez, v.dist, dt);
+      drawMini(dt);
     }
   };
 })(window.CS);
