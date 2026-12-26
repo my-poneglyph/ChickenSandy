@@ -231,22 +231,23 @@ window.CS = window.CS || {};
 
     /* --------------------------------------------- 10. The Ember Realm */
     fire: {
-      gift: { name: 'The Dragon\'s Hearth', part: 'fryer',
-        blurb: 'A free fryer, lit by dragon fire, waits in your kit to be placed in the kitchen.' },
+      gift: { name: 'The Dragon\'s Hearth & Hot Sauce', part: 'fryer',
+        blurb: 'A free fryer, lit by dragon fire, waits in your kit to be placed. And Ignatia\'s hot sauce is on the menu from the next island on.' },
       meet: [
         ['', 'In the Ember Realm lives Ignatia, the Dragon Duchess, last of the old fire-keepers, curled round a hearth that has gone cold.', { dusk: true }],
         ['B', 'Every morning for three hundred years, the bakers brought me their ovens to light. My fire baked the bread of the whole realm.'],
         ['B', 'Then one winter I sneezed. The mill was... briefly on fire. Now they bake cold bread in the dark rather than come near me.'],
         ['C', 'Duchess, my oil is hot and my knees are knocking. But I would be honoured to cook by your fire.'],
-        ['B', 'Bravely said, little one. Hot sauce on everything. And do not mind the smoke.']
+        ['B', 'Bravely said, little one. Make it smoky, and do not mind the sparks. Feed me well and I may tell you what is in my hot sauce.']
       ],
       clue: [
         ['B', 'You stood beside a dragon and fried. Nobody has done that in a hundred years. ...You have made my fire feel useful again.', { hearts: true }],
         ['', 'That evening the bakers came creeping back, one by one, carrying their cold ovens. Ignatia lit every one of them, very gently, and did not sneeze once.', { dusk: true, sparkle: true }],
         ['B', 'Take this fryer, chef. I lit it myself. It will never go cold, and it will never forget you.'],
+        ['B', 'And this. Three hundred years I have kept the recipe under my wing. My HOT SAUCE. One drop at a time, little chicken.', { sparkle: true }],
         ['B', 'I offered to eat the one who took your princess. She said no. She said, "He is only hungry." Remarkable creature. They went up, past the clouds.'],
         ['C', 'Only hungry. *looks up at the sky* Then I know exactly what to do.'],
-        ['', 'GIFT: The Dragon\'s Hearth. A free fryer, lit by dragon fire, is waiting in your kit to be placed.', { cast: ['chef', 'dragon'], sparkle: true }]
+        ['', 'GIFTS: The Dragon\'s Hearth, a free fryer waiting in your kit to be placed, and Ignatia\'s HOT SAUCE, on the menu from the next island on.', { cast: ['chef', 'dragon'], sparkle: true }]
       ]
     },
 

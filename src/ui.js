@@ -17,9 +17,11 @@ window.CS = window.CS || {};
       '</div><div class="tbody">';
 
     if (o.sandwich) {
-      h += '<div class="line"><span class="bullet">&#9656;</span><span>' + CS.WORDS.main + '</span></div>';
+      var two = o.sandwich.double;
+      h += '<div class="line"><span class="bullet">&#9656;</span><span>' + (two ? '<b class="dbl">DOUBLE</b> ' : '') + CS.WORDS.main + '</span></div>';
+      if (two) h += '<div class="sub dblsub">2 ' + CS.WORDS.base.toLowerCase() + 's + 2 ' + CS.WORDS.protein + '</div>';
       var extras = o.sandwich.toppings.concat(o.sandwich.sauces);
-      h += '<div class="sub">' + (extras.length ? extras.map(chip).join('') : '<i>plain</i>') + '</div>';
+      h += '<div class="sub">' + (extras.length ? extras.map(chip).join('') : two ? '' : '<i>plain</i>') + '</div>';
     }
     if (o.fries) h += '<div class="line"><span class="bullet">&#9656;</span><span>' + CS.WORDS.side + '</span></div>';
     if (o.cups.length) {
@@ -132,7 +134,10 @@ window.CS = window.CS || {};
       var d = '';
       if (item && item.k === 'plate') {
         if (item.sandwich) {
-          d += item.sandwich.chicken ? CS.WORDS.mainDone : CS.WORDS.mainBare;
+          var sw = item.sandwich;
+          d += sw.noBun ? 'Needs a ' + CS.WORDS.base.toLowerCase() : sw.chicken ? CS.WORDS.mainDone : CS.WORDS.mainBare;
+          if (sw.bun2 || sw.chicken2) d += '<br>' + (CS.isDouble(sw) ? 'DOUBLE: 2 ' + CS.WORDS.base.toLowerCase() + 's, 2 ' + CS.WORDS.protein
+            : sw.bun2 ? '2 ' + CS.WORDS.base.toLowerCase() + 's, needs more ' + CS.WORDS.protein : '2 ' + CS.WORDS.protein + ', needs a 2nd ' + CS.WORDS.base.toLowerCase());
           var ex = item.sandwich.toppings.concat(item.sandwich.sauces);
           if (ex.length) d += '<br>' + ex.map(chip).join('');
         }
@@ -227,6 +232,8 @@ window.CS = window.CS || {};
       var controls = touch
         ? '<li>Drag the <b>left half</b> — waddle</li>' +
           '<li><b>USE</b> — work the station you are next to</li>' +
+          '<li><b>Pinch</b> — zoom in and out</li>' +
+          '<li>Drag the <b>right side</b> — look round the dining room</li>' +
           '<li><b>JUMP</b> — hop; tap again to <b>flap</b></li>' +
           '<li>Hold <b>JUMP</b> falling — glide</li>' +
           '<li><b>DASH</b> — burst forward</li>' +
@@ -238,6 +245,7 @@ window.CS = window.CS || {};
           '<li><b>Shift</b> — dash</li>' +
           '<li><b>Q</b> — Feather Frenzy, once learnt</li>' +
           '<li><b>C</b> — switch camera view</li>' +
+          '<li><b>Wheel</b> — zoom; <b>right-drag</b> — look round the dining room</li>' +
           '<li><b>ESC</b> — pause</li>' +
           '<li><b>M</b> mute &nbsp; <b>P</b> pixel size</li>';
       return '' +
@@ -263,7 +271,7 @@ window.CS = window.CS || {};
         '<li>Fast serves build a <b>combo</b></li>' +
         '</ul></div>' +
         '<div class="col"><h3>GROWING</h3><ul>' +
-        '<li>Walk the <b>map</b>, plate to plate</li>' +
+        '<li>Run about the <b>world</b> and hunt for golden eggs</li>' +
         '<li>Feed the <b>boss</b> to clear the clouds</li>' +
         '<li>Orders earn Biscuit <b>XP</b></li>' +
         '<li>Level up, spend <b>skill points</b></li>' +

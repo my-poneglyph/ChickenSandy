@@ -403,7 +403,7 @@ window.CS = window.CS || {};
     priceOf: function (order) {
       var P = CS.PRICES, n = 0;
       if (order.sandwich) {
-        n += P.sandwich;
+        n += P.sandwich + (order.sandwich.double ? P.double : 0);
         n += order.sandwich.toppings.length * P.topping;
         n += order.sandwich.sauces.length * P.sauce;
       }
@@ -432,7 +432,8 @@ window.CS = window.CS || {};
       if (!L) return 0;
       var total = 0;
       if (order.sandwich) {
-        L.lines.sandwich++; L.revenue.sandwich += P.sandwich; total += P.sandwich;
+        var each = P.sandwich + (order.sandwich.double ? P.double : 0);
+        L.lines.sandwich++; L.revenue.sandwich += each; total += each;
         var nt = order.sandwich.toppings.length, ns = order.sandwich.sauces.length;
         L.lines.topping += nt; L.revenue.topping += nt * P.topping; total += nt * P.topping;
         L.lines.sauce += ns;   L.revenue.sauce += ns * P.sauce;     total += ns * P.sauce;
@@ -462,7 +463,7 @@ window.CS = window.CS || {};
       var c = CS.FOOD_COST[item.k] || 0;
       if (item.k === 'plate') {
         // a bun with no chicken on it is a fraction of a wasted sandwich
-        if (item.sandwich) c += CS.FOOD_COST.friedChicken * (item.sandwich.chicken ? 1 : 0.3);
+        if (item.sandwich) c += CS.FOOD_COST.friedChicken * ((item.sandwich.chicken ? 1 : 0.3) + (item.sandwich.chicken2 ? 1 : item.sandwich.bun2 ? 0.3 : 0));
         if (item.fries) c += CS.FOOD_COST.cookedFries;
         c += item.cups.length * CS.FOOD_COST.cup;
       }

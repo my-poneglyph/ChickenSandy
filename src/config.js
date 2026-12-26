@@ -172,6 +172,8 @@ window.CS = window.CS || {};
      This one table decides what tickets may ask for on a level, which
      stations are standing in the kitchen (`st`: until then there is only
      plain wall where they will go) and what each level announces as new.
+     Hot sauce waits for the dragon: it is hers, and she only parts with it
+     once she has been fed (level 50), so it turns up on the island after.
      `how` is the line that teaches it. season.js has its own for November. */
   CS.UNLOCKS = [
     { id: 'fries',    at: 3,  st: ['T'],      name: 'French fries',  how: 'Potatoes from the bin fry just like chicken. Add the golden fries to the plate.' },
@@ -183,8 +185,8 @@ window.CS = window.CS || {};
     { id: 'tomato',   at: 11, st: ['O'],      name: 'Tomato',        how: 'One more topping for the pile. Read the ticket twice.' },
     { id: 'bbq',      at: 12, st: ['Q'],      name: 'BBQ sauce',     how: 'A second bottle on the back wall. Some sandwiches want two sauces now.' },
     { id: 'cup:bbq',  at: 13, st: ['Q'],      name: 'BBQ cups',      how: 'Fill a cup at the BBQ bottle too. Two cups on a ticket means two cups on the plate.' },
-    { id: 'hot',      at: 14, st: ['H'],      name: 'Hot sauce',     how: 'For the brave. Squeeze it on like the others.' },
-    { id: 'cup:hot',  at: 16, st: ['H'],      name: 'Hot sauce cups', how: 'Hot sauce comes in cups now as well.' }
+    { id: 'hot',      at: 51, st: ['H'],      name: 'Hot sauce',     how: 'Ignatia\'s own recipe, straight from the dragon. Squeeze it on like the others.' },
+    { id: 'cup:hot',  at: 53, st: ['H'],      name: 'Hot sauce cups', how: 'Hot sauce comes in cups now as well.' }
   ];
 
   function unlockOf(id) {
@@ -283,6 +285,7 @@ window.CS = window.CS || {};
      tips, which is where the skill shows up. */
   CS.PRICES = {
     sandwich: 5.50,    // chicken sandwich, plain
+    double: 3.50,      // on top of that for a second bun and a second piece of chicken
     topping: 0.50,     // each
     sauce: 0.40,       // each
     fries: 2.20,

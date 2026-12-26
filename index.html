@@ -133,6 +133,8 @@
   .line{display:flex;align-items:flex-start;gap:5px;}
   .line .bullet{color:#b8862e;}
   .sub{padding-left:12px;font-size:10px;color:#6a5238;display:flex;flex-wrap:wrap;gap:4px 6px;}
+  .dbl{color:#c8401e;letter-spacing:.5px;}
+  .dblsub{color:#c8401e;}
   .chip{display:inline-flex;align-items:center;gap:3px;}
   .sw{width:8px;height:8px;border:1px solid #00000066;display:inline-block;}
   .bar{height:7px;background:#e6d5b2;border-top:2px solid #b8862e;margin-top:5px;}
@@ -479,6 +481,8 @@
   body.mobile .fry{min-width:58px;padding:2px 5px;border-width:2px;}
   body.mobile .fry .n{font-size:6px;}
   body.mobile #held{min-width:0;max-width:42vw;padding:4px 7px;border-width:2px;}
+  /* a boss sits in the middle of that row: keep the card clear of them */
+  body.mobile:has(#bossHud:not(.hidden)) #held{max-width:30vw;}
   body.mobile #held .k{font-size:6px;}
   body.mobile #held .v{font-size:10px;}
   body.mobile #held .detail{font-size:8px;line-height:1.5;}
@@ -693,8 +697,27 @@
   .mquest em{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff7aa8,#ffe27a);transition:width .6s;}
   .mtools{display:flex;flex-direction:column;align-items:flex-end;gap:7px;margin-top:10px;flex:1;}
   #map button{pointer-events:auto;}
-  .mbot{display:flex;justify-content:center;align-items:center;gap:10px;}
-  #map.far .mbot,#map.far .mtitle{visibility:hidden;}
+  .mbot{margin-top:auto;display:flex;justify-content:center;align-items:center;gap:10px;}
+  #map .mside{display:none;}#map.far .mside{display:block;}
+  #map.far .mtitle,#map.far #mMini,#map.far .mact,#map.far #touch{visibility:hidden;}
+  .minfo.hidden,.mact.hidden{display:none;}
+  #mMini{position:absolute;left:calc(14px + var(--sal));bottom:calc(14px + var(--sab));width:132px;height:166px;border:3px solid #c9a04a;border-radius:14px;box-shadow:0 0 0 2px #14203d,0 5px 16px #0005;pointer-events:auto;cursor:pointer;opacity:.93;}
+  .mleft{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;}
+  @media (max-width:900px){#map #mMini{position:static;}.mtools{position:absolute;right:calc(14px + var(--sar));top:calc(118px + var(--sat));}}
+  #map.far .mline{align-items:center;}#map.far .mline .btn{margin-left:8px;}
+  .mact{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(34px + var(--sab));display:flex;align-items:center;gap:9px;font:inherit;font-size:14px;letter-spacing:1px;color:#4a2a12;background:#fff6e0;border:3px solid #c9a04a;border-radius:999px;box-shadow:0 0 0 2px #14203d,0 5px 14px #0005;padding:7px 18px 7px 8px;cursor:pointer;}
+  .mact i{font-style:normal;background:#d85a8a;color:#fff;border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-size:13px;}
+  .mhello{position:absolute;left:0;right:0;top:30%;z-index:3;text-align:center;opacity:0;text-shadow:0 2px 0 #14203d,0 0 18px #14203daa;}
+  .mhello small{display:block;font-size:13px;letter-spacing:4px;text-transform:uppercase;color:#fff;}
+  .mhello b{font-family:Georgia,'Times New Roman',serif;font-size:clamp(28px,7vw,52px);color:#ffe7a0;}
+  .mhello.on{animation:mhello 3.4s ease both;}
+  @keyframes mhello{0%{opacity:0;transform:translateY(10px)}14%,72%{opacity:1;transform:none}100%{opacity:0}}
+  .mfade{position:fixed;inset:0;background:radial-gradient(circle,#fff,#e6eefc);opacity:0;transition:opacity .28s;pointer-events:none;z-index:30;}
+  .mfade.on{opacity:1;}
+  .minfo.mtalk{background:#fff8ea;color:#4a3426;border-color:#e8a0b8;}
+  .minfo.mtalk .mline b{color:#c8487a;font-size:15px;}
+  .minfo.mtalk p{font-size:15px;line-height:1.5;}
+  .minfo.mtalk .btn{margin-top:8px;}
   .mside{font-size:22px !important;padding:12px 14px !important;}
   .mside:disabled{opacity:.3;}
   .minfo{width:min(520px,74vw);text-align:center;padding:10px 18px 12px;}
@@ -716,6 +739,14 @@
   body.mobile .minfo p{font-size:10px;}
   body.mobile .mline b{font-size:14px;}
   body.mobile .mside{font-size:18px !important;padding:10px !important;}
+  /* thumbs need the bottom of the screen, so the cards move up out of the way */
+  body.coarse #map #mMini{position:static;width:80px;height:101px;border-width:2px;}
+  body.coarse .mtools{position:absolute;right:calc(14px + var(--sar));top:calc(112px + var(--sat));}
+  body.coarse #map:not(.far) .mbot{position:absolute;left:calc(12px + var(--sal));right:calc(116px + var(--sar));top:calc(112px + var(--sat));max-width:400px;z-index:14;}
+  body.coarse #map .minfo{width:auto;flex:1;}
+  body.coarse .minfo.mtalk p{font-size:12.5px;}
+  @media (max-height:480px){body.coarse .mtools{flex-direction:row;}body.coarse #map:not(.far) .mbot{left:calc(110px + var(--sal));top:calc(80px + var(--sat));right:auto;width:236px;}body.coarse .minfo:not(.mtalk) p{display:none;}}
+  body.mobile .mtools .btn{font-size:9px;padding:7px 9px;}
   body.mobile .card.storycard{padding:0 0 14px;}
   body.mobile .stpic{aspect-ratio:1/1;max-height:50vh;}
   body.mobile .card .sttext{font-size:13px;padding:0 14px;min-height:7em;}
@@ -821,6 +852,7 @@
 <script src="./src/story.js"></script>
 <script src="./src/sets.js"></script>
 <script src="./src/film.js"></script>
+<script src="./src/wander.js"></script>
 <script src="./src/worldmap.js"></script>
 <script src="./src/tutorial.js"></script>
 <script src="./src/game.js"></script>
