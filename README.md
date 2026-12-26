@@ -117,6 +117,8 @@ The game detects a touch device and switches to an on-screen control scheme:
 * **USE / JUMP / DASH** buttons sit bottom-right under your other thumb. Holding
   JUMP still glides, and the JUMP button relabels itself `FLAP ••` → `GLIDE` as you
   spend flaps; DASH greys out while it's cooling down.
+* **Pinch** to zoom, in the kitchen and on the world map, and **drag the right side** with
+  one finger to look round the dining room. See [Camera views](#camera-views).
 * The HUD switches to a compact layout: one thin stats row, a four-across ticket
   rail, then held-item and fryer read-outs. The rail's height is measured live, so
   the rows below it never collide with a fussy ticket.
@@ -179,6 +181,8 @@ rotates. Add `?tgfs=0` to the URL to opt out and test the windowed layout.
 | `Shift` | Dash |
 | `Q` | **Feather Frenzy**, once learnt (the `POWER` button on a phone) |
 | Mouse click | Use a station you're standing next to |
+| Mouse wheel | Zoom in and out |
+| Right or middle drag | Slide the view, to watch the dining room |
 | `C` | Switch camera — **Close** / **Overview** / **Behind** |
 | `Esc` | Pause (also shows the how-to-play panel) |
 | `M` | Mute |
@@ -246,6 +250,12 @@ All three auto-fit to your window's aspect ratio and are clamped to the shop, so
 camera never drifts off into empty space when you're working a wall. Whatever the
 view, the fryer gauges on the right always tell you what is in the oil.
 
+**Any view can be zoomed and slid.** Pinch (or turn the wheel) to zoom, and drag with one
+finger on the right (or the right mouse button) to look over the counter at the tables.
+The view stops at the walls of the dining room. It eases back to the chef as soon as you
+walk, while the zoom stays where you left it. A second finger that
+lands while your thumb is on the stick is a look round, not a pinch.
+
 **Phones get a fourth view — Kitchen — and only that one.** The three above all fit
 the room by its *width*, and a portrait screen has so little horizontal field of view
 that holding that width means backing off to around 53 units, which shrank every
@@ -272,8 +282,11 @@ middle of the kitchen are where you park a plate while your wings are busy.
    A floating bar above the fryer goes green while cooking, amber while it's sitting
    in the oil, and red once it's ruined. The early days are kinder: on 1-1 food
    sits twice as long before it burns, easing back to normal by 3-1.
+   Lift the food out in your wings, or hold a **plate** and scoop it straight on. The plate
+   can be bare or have its bun already: a bun can still go on afterwards.
 4. **Toppings** — lettuce, tomato, pickles (hold the plate, press `E` at the tray).
-5. **Sauces** — mayo, BBQ, hot sauce squeeze onto the sandwich. Ketchup is
+5. **Sauces** — mayo and BBQ squeeze onto the sandwich, and hot sauce too once the dragon
+   has shared it. Ketchup is
    cup-only.
 6. **Cup dispenser** — take an empty cup, fill it at a BBQ / hot sauce / ketchup
    bottle, then add it to a plate for a side of sauce.
@@ -360,16 +373,33 @@ are tipped, not what you are paid.
 ![The map](Images/worlds/map.jpg)
 
 Between shifts Biscuit stands on the **world map**. There are twelve lands in one connected country, joined by
-roads, a boat, a rainbow and a rocket, with five plates on each: four shifts and a boss. Walk with the arrow keys
-or WASD, or tap a plate to stroll over to it, and press `E` (or the button) to cook.
+roads, a boat, a rainbow and a rocket, with five plates on each: four shifts and a boss. It is a place to run about in,
+with the camera behind him: over the hills, round the trees, through the shallows and up the rainbow on foot.
+
+| | Keyboard and mouse | Touch |
+| --- | --- | --- |
+| Run | WASD or arrows | left thumb |
+| Look around | drag (`Q` to look ahead) | drag on the right |
+| Zoom | wheel | pinch |
+| Jump, flap, glide | `Space`, again in the air, hold | JUMP |
+| Dash | `Shift` | DASH |
+| Cook, talk, open, sail | `E` | USE (its word changes to suit) |
+| Whole map | `Tab` | WHOLE MAP, or tap the small map |
+
+* A tall light stands on the newest plate, and the small map shows where he is.
+* Every land hides **three golden eggs** ($3 each). Find all three and its **treasure
+  chest** opens ($15). Three locals stroll about with hints and gossip.
+* Chickens float, so ponds and shallows are for paddling. Lava is not.
 
 * Serve **at least one customer** on a shift and the way to the next plate opens.
 * **Feed the boss** on the fifth plate and the fog blows away from the next land.
   Until then it is hidden: no name, no peeking.
 * **Every plate you have reached can be replayed** whenever you like, and keeps your
   best star rating.
-* The side arrows hop a whole land at a time. `WHOLE MAP` zooms out to see all
-  twelve, and `STORY` replays the scenes you have seen.
+* Keep zooming out and the view lifts off into the **whole map**, where you can zoom and
+  drag too. Zoom back in to land beside Biscuit.
+* `WHOLE MAP` zooms out to see all twelve: pick any land you have reached and
+  `GO HERE` whisks him over. `STORY` replays the scenes you have seen.
 
 ### The twelve lands
 
@@ -378,16 +408,16 @@ key of music, and bends the kitchen in one small way.
 
 | # | Island | What is different | Boss | Trophy | Gift |
 | --- | --- | --- | --- | --- | --- |
-| 1 | **Buttercup Farm** | Home. Learn the ropes | **The Henhouse Herd**, Dowager Duchess Bertha and her flock | The Golden Egg: customers wait 5% longer | **Clucky** the hen joins: hire her for the chicken fryer |
-| 2 | **Chicken Sandwich City** (underground) | Tips 15% bigger, 5% less patience | **Mayor Clubb**, Lord Mayor, three buns high: fully loaded orders | The Key to the City: one more customer in the queue | **Spud** the fry cook joins |
-| 3 | **Swampy Valley** | Food sits 15% longer | **The Big Frog of the Bog** (Old Mirebelly, Baron of the Bulrushes): buries a station in mud | The Lucky Lily: customers wait 5% longer | **Sprout** the garnish hand joins |
-| 4 | **Candy Land** | Tips 10% bigger | **King Gobstopper**: splats a station with caramel | The Everlasting Lolly: tips 5% bigger | **Dollop** the prep hand joins |
-| 5 | **Sunny Shell Beach** | Customers wait 10% longer | **Stella Maris**, Queen of the Coral Opera | The Singing Shell: food sits 8% longer | Stella's Encore: Feather Frenzy recharges 30% faster, plus a skill point |
+| 1 | **Buttercup Farm** | Home. Learn the ropes | **The Henhouse Herd**, Dowager Duchess Bertha and her flock | The Golden Egg: customers wait 5% longer | **Clucky** the hen and **Nibbles** the mouse join |
+| 2 | **Chicken Sandwich City** (underground) | Tips 15% bigger, 5% less patience | **Mayor Clubb**, Lord Mayor, three buns high: fully loaded orders, and **doubles** (two buns, two chicken) that nobody else asks for | The Key to the City: one more customer in the queue | **Spud** the fry cook and **Dilly** the pickle join |
+| 3 | **Swampy Valley** | Food sits 15% longer | **The Big Frog of the Bog** (Old Mirebelly, Baron of the Bulrushes): buries a station in mud | The Lucky Lily: customers wait 5% longer | **Sprout** the lettuce and **Dottie** the ladybird join |
+| 4 | **Candy Land** | Tips 10% bigger | **King Gobstopper**: splats a station with caramel | The Everlasting Lolly: tips 5% bigger | **Dollop** the tomato and **Mallow** the marshmallow join |
+| 5 | **Sunny Shell Beach** | Customers wait 10% longer | **Stella Maris**, Queen of the Coral Opera | The Singing Shell: food sits 8% longer | Stella's Encore: Feather Frenzy recharges 30% faster, plus a skill point. **Squish** and **Barnaby** join |
 | 6 | **Moonmoss Forest** | You fall more gently | **Count Cockatrix**, the Shadow Rooster: turns a station to stone | The Golden Comb: 10% more patience, food sits 10% longer | **Button** the runner joins |
 | 7 | **The Drowsy Dunes** | Cooks 8% faster, burns 10% sooner | **Queen Nefertitbit**, the sphinx: long, exact orders | The Sun Hourglass: food sits 10% longer | The Royal Ledger: helpers' wages 20% less |
 | 8 | **Frostbite Isle** | Cooks 8% slower, burns 20% later | **Sir Scoops-a-Lot**, Knight of the Frozen Bridge: freezes a station | The Never-Melt Cherry: customers wait 6% longer | Knighthood: every skill one rank higher, plus two skill points |
 | 9 | **Thunder Mountain** | Dash recharges a third faster | **Billy Voltage**, Court Jester to the Storm King: short fuses | Lightning in a Bottle: fryers 5% faster | Juggling Lessons: helpers work 20% and walk 10% faster |
-| 10 | **The Ember Realm** | Cooks 15% faster, burns 20% sooner | **Ignatia**, the Dragon Duchess: hot sauce on everything | An Ember Scale: fryers 8% faster | The Dragon's Hearth: a free fryer |
+| 10 | **The Ember Realm** | Cooks 15% faster, burns 20% sooner | **Ignatia**, the Dragon Duchess: BBQ sauce on everything | An Ember Scale: fryers 8% faster | The Dragon's Hearth & Hot Sauce: a free fryer, and hot sauce joins the menu. **Cinder** the baby dragon joins |
 | 11 | **Fairywisp Heights** | Floaty jumps, tips 10% bigger | **Madame Gossamer**, the fairy godmother: turns a station into sparkles | The Wishing Wand: tips 10% bigger | Fairy Lights: the dining room is six points happier |
 | 12 | **The Gravy Way** (galaxy) | Every hop is a moonwalk | **Emperor Zorp**, the alien: beams a station away | The Best Chef in the Universe: a bit of everything | The Princess Comes Home: 10% more patience and tips |
 
@@ -409,9 +439,9 @@ it out, and puts it on every other ticket.
 | 1-3 | Fries | 3-1 | Tomato |
 | 1-4 | Lettuce | 3-2 | BBQ sauce |
 | 2-1 | Cheese | 3-3 | BBQ cups |
-| 2-2 | Pickles | 3-4 | Hot sauce |
-| 2-3 | Mayo | 4-1 | Hot sauce cups |
-| 2-4 | Ketchup cups | 5-1 | Fully loaded sandwiches |
+| 2-2 | Pickles | 5-1 | Fully loaded sandwiches |
+| 2-3 | Mayo | 11-1 | Hot sauce, the dragon's gift |
+| 2-4 | Ketchup cups | 11-3 | Hot sauce cups |
 
 The table is `CS.UNLOCKS` in `src/config.js` (November has its own in `src/season.js`).
 From 3-2 one smooth curve runs all the way to the galaxy: rent climbs from $22 to $68,
@@ -577,24 +607,39 @@ You can own several floors and wallpapers and swap between them for free. Only t
 one on show counts towards happiness. **Boss trophies** go in a cabinet against the
 back wall as you win them, no purchase needed.
 
+Once there are tables, a happy customer with a seat carries **what they ordered** over and
+sets it down. The sandwich goes bite by bite, with the fries and dips, and a bar over their
+head fills as they get through it.
+
 Furniture is laid out automatically around the queue's lane. If you move the serving
 window, the tables and the bar move to keep the door clear.
 
 ### Hiring
 
-Five helpers, each with a trade, and all with the sense to help out beyond it. Each
+Twelve helpers, **one for every task**, and all with the sense to save a burning basket. Each
 is sent by a boss, and can be hired once that boss has been fed.
 A thought bubble over each one's head shows what they are working on, and turns
 amber if they are stood holding something with nowhere to put it. Whoever is on the
 payroll is named on the day card before you open.
 
-| | Sent by | Hire | Wage | Makes |
-| --- | --- | --- | --- | --- |
-| **Clucky** the hen, grill cook | The Henhouse Herd | $95 | 7% of takings, min $1.50 | Fried chicken onto waiting buns (fries with training) |
-| **Spud** the fry cook | Mayor Clubb | $85 | 7% of takings, min $1.50 | Fries (chicken with training) |
-| **Sprout** the garnish hand | The Big Frog of the Bog | $120 | 6% of takings, min $1.25 | Toppings on plated sandwiches (sandwich sauces with training) |
-| **Dollop** the prep hand | King Gobstopper | $65 | 5% of takings, min $1.00 | Plates with the bun on, ketchup cups (BBQ and hot with training) |
-| **Button** the runner | Count Cockatrix | $150 | 8% of takings, min $2.00 | Carries any plate that matches a ticket out of the window |
+| | Task | Sent by | Hire | Wage | Quirk while cooking |
+| --- | --- | --- | --- | --- | --- |
+| **Clucky** the hen | Chicken | The Henhouse Herd | $95 | 7%, min $1.50 | Pecks at the pan and flaps |
+| **Nibbles** the mouse | Cheese | The Henhouse Herd | $60 | 2%, min $0.50 | Saws away, tail swishing |
+| **Spud** the potato | Fries | Mayor Clubb | $85 | 7%, min $1.50 | Shimmies and shakes the basket |
+| **Dilly** the pickle | Pickles | Mayor Clubb | $65 | 2%, min $0.50 | Plays the jars like maracas |
+| **Sprout** the lettuce | Lettuce | The Big Frog of the Bog | $60 | 2%, min $0.50 | Pirouettes, scattering leaves |
+| **Dottie** the ladybird | Tomato | The Big Frog of the Bog | $70 | 2%, min $0.50 | Chops so fast she hovers |
+| **Dollop** the tomato | Plates and buns | King Gobstopper | $65 | 4%, min $1.00 | Flips the bun and jumps to meet it |
+| **Mallow** the marshmallow | Mayo | King Gobstopper | $70 | 2%, min $0.50 | Whisks and wobbles in circles |
+| **Squish** the bottle | Ketchup cups | Stella Maris | $75 | 2%, min $0.50 | Squashes flat, springs up, squirts |
+| **Barnaby** the bear cub | BBQ, sandwiches and cups | Stella Maris | $85 | 2%, min $0.50 | Big smoky brush strokes |
+| **Button** the mushroom | Serving | Count Cockatrix | $150 | 8%, min $2.00 | Bows low and sweeps the plate through |
+| **Cinder** the baby dragon | Hot sauce, sandwiches and cups | Ignatia | $160 | 2%, min $0.50 | A deep breath, then a whoosh of flame |
+
+The quirks, and the looks of the seven specialists, are in `src/crew.js`. A quirk plays for as long
+as a helper is cooking: `flair` seconds at a tray or bottle, or the whole time a basket is in the oil.
+In November, Nibbles, Dottie and Cinder have the month off, unpaid: their stations are not on the menu.
 
 The wage is **a share of the day's takings**, not a flat fee. A flat wage punished
 exactly the days you could least afford it — a slow shift still owed the full amount.
@@ -613,8 +658,8 @@ In order of urgency, a hand will:
 Finished food goes **straight onto a plate** on a counter when a ticket wants it
 there, and otherwise onto the free counter nearest the serving window, so you always
 know where to look. Between them they can put together a whole plate — Dollop sets
-out the bun, Clucky drops the chicken on it, Sprout dresses it, Dollop adds the cups
-and Button carries it out — though a full crew costs real wages.
+out the bun, Clucky drops the chicken on it, the specialists add their toppings, sauces and cups
+(several can work on one sandwich at once) and Button carries it out — though a full crew costs real wages.
 
 The rules that keep them out of your way:
 
@@ -633,8 +678,8 @@ The rules that keep them out of your way:
 * **Loose food gets plated.** Fries, chicken or a filled cup left on a counter are
   carried onto the plate whose ticket wants them, so the counters never silt up.
 * They never take the last free counter for anything that is not urgent. Only the
-  runner touches the serving window, and only the garnish hand puts toppings or
-  sandwich sauces on — and only ones an open ticket is still asking for.
+  runner touches the serving window, and only its own specialist puts a topping or
+  sauce on — and only ones an open ticket is still asking for.
 
 Work is **demand-driven**: a hand reads the live ticket rail and nets it against
 everything already in the pipeline — on the counters, in the fryers, in your wings,
@@ -643,16 +688,15 @@ actually short. So two hands never cook the same portion of fries, and nobody co
 second one because you plated the first. Counters and fryers are claimed by whoever
 is heading for them, so two hands never race for the same spot.
 
-Training widens the remit — Dollop can learn BBQ and hot sauce, Spud can learn the
-chicken fryer — or makes them quicker on their feet or at a station. The wage does not
+Training makes them quicker on their feet or at a station. It never gives them somebody else's task. The wage does not
 go up, so training is usually better value than a second hire.
 
 Paths are a breadth-first flood over open floor, recomputed per trip rather than
 cached, because the layout is editable and a cached graph would go stale the moment
 you moved a counter.
 
-Helpers keep out of each other's way. Each has an idle spot of its own, never next
-to a station, and walks back to it along a proper path. A hand picks a side of a
+Helpers keep out of each other's way. Each has an idle spot of its own near the
+stations it works, where it also starts the day, and walks back to it along a proper path. A hand picks a side of a
 station nobody else is planted on. A waypoint counts as reached once a hand is near
 it, so two helpers following the same route don't shove each other off it forever.
 If a hand stops making progress, it replans around everyone in the way. If there
@@ -699,6 +743,7 @@ src/
   textures.js                 procedural painted textures (stone, oak, oil, breading…)
   models.js                   smooth-primitive builders: chef, customers, staff, food, signs
   mirror.js                   the polished floor: a planar reflection with Fresnel falloff
+  crew.js                     the specialist helpers, and every helper's cooking quirk
   dining.js                   the dining room: decor, tables and seats, slushie bar and Pom
   world.js                    kitchen construction, stations, lighting, sparks and steam
   interact.js                 item data + resolve(): the single "what does E do" rule
@@ -709,7 +754,8 @@ src/
   story.js                    the story's cast: Princess Chicken Sandy herself
   sets.js                     the story's sets: skies, lands, deep space, coach and ship
   film.js                     the story scenes: acting, cameras and thought bubbles
-  worldmap.js                 the world map: one country, its roads, boat, rocket and fog
+  worldmap.js                 the world map: the country, running about in it, eggs, boat, rocket and fog
+  wander.js                   what the locals on the map have to say
   nature.js                   leaves, feathers, water, fog and everything the wind moves
   hens.js                     hens, the princess's face, and soft plush down
   melt.js                     melts the bosses' parts into one smooth skin

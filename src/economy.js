@@ -343,12 +343,13 @@ window.CS = window.CS || {};
        rather than CS.STAFF_DEFS directly, so a trained hand is quicker and
        knows more jobs without the AI having to care which is which. */
     crew: function () {
-      return E.state.staff.map(function (h) {
+      // anyone whose station sits this season out has the time off, unpaid
+      return E.state.staff.filter(function (h) { return CS.crewWanted(h.kind); }).map(function (h) {
         var def = CS.STAFF_DEFS[h.kind];
         var out = {
           kind: h.kind, name: def.name, role: def.role, tint: def.tint,
           wageShare: def.wageShare, wageMin: def.wageMin, wageMax: def.wageMax,
-          speed: def.speed, act: def.act,
+          speed: def.speed, act: def.act, flair: def.flair || 1.3,
           jobs: def.jobs.slice(), training: h.training.slice()
         };
         (CS.TRAINING[h.kind] || []).forEach(function (t) {
@@ -359,6 +360,7 @@ window.CS = window.CS || {};
           if (t.mult) for (var k in t.mult) out[k] *= t.mult[k];
         });
         out.speed *= E.mod('crewSpeed'); out.act *= E.mod('crewAct');
+        out.flair *= out.act / def.act;            // quick hands do their quirk quicker too
         return out;
       });
     },
@@ -403,7 +405,7 @@ window.CS = window.CS || {};
     priceOf: function (order) {
       var P = CS.PRICES, n = 0;
       if (order.sandwich) {
-        n += P.sandwich;
+        n += P.sandwich + (order.sandwich.double ? P.double : 0);
         n += order.sandwich.toppings.length * P.topping;
         n += order.sandwich.sauces.length * P.sauce;
       }
@@ -432,7 +434,8 @@ window.CS = window.CS || {};
       if (!L) return 0;
       var total = 0;
       if (order.sandwich) {
-        L.lines.sandwich++; L.revenue.sandwich += P.sandwich; total += P.sandwich;
+        var each = P.sandwich + (order.sandwich.double ? P.double : 0);
+        L.lines.sandwich++; L.revenue.sandwich += each; total += each;
         var nt = order.sandwich.toppings.length, ns = order.sandwich.sauces.length;
         L.lines.topping += nt; L.revenue.topping += nt * P.topping; total += nt * P.topping;
         L.lines.sauce += ns;   L.revenue.sauce += ns * P.sauce;     total += ns * P.sauce;
@@ -462,7 +465,7 @@ window.CS = window.CS || {};
       var c = CS.FOOD_COST[item.k] || 0;
       if (item.k === 'plate') {
         // a bun with no chicken on it is a fraction of a wasted sandwich
-        if (item.sandwich) c += CS.FOOD_COST.friedChicken * (item.sandwich.chicken ? 1 : 0.3);
+        if (item.sandwich) c += CS.FOOD_COST.friedChicken * ((item.sandwich.chicken ? 1 : 0.3) + (item.sandwich.chicken2 ? 1 : item.sandwich.bun2 ? 0.3 : 0));
         if (item.fries) c += CS.FOOD_COST.cookedFries;
         c += item.cups.length * CS.FOOD_COST.cup;
       }

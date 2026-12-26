@@ -116,7 +116,7 @@ window.CS = window.CS || {};
     var out = '';
     // in the order the bosses send them
     function at(k) { var b = CS.STAFF_DEFS[k].boss; for (var i = 0; i < CS.WORLDS.length; i++) if (CS.WORLDS[i].boss.id === b) return i; return 99; }
-    Object.keys(CS.STAFF_DEFS).sort(function (a, b) { return at(a) - at(b); }).forEach(function (kind) {
+    Object.keys(CS.STAFF_DEFS).filter(CS.crewWanted).sort(function (a, b) { return at(a) - at(b); }).forEach(function (kind) {
       var def = CS.STAFF_DEFS[kind];
       var hired = CS.econ.hired(kind);
       var pct = Math.round(def.wageShare * 100);
@@ -152,13 +152,14 @@ window.CS = window.CS || {};
   }
 
   function jobWords(jobs) {
-    return jobs.map(function (j) {
+    return jobs.filter(function (j) {
+      return j.indexOf('cup:') || CS.CUP_SAUCES.indexOf(j.slice(4)) >= 0;      // not a cup November never sells
+    }).map(function (j) {
       if (j === 'fries') return CS.WORDS.sideLine;
       if (j === 'chicken') return 'fried ' + CS.WORDS.protein;
       if (j === 'plate') return CS.WORDS.basePlates;
       if (j === 'serve') return 'deliveries to the window';
-      if (j === 'dress:top') return CS.WORDS.toppings;
-      if (j === 'dress:sauce') return CS.WORDS.dressings;
+      if (j.indexOf('dress:') === 0) return CS.ING[j.slice(6)].label.toLowerCase();
       return CS.WORDS.cupFilled(j.slice(4)).toLowerCase() + 's';
     }).join(', ');
   }

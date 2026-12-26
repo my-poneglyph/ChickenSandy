@@ -17,9 +17,11 @@ window.CS = window.CS || {};
       '</div><div class="tbody">';
 
     if (o.sandwich) {
-      h += '<div class="line"><span class="bullet">&#9656;</span><span>' + CS.WORDS.main + '</span></div>';
+      var two = o.sandwich.double;
+      h += '<div class="line"><span class="bullet">&#9656;</span><span>' + (two ? '<b class="dbl">DOUBLE</b> ' : '') + CS.WORDS.main + '</span></div>';
+      if (two) h += '<div class="sub dblsub">2 ' + CS.WORDS.base.toLowerCase() + 's + 2 ' + CS.WORDS.protein + '</div>';
       var extras = o.sandwich.toppings.concat(o.sandwich.sauces);
-      h += '<div class="sub">' + (extras.length ? extras.map(chip).join('') : '<i>plain</i>') + '</div>';
+      h += '<div class="sub">' + (extras.length ? extras.map(chip).join('') : two ? '' : '<i>plain</i>') + '</div>';
     }
     if (o.fries) h += '<div class="line"><span class="bullet">&#9656;</span><span>' + CS.WORDS.side + '</span></div>';
     if (o.cups.length) {
@@ -132,7 +134,10 @@ window.CS = window.CS || {};
       var d = '';
       if (item && item.k === 'plate') {
         if (item.sandwich) {
-          d += item.sandwich.chicken ? CS.WORDS.mainDone : CS.WORDS.mainBare;
+          var sw = item.sandwich;
+          d += sw.noBun ? 'Needs a ' + CS.WORDS.base.toLowerCase() : sw.chicken ? CS.WORDS.mainDone : CS.WORDS.mainBare;
+          if (sw.bun2 || sw.chicken2) d += '<br>' + (CS.isDouble(sw) ? 'DOUBLE: 2 ' + CS.WORDS.base.toLowerCase() + 's, 2 ' + CS.WORDS.protein
+            : sw.bun2 ? '2 ' + CS.WORDS.base.toLowerCase() + 's, needs more ' + CS.WORDS.protein : '2 ' + CS.WORDS.protein + ', needs a 2nd ' + CS.WORDS.base.toLowerCase());
           var ex = item.sandwich.toppings.concat(item.sandwich.sauces);
           if (ex.length) d += '<br>' + ex.map(chip).join('');
         }
@@ -227,6 +232,8 @@ window.CS = window.CS || {};
       var controls = touch
         ? '<li>Drag the <b>left half</b> — waddle</li>' +
           '<li><b>USE</b> — work the station you are next to</li>' +
+          '<li><b>Pinch</b> — zoom in and out</li>' +
+          '<li>Drag the <b>right side</b> — look round the dining room</li>' +
           '<li><b>JUMP</b> — hop; tap again to <b>flap</b></li>' +
           '<li>Hold <b>JUMP</b> falling — glide</li>' +
           '<li><b>DASH</b> — burst forward</li>' +
@@ -238,6 +245,7 @@ window.CS = window.CS || {};
           '<li><b>Shift</b> — dash</li>' +
           '<li><b>Q</b> — Feather Frenzy, once learnt</li>' +
           '<li><b>C</b> — switch camera view</li>' +
+          '<li><b>Wheel</b> — zoom; <b>right-drag</b> — look round the dining room</li>' +
           '<li><b>ESC</b> — pause</li>' +
           '<li><b>M</b> mute &nbsp; <b>P</b> pixel size</li>';
       return '' +
@@ -263,7 +271,7 @@ window.CS = window.CS || {};
         '<li>Fast serves build a <b>combo</b></li>' +
         '</ul></div>' +
         '<div class="col"><h3>GROWING</h3><ul>' +
-        '<li>Walk the <b>map</b>, plate to plate</li>' +
+        '<li>Run about the <b>world</b> and hunt for golden eggs</li>' +
         '<li>Feed the <b>boss</b> to clear the clouds</li>' +
         '<li>Orders earn Biscuit <b>XP</b></li>' +
         '<li>Level up, spend <b>skill points</b></li>' +
@@ -354,7 +362,7 @@ window.CS = window.CS || {};
 
     /* End of trading: the day's receipt. Sales are itemised because where the
        money came from is the thing that tells you what to buy next -- a day
-       carried by sauce cups wants a Dollop, not another fryer. */
+       carried by sauce cups wants a Squish, not another fryer. */
     showLevelResult: function (lv, L, opened, onMap, onRetry, onShop) {
       var stars = CS.econ.stars(L);
       var starRow = '';
@@ -437,7 +445,7 @@ window.CS = window.CS || {};
         '<li>A cold course makes ' + him.toLowerCase() + ' <b>hungrier</b></li>' +
         '<li>Bounty: <b>' + CS.money(b.bounty) + '</b>' +
           (CS.econ.has(b.trophy.id) ? '' : ' + <b>' + b.trophy.name + '</b>') + '</li>' +
-        (b.gift && !CS.econ.has(b.gift.id) ? '<li>' + (b.gift.staff ? 'Sends a new helper' : 'A gift') + ': <b>' + b.gift.name + '</b></li>' : '') +
+        (b.gift && !CS.econ.has(b.gift.id) ? '<li>' + (b.gift.staff ? 'Sends new help' : 'A gift') + ': <b>' + b.gift.name + '</b></li>' : '') +
         '</ul></div>' +
         '</div>' +
         '<div class="krow"><button class="btn" id="backBtn">&#9666; MAP</button><button class="big" id="goBtn">FEED ' + him + '</button></div>', 'bosscard');
@@ -466,7 +474,7 @@ window.CS = window.CS || {};
       var trophy = r.trophy
         ? '<div class="trophy"><h3>&#127942; TROPHY WON &#183; ' + r.trophy.name.toUpperCase() + '</h3><p>' + r.trophy.blurb + '</p></div>'
         : '';
-      if (r.gift) trophy += '<div class="trophy"><h3>&#127873; ' + (r.gift.staff ? 'NEW HELPER' : 'GIFT') + ' &#183; ' + r.gift.name.toUpperCase() + '</h3><p>' + r.gift.blurb + '</p></div>';
+      if (r.gift) trophy += '<div class="trophy"><h3>&#127873; ' + (r.gift.staff ? (r.gift.friends ? 'NEW HELPERS' : 'NEW HELPER') : 'GIFT') + ' &#183; ' + r.gift.name.toUpperCase() + '</h3><p>' + r.gift.blurb + '</p></div>';
       var who = b.fullName.toUpperCase();
       var c = this.showScreen(
         '<div class="bossflag" style="--boss:' + b.css + '">&#9819; BOSS OF ' + lv.world.name.toUpperCase() + '</div>' +

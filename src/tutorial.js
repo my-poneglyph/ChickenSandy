@@ -154,6 +154,7 @@ window.CS = window.CS || {};
     return best;
   }
   function ch(c) { return near(function (s) { return s.char === c; }); }
+  function bunned(i) { return CS.hasBun(i); }
   function messy(p) {
     var s = p.sandwich;
     return p.fries || p.cups.length > 0 || !!s && (s.toppings.length + s.sauces.length > 0);
@@ -171,21 +172,23 @@ window.CS = window.CS || {};
     if (h) {
       if (h.k === 'rawChicken') return { id: 'fry', text: 'Now carry it to the <b>' + pan + '</b> and ' + use() + ' to drop it in. Mind the sizzle!', st: near(function (s) { return s.type === 'fryer' && !s.item; }) };
       if (h.k === 'friedChicken') {
-        if (plate && plate.item.sandwich && !plate.item.sandwich.chicken) return { id: 'dress', text: 'Lovely and golden! Pop the ' + meat + ' onto the <b>' + bun + '</b>.', st: plate };
+        if (plate && bunned(plate.item) && !plate.item.sandwich.chicken) return { id: 'dress', text: 'Lovely and golden! Pop the ' + meat + ' onto the <b>' + bun + '</b>.', st: plate };
         return { id: 'rest', text: 'Rest the ' + meat + ' on a <b>counter</b> for a moment. We need a plate and a ' + bun + ' first.', st: spare() };
       }
       if (h.k === 'plate' && !messy(h)) {
-        if (!h.sandwich) return { id: 'bun', text: 'Next, a <b>' + bun + '</b>. Hold the plate and ' + use() + ' at the ' + bun + 's.', st: ch('B') };
+        if (!bunned(h)) return { id: 'bun', text: 'Next, a <b>' + bun + '</b>. Hold the plate and ' + use() + ' at the ' + bun + 's.', st: ch('B') };
         if (h.sandwich.chicken) return { id: 'serve', text: 'It matches the ticket exactly. Take it to the <b>window</b> and serve it!', st: ch('S') };
         if (cooked) return { id: 'gather', text: 'Pick the ' + meat + ' up onto the ' + bun + '.', st: cooked };
+        if (ready) return { id: 'scoop', text: 'Ding! It is golden. Hold the plate at the <b>' + pan + '</b> and ' + use() + ' to lift the ' + meat + ' straight onto the ' + bun + '.', st: pot };
+        if (pot) return { id: 'wait', text: 'Nearly there. Keep hold of the plate and watch the green bar over the ' + pan + ' fill up...', st: pot };
         return { id: 'set', text: 'Set the plate down on a <b>counter</b>. You need free wings to lift the ' + meat + '.', st: spare() };
       }
       return { id: 'bin', text: 'Oops, this order does not need that. Mistakes go in the <b>trash</b>. It happens to every chef!', st: ch('X') };
     }
-    if (plate && plate.item.sandwich && plate.item.sandwich.chicken) return { id: 'pickup', text: 'One finished sandwich! Pick the <b>plate</b> up.', st: plate };
+    if (plate && bunned(plate.item) && plate.item.sandwich.chicken) return { id: 'pickup', text: 'One finished sandwich! Pick the <b>plate</b> up.', st: plate };
     if (!pot && !cooked) return { id: 'crate', text: 'First, some ' + meat + '. Walk up to the <b>' + low(CS.STATION_LABELS.K) + ' crate</b> and ' + use() + '.', st: ch('K') };
     if (!plate) return { id: 'plate', text: 'While that sizzles, take a <b>plate</b> from the stack.', st: ch('P') };
-    if (!plate.item.sandwich) return { id: 'lift', text: 'Pick that plate back up. It wants a ' + bun + '.', st: plate };
+    if (!bunned(plate.item)) return { id: 'lift', text: 'Pick that plate back up. It wants a ' + bun + '.', st: plate };
     if (cooked) return { id: 'grab', text: 'Pick up the ' + meat + ', then add it to the plate.', st: cooked };
     if (ready) return { id: 'out', text: 'Ding! It is golden. <b>Lift it out</b> of the ' + pan + '.', st: pot };
     return { id: 'wait', text: 'Nearly there. Watch the green bar over the ' + pan + ' fill up...', st: pot };

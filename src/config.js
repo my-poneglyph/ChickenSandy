@@ -172,6 +172,8 @@ window.CS = window.CS || {};
      This one table decides what tickets may ask for on a level, which
      stations are standing in the kitchen (`st`: until then there is only
      plain wall where they will go) and what each level announces as new.
+     Hot sauce waits for the dragon: it is hers, and she only parts with it
+     once she has been fed (level 50), so it turns up on the island after.
      `how` is the line that teaches it. season.js has its own for November. */
   CS.UNLOCKS = [
     { id: 'fries',    at: 3,  st: ['T'],      name: 'French fries',  how: 'Potatoes from the bin fry just like chicken. Add the golden fries to the plate.' },
@@ -183,8 +185,8 @@ window.CS = window.CS || {};
     { id: 'tomato',   at: 11, st: ['O'],      name: 'Tomato',        how: 'One more topping for the pile. Read the ticket twice.' },
     { id: 'bbq',      at: 12, st: ['Q'],      name: 'BBQ sauce',     how: 'A second bottle on the back wall. Some sandwiches want two sauces now.' },
     { id: 'cup:bbq',  at: 13, st: ['Q'],      name: 'BBQ cups',      how: 'Fill a cup at the BBQ bottle too. Two cups on a ticket means two cups on the plate.' },
-    { id: 'hot',      at: 14, st: ['H'],      name: 'Hot sauce',     how: 'For the brave. Squeeze it on like the others.' },
-    { id: 'cup:hot',  at: 16, st: ['H'],      name: 'Hot sauce cups', how: 'Hot sauce comes in cups now as well.' }
+    { id: 'hot',      at: 51, st: ['H'],      name: 'Hot sauce',     how: 'Ignatia\'s own recipe, straight from the dragon. Squeeze it on like the others.' },
+    { id: 'cup:hot',  at: 53, st: ['H'],      name: 'Hot sauce cups', how: 'Hot sauce comes in cups now as well.' }
   ];
 
   function unlockOf(id) {
@@ -283,6 +285,7 @@ window.CS = window.CS || {};
      tips, which is where the skill shows up. */
   CS.PRICES = {
     sandwich: 5.50,    // chicken sandwich, plain
+    double: 3.50,      // on top of that for a second bun and a second piece of chicken
     topping: 0.50,     // each
     sauce: 0.40,       // each
     fries: 2.20,
@@ -314,8 +317,9 @@ window.CS = window.CS || {};
   };
 
   /* --------------------------------------------------------------- staff
-     `jobs` is what each hand will *make* when the tickets call for it, and
-     training widens it. On top of their trade every hand will also pull a
+     `jobs` is what each hand will *make* when the tickets call for it: one
+     task each, and nobody else's. `flair` is how long their quirk takes at
+     the station (crew.js), and training makes them quicker. On top of their trade every hand will also pull a
      basket before it burns and bin anything burnt (see staff.js), and they
      put finished food straight onto a plate when a ticket wants it there.
 
@@ -334,11 +338,11 @@ window.CS = window.CS || {};
       speed: 4.2, act: 0.38
     },
     tomato: {
-      name: 'Dollop', role: 'Prep Hand', hire: 65,
-      wageShare: 0.05, wageMin: 1.00, wageMax: 16.00,
+      name: 'Dollop', role: 'Plates & Buns', hire: 65,
+      wageShare: 0.04, wageMin: 1.00, wageMax: 12.00,
       tint: 0xd6402f,
-      blurb: 'Sets out plates with the bun on, fills ketchup cups and adds them to your plates.',
-      jobs: ['plate', 'cup:ketchup'],
+      blurb: 'Sets out plates with the bun on, flipping every bun first.',
+      jobs: ['plate'], flair: 0.9,
       speed: 4.4, act: 0.32
     },
     egg: {
@@ -350,11 +354,11 @@ window.CS = window.CS || {};
       speed: 4.3, act: 0.36
     },
     lettuce: {
-      name: 'Sprout', role: 'Garnish Hand', hire: 120,
-      wageShare: 0.06, wageMin: 1.25, wageMax: 18.00,
+      name: 'Sprout', role: 'Lettuce', hire: 60,
+      wageShare: 0.02, wageMin: 0.50, wageMax: 6.00,
       tint: 0x6fbf3a,
-      blurb: 'Dresses plated sandwiches with whatever toppings the ticket asks for.',
-      jobs: ['dress:top'],
+      blurb: 'Pirouettes round the lettuce tray and dresses any sandwich that wants some.',
+      jobs: ['dress:lettuce'], needs: 'lettuce',
       speed: 4.4, act: 0.34
     },
     mushroom: {
@@ -362,41 +366,58 @@ window.CS = window.CS || {};
       wageShare: 0.08, wageMin: 2.00, wageMax: 24.00,
       tint: 0xd8423a,
       blurb: 'Carries any finished plate that matches a ticket out through the window.',
-      jobs: ['serve'],
+      jobs: ['serve'], flair: 0.7,
       speed: 4.6, act: 0.30
     }
   };
 
+  /* One helper for every other station. A specialist does one thing, so they
+     are cheap to hire and take a small share. `needs` is the CS.UNLOCKS entry
+     they work with; which boss sends each one is in tales.js. */
+  [
+    ['cheese',  'Nibbles', 'Cheese',        60, 0xc9b4d6, ['dress:cheese'], 'A little mouse who saws the cheese with all her might, tail swishing.'],
+    ['pickle',  'Dilly',   'Pickles',       65, 0x7fb53c, ['dress:pickle'], 'Shakes the pickle jars like maracas, then tops the sandwich.'],
+    ['dottie',  'Dottie',  'Tomato',        70, 0xe23a34, ['dress:tomato'], 'A ladybird who slices tomatoes so fast that she takes off.'],
+    ['mayo',    'Mallow',  'Mayo',          70, 0xffe3d2, ['dress:mayo'], 'A soft marshmallow who whisks the mayo, and wobbles along with it.'],
+    ['ketchup', 'Squish',  'Ketchup cups',  75, 0xe8402f, ['cup:ketchup'], 'A squeezy bottle. Squashes flat, springs up, and that is a cup filled.'],
+    ['bbq',     'Barnaby', 'BBQ sauce',     85, 0xa9683a, ['dress:bbq', 'cup:bbq'], 'A bear cub who brushes on the BBQ in big smoky strokes, and fills the cups.'],
+    ['hot',     'Cinder',  'Hot sauce',    160, 0xff2f22, ['dress:hot', 'cup:hot'], 'Ignatia\'s youngest, a cheerful baby dragon. Cooks the hot sauce with one bright whoosh of flame.']
+  ].forEach(function (d) {
+    CS.STAFF_DEFS[d[0]] = {
+      name: d[1], role: d[2], hire: d[3], tint: d[4], jobs: d[5], blurb: d[6], needs: d[0] === 'dottie' ? 'tomato' : d[0],
+      wageShare: 0.02, wageMin: 0.50, wageMax: 6.00, speed: 4.4, act: 0.34
+    };
+  });
+
   /* Per-hire training. `adds` extends the job list, `mult` scales a stat. */
   CS.TRAINING = {
     potato: [
-      { id: 'potato-chicken', name: 'Chicken Ticket', cost: 110,
-        blurb: 'Spud learns the chicken fryer too.', adds: ['chicken'] },
+      { id: 'potato-chicken', name: 'Thirty Years\' Practice', cost: 110,
+        blurb: 'Quicker on his feet and quicker with a basket: both by 20%.', mult: { speed: 1.2, act: 0.8 } },
       { id: 'potato-boots',   name: 'Non-Slip Boots', cost: 70,
         blurb: '+40% walking speed.', mult: { speed: 1.4 } },
       { id: 'potato-hands',   name: 'Asbestos Mitts', cost: 95,
         blurb: 'Works a station 35% faster.', mult: { act: 0.65 } }
     ],
     tomato: [
-      { id: 'tomato-sauces', name: 'The Full Range', cost: 90,
-        blurb: 'Dollop learns BBQ and hot sauce cups.',
-        adds: ['cup:bbq', 'cup:hot'] },
+      { id: 'tomato-sauces', name: 'Royal Table Service', cost: 90,
+        blurb: 'Quicker on his feet and quicker with a bun: both by 20%.', mult: { speed: 1.2, act: 0.8 } },
       { id: 'tomato-boots',  name: 'Non-Slip Boots', cost: 70,
         blurb: '+40% walking speed.', mult: { speed: 1.4 } },
       { id: 'tomato-hands',  name: 'Quick Thumbs', cost: 95,
         blurb: 'Works a station 35% faster.', mult: { act: 0.65 } }
     ],
     egg: [
-      { id: 'egg-fries', name: 'Two Baskets', cost: 100,
-        blurb: 'Clucky learns to fry potatoes too.', adds: ['fries'] },
+      { id: 'egg-fries', name: 'Bertha\'s Secret', cost: 100,
+        blurb: 'Quicker on her feet and quicker with a basket: both by 20%.', mult: { speed: 1.2, act: 0.8 } },
       { id: 'egg-boots', name: 'Non-Slip Boots', cost: 70,
         blurb: '+40% walking speed.', mult: { speed: 1.4 } },
       { id: 'egg-hands', name: 'Heatproof Feathers', cost: 95,
         blurb: 'Works a station 35% faster.', mult: { act: 0.65 } }
     ],
     lettuce: [
-      { id: 'lettuce-sauce', name: 'Squeeze Bottle Licence', cost: 110,
-        blurb: 'Sprout learns to sauce sandwiches as well.', adds: ['dress:sauce'] },
+      { id: 'lettuce-sauce', name: 'Green Fingers', cost: 110,
+        blurb: 'Quicker on the move and quicker with a leaf: both by 20%.', mult: { speed: 1.2, act: 0.8 } },
       { id: 'lettuce-boots', name: 'Non-Slip Boots', cost: 70,
         blurb: '+40% walking speed.', mult: { speed: 1.4 } },
       { id: 'lettuce-hands', name: 'Nimble Leaves', cost: 95,
@@ -409,6 +430,13 @@ window.CS = window.CS || {};
         blurb: 'Picks up and hands over 35% faster.', mult: { act: 0.65 } }
     ]
   };
+  [['cheese', 'Sharper Saw'], ['pickle', 'Mariachi Lessons'], ['dottie', 'Aerobatics'], ['mayo', 'Bigger Whisk'],
+    ['ketchup', 'Extra Squeeze'], ['bbq', 'Smokehouse Diploma'], ['hot', 'Deep Breaths']].forEach(function (t) {
+    CS.TRAINING[t[0]] = [
+      { id: t[0] + '-boots', name: 'Non-Slip Boots', cost: 50, blurb: '+40% walking speed.', mult: { speed: 1.4 } },
+      { id: t[0] + '-hands', name: t[1], cost: 65, blurb: 'Cooks 35% faster.', mult: { act: 0.65 } }
+    ];
+  });
 
   /* ---------------------------------------------------------- the chef
      Biscuit levels up as he cooks. Every order served is experience, a level

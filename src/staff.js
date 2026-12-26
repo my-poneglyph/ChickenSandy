@@ -22,8 +22,9 @@
      * a hand only adds to a plate when the result still matches an open
        ticket, so they can fill in a plate but never spoil one.
      * they never take the last free counter for something that is not
-       urgent. Only a runner touches the serving window, and only a garnish
-       hand dresses a sandwich -- with what an open ticket still asks for.  */
+       urgent. Only a runner touches the serving window, and only the
+       specialist for a topping or sauce puts it on a sandwich, and only
+       when an open ticket still asks for it.                              */
 window.CS = window.CS || {};
 (function (CS) {
   'use strict';
@@ -136,6 +137,7 @@ window.CS = window.CS || {};
   function fitsOrder(plate, o) {
     if (plate.sandwich) {
       if (!o.sandwich) return false;
+      if ((plate.sandwich.bun2 || plate.sandwich.chicken2) && !o.sandwich.double) return false;
       if (!within(plate.sandwich.toppings, o.sandwich.toppings)) return false;
       if (!within(plate.sandwich.sauces, o.sandwich.sauces)) return false;
     }
@@ -148,7 +150,8 @@ window.CS = window.CS || {};
     var n = (o.fries && !plate.fries ? 1 : 0) + o.cups.length - plate.cups.length;
     if (o.sandwich) {
       var s = plate.sandwich;
-      n += (s ? 0 : 1) + (s && s.chicken ? 0 : 1) +
+      n += (s && !s.noBun ? 0 : 1) + (s && s.chicken ? 0 : 1) +
+        (o.sandwich.double ? (s && s.bun2 ? 0 : 1) + (s && s.chicken2 ? 0 : 1) : 0) +
         o.sandwich.toppings.length - (s ? s.toppings.length : 0) +
         o.sandwich.sauces.length - (s ? s.sauces.length : 0);
     }
@@ -158,7 +161,7 @@ window.CS = window.CS || {};
   function plateSize(p) {
     var s = p.sandwich;
     return (p.fries ? 1 : 0) + p.cups.length +
-      (s ? 1 + (s.chicken ? 1 : 0) + s.toppings.length + s.sauces.length : 0);
+      (s ? (s.noBun ? 0 : 1) + (s.chicken ? 1 : 0) + (s.bun2 ? 1 : 0) + (s.chicken2 ? 1 : 0) + s.toppings.length + s.sauces.length : 0);
   }
 
   /* Every plate in the kitchen is spoken for by at most one ticket, and no
@@ -204,16 +207,23 @@ window.CS = window.CS || {};
     return null;
   }
 
+  function copyOf(plate) {
+    var s = plate.sandwich;
+    return {
+      k: 'plate', fries: plate.fries, cups: plate.cups.slice(),
+      sandwich: s ? { chicken: s.chicken, noBun: s.noBun, bun2: s.bun2, chicken2: s.chicken2,
+        toppings: s.toppings.slice(), sauces: s.sauces.slice() } : null
+    };
+  }
+
   function plateWants(plate, item) {
     if (!plate || plate.k !== 'plate' || !item) return false;
+    // only the chef puts chicken on a bare plate: she knows she is going back for the bun
+    if (item.k === 'friedChicken' && !CS.hasBun(plate)) return false;
     if (!CS.plateAcceptsWhy(plate, item).ok) return false;
     var o = ticketFor(plate);
     if (!o) return false;
-    var s = plate.sandwich;
-    var next = {
-      k: 'plate', fries: plate.fries, cups: plate.cups.slice(),
-      sandwich: s ? { chicken: s.chicken, toppings: s.toppings, sauces: s.sauces } : null
-    };
+    var next = copyOf(plate);
     CS.addToPlate(next, item);
     return fitsOrder(next, o);
   }
@@ -237,7 +247,7 @@ window.CS = window.CS || {};
     openOrders().forEach(function (o) {
       if (job === 'fries') { if (o.fries) n++; }
       else if (job === 'plate') n++;               // every ticket goes out on a plate
-      else if (job === 'chicken') { if (o.sandwich) n++; }
+      else if (job === 'chicken') { if (o.sandwich) n += o.sandwich.double ? 2 : 1; }
       else o.cups.forEach(function (c) { if ('cup:' + c === job) n++; });
     });
     return n;
@@ -252,7 +262,7 @@ window.CS = window.CS || {};
         if (!ticketFor(item)) return;
         if (job === 'plate') n++;
         else if (job === 'fries' && item.fries) n++;
-        else if (job === 'chicken' && item.sandwich && item.sandwich.chicken) n++;
+        else if (job === 'chicken' && item.sandwich) n += (item.sandwich.chicken ? 1 : 0) + (item.sandwich.chicken2 ? 1 : 0);
         else item.cups.forEach(function (c) { if ('cup:' + c === job) n++; });
         return;
       }
@@ -290,6 +300,9 @@ window.CS = window.CS || {};
     for (var i = 0; i < hands.length; i++) {
       var h = hands[i];
       if (h === me) continue;
+      // several specialists can finish one sandwich together: each only ever
+      // adds their own thing, and it is checked again as it goes on
+      if (h.job === 'dress' && st.type === 'counter') continue;
       if (h.dest === st || h.claim === st || h.myFryer === st) return true;
     }
     return false;
@@ -415,6 +428,7 @@ window.CS = window.CS || {};
       { at: function (h) { return h.myFryer; },
         pinned: true,
         ok: function (h, st) { return !!(st.cook && st.item); },
+        cook: true,
         wait: function (h, st) { return st.cook.stage === 'cooking'; },
         act: function (h, st) { lift(h, st); h.myFryer = null; } },
       DELIVER
@@ -428,6 +442,7 @@ window.CS = window.CS || {};
       { at: function (h, s) {
           return nearest(h, s, function (st) { return st.type === 'sauce' && st.def.ing === sauce; });
         },
+        cook: true,
         act: function (h) { h.carry.sauce = sauce; CS.audio.sauce(); } },
       DELIVER
     ];
@@ -445,15 +460,18 @@ window.CS = window.CS || {};
 
   /* A bun goes on only if the ticket the plate is for wants a sandwich; a
      fries-and-a-dip order gets a bare plate. */
-  function plateJob(bun) {
+  function plateJob(bun, two) {
     var tasks = [
       { at: function (h, s) { return nearest(h, s, function (st) { return st.type === 'plates'; }); },
+        cook: !bun,
         act: function (h) { h.carry = CS.newPlate(); CS.audio.pick(); } }
     ];
     if (bun) tasks.push(
       { at: function (h, s) { return nearest(h, s, function (st) { return st.type === 'buns'; }); },
+        cook: true,
         act: function (h) {
-          h.carry.sandwich = { chicken: false, toppings: [], sauces: [] };
+          h.carry.sandwich = CS.newSandwich();
+          if (two) h.carry.sandwich.bun2 = true;           // the Mayor's doubles
           CS.audio.place();
         } });
     tasks.push(DELIVER);
@@ -490,25 +508,18 @@ window.CS = window.CS || {};
   }
 
   /* ------------------------------------------------------ dressing
-     A garnish hand (Sprout) finishes sandwiches that are sat on a counter:
-     it works out which topping -- or, once trained, which sauce -- an open
-     ticket still wants on that plate, fetches a pinch from the tray and puts
-     it on. Like every other hand it only ever adds something that keeps the
+     The specialists finish sandwiches that are sat on a counter: each looks
+     for one that a ticket still wants their own topping or sauce on, gets it
+     ready at their station and puts it on. Like every other hand it only ever adds something that keeps the
      plate matching a ticket, so it fills in a sandwich but never spoils one. */
   function withIng(plate, ing) {
-    var s = plate.sandwich, top = CS.ING[ing].kind === 'topping';
-    return {
-      k: 'plate', fries: plate.fries, cups: plate.cups.slice(),
-      sandwich: {
-        chicken: s.chicken,
-        toppings: top ? s.toppings.concat([ing]) : s.toppings,
-        sauces: top ? s.sauces : s.sauces.concat([ing])
-      }
-    };
+    var next = copyOf(plate);
+    next.sandwich[CS.ING[ing].kind === 'topping' ? 'toppings' : 'sauces'].push(ing);
+    return next;
   }
 
   function plateNeeds(plate, ing) {
-    if (!plate || plate.k !== 'plate' || !plate.sandwich) return false;
+    if (!plate || plate.k !== 'plate' || !CS.hasBun(plate)) return false;
     var s = plate.sandwich;
     if (s.toppings.indexOf(ing) >= 0 || s.sauces.indexOf(ing) >= 0) return false;
     var o = ticketFor(plate);
@@ -519,17 +530,14 @@ window.CS = window.CS || {};
 
   /* The nearest plate that wants something this hand knows how to add. */
   function dressTarget(h, stations) {
-    var kinds = [];
-    if (h.jobs.indexOf('dress:top') >= 0) kinds.push('topping');
-    if (h.jobs.indexOf('dress:sauce') >= 0) kinds.push('sauce');
-    if (!kinds.length) return null;
+    var mine = Object.keys(CS.ING).filter(function (ing) { return h.jobs.indexOf('dress:' + ing) >= 0; });
+    if (!mine.length) return null;
     var best = null, bestD = Infinity;
     stations.forEach(function (st) {
       if (st.type !== 'counter' || !st.item || !st.item.sandwich || claimedBy(st, h)) return;
       if (!adjacentTiles(st).length) return;
-      Object.keys(CS.ING).forEach(function (ing) {
+      mine.forEach(function (ing) {
         var kind = CS.ING[ing].kind;
-        if (kinds.indexOf(kind) < 0) return;
         if (kind === 'sauce' && CS.SANDWICH_SAUCES.indexOf(ing) < 0) return;
         if (!plateNeeds(st.item, ing)) return;
         var src = nearest(h, stations, function (s) { return s.type === kind && s.def.ing === ing; });
@@ -547,6 +555,7 @@ window.CS = window.CS || {};
       { at: function (h, s) {
           return nearest(h, s, function (st) { return st.type === t.kind && st.def.ing === t.ing; });
         },
+        cook: true,
         act: function (h) {
           h.carry = { k: 'garnish', ing: t.ing };
           CS.audio[t.kind === 'topping' ? 'topping' : 'sauce']();
@@ -554,6 +563,7 @@ window.CS = window.CS || {};
       { at: function () { return t.plate; },
         pinned: true,
         ok: function (h, st) { return plateNeeds(st.item, t.ing); },
+        cook: t.ing === 'hot',             // Cinder toasts it on the plate as well
         act: function (h, st) {
           var s = st.item.sandwich;
           (t.kind === 'topping' ? s.toppings : s.sauces).push(t.ing);
@@ -583,6 +593,7 @@ window.CS = window.CS || {};
       { at: function (h, s) { return nearest(h, s, function (st) { return st.type === 'serve'; }); },
         pinned: true,
         ok: function (h) { return !!(h.carry && CS.orders.findMatch(h.carry)); },
+        cook: true,
         act: function (h) {
           var plate = h.carry;
           h.carry = null;
@@ -725,7 +736,7 @@ window.CS = window.CS || {};
     var forTicket = best === 'plate' ? unplated() : null;
     var tasks = best === 'fries' ? fryJob('rawFries')
       : best === 'chicken' ? fryJob('rawChicken')
-      : best === 'plate' ? plateJob(!forTicket || !!forTicket.sandwich)
+      : best === 'plate' ? plateJob(!forTicket || !!forTicket.sandwich, !!(forTicket && forTicket.sandwich && forTicket.sandwich.double))
       : cupJob(best.slice(4));
     startJob(h, best, tasks, forTicket && !forTicket.sandwich ? CS.newPlate() : outputOf(best));
     h.makes = best;
@@ -807,7 +818,7 @@ window.CS = window.CS || {};
     p.armL.rotation.x = -sw * 0.6 - carrying * 1.2;
     p.armR.rotation.x = sw * 0.6 - carrying * 1.2;
     // working at a station: both arms busy in front
-    if (h.state === 'work') {
+    if (h.state === 'work' && !h.cooking) {
       var k = Math.sin(h.timer * 18) * 0.3;
       p.armL.rotation.x = -1.1 + k;
       p.armR.rotation.x = -1.1 - k;
@@ -818,6 +829,7 @@ window.CS = window.CS || {};
     var sq = 1 + (hop - 0.5) * 0.08 * h.gait + Math.sin(h.bob * 1.3) * 0.02 * (1 - h.gait);
     p.body.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
     p.body.rotation.z = Math.sin(h.walk) * 0.07 * h.gait;
+    CS.crewQuirk(h, dt);                       // and their own little move, while they cook
     if (p.mark) p.mark.visible = !h.job && h.state === 'idle';
   }
 
@@ -909,6 +921,7 @@ window.CS = window.CS || {};
 
   function updateHand(h, dt, stations) {
     assignCache = null;
+    h.cooking = false;
     if (h.carry) h.holdT += dt; else h.holdT = 0;
     checkJam(h, dt);
 
@@ -995,12 +1008,14 @@ window.CS = window.CS || {};
 
     turnToward(h, Math.atan2(d.x - h.x, d.z - h.z), dt);
 
+    h.cooking = !!task.cook && !d.stoned;
+
     // a station turned to stone under them: stand and wait for it to crack
     if (d.stoned || (task.wait && task.wait(h, d))) { h.state = 'idle'; h.timer = 0; return 0; }
 
     h.state = 'work';
     h.timer += dt;
-    if (h.timer < h.act) return 0;
+    if (h.timer < (task.cook && !task.wait ? h.flair : h.act)) return 0;
     h.timer = 0;
 
     task.act(h, d);
@@ -1024,12 +1039,12 @@ window.CS = window.CS || {};
       var crew = CS.econ.crew(), homes = [];
       crew.forEach(function (c, i) {
         var m = CS.models.assistant(c.kind);
-        var home = homeTile(i, homes);
+        var home = homeTile(c.kind, homes);
         homes.push(home);
         var p = tileCentre(home.col, home.row);
         var h = {
           kind: c.kind, name: c.name, jobs: c.jobs.slice(),
-          speed: c.speed, act: c.act,
+          speed: c.speed, act: c.act, flair: c.flair,
           group: m.group, parts: m.parts, bubble: CS.models.thoughtBubble(),
           col: home.col, row: home.row, x: p.x, z: p.z,
           home: home,
@@ -1092,16 +1107,30 @@ window.CS = window.CS || {};
     }
   };
 
-  /* Idle hands stand just inside the kitchen, spread out along the back so
-     they are never blocking the chef's run between the fryers and the window.
-     Every hand gets a tile of its own, with a clear tile between neighbours,
-     and never one beside a station: a hand idling there is stood on exactly
-     the spot somebody else needs to work from. (Two hands used to be handed
-     the same tile, and spent the whole shift shoving each other off it.) */
-  function homeTile(i, taken) {
-    var b = CS.layout.bounds;
-    var wantRow = Math.max(b.r0 + 1, b.r1 - 2);
-    var wantCol = b.c0 + 2 + i * 2;
+  /* Everybody starts the shift, and waits between jobs, by the station their
+     trade begins at: Spud by the potatoes, Clucky by the chicken, Dollop by
+     the plates, Button by the window, every specialist by their own tray or
+     bottle. The second
+     string is what they use next, and only breaks a tie. Read off the live
+     kitchen, so moving a station in the editor moves its helper too. */
+  var POST = { potato: ['T', 'F'], egg: ['K', 'F'], tomato: ['P', 'B'], lettuce: ['L', 'C'], mushroom: ['S', 'C'],
+    cheese: ['E', 'C'], pickle: ['I', 'C'], dottie: ['O', 'C'], mayo: ['M', 'C'], ketchup: ['Y', 'U'], bbq: ['Q', 'C'], hot: ['H', 'C'] };
+
+  function postsOf(chars) {
+    return CS.layout.stations().filter(function (p) { return chars.indexOf(p.ch) >= 0 && CS.stationOpen(p.ch); });
+  }
+  function toNearest(list, col, row) {
+    return list.length ? Math.min.apply(null, list.map(function (p) { return Math.abs(p.col - col) + Math.abs(p.row - row); })) : 0;
+  }
+
+  /* Near it, but not at it. Every hand gets a tile of its own, with a clear
+     tile between neighbours, and for choice not one beside a station: a hand
+     idling there is stood on exactly the spot somebody else needs to work
+     from. (Two hands used to be handed the same tile, and spent the whole
+     shift shoving each other off it.) */
+  function homeTile(kind, taken) {
+    var b = CS.layout.bounds, post = POST[kind] || ['C', 'C'];
+    var first = postsOf(post[0]), next = postsOf(post[1]);
     var best = null, bestScore = Infinity;
     for (var row = b.r0; row <= b.r1; row++) {
       for (var col = b.c0; col <= b.c1; col++) {
@@ -1116,7 +1145,7 @@ window.CS = window.CS || {};
           if (ch !== '.' && ch !== '#' && ch !== '~') byStation = true;
         });
         if (col === CS.SPAWN.col && row === CS.SPAWN.row) crowd += 60;
-        var score = crowd + (byStation ? 80 : 0) + Math.abs(row - wantRow) * 3 + Math.abs(col - wantCol);
+        var score = crowd + (byStation ? 14 : 0) + toNearest(first, col, row) * 4 + toNearest(next, col, row) * 0.5;
         if (score < bestScore) { bestScore = score; best = { col: col, row: row }; }
       }
     }
