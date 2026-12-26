@@ -192,7 +192,8 @@ window.CS = window.CS || {};
           'Mayor Clubb was elected because he is a sandwich, and it is that sort of town. Three buns tall, top hat, monocle, never once been hungry.',
           'Then he met a princess with golden feathers, who asked him a simple question: "But what do YOU like to eat?" He has been starving ever since.'
         ],
-        quirk: { name: 'Fully Loaded', text: 'A sandwich of standing wants sandwiches of standing: every one piled high, just the way the corner shop made them.' },
+        quirk: { name: 'Double Decker', text: 'Some of his sandwiches are DOUBLES: two buns and two pieces of chicken on one plate. Visit the buns twice and the fryer twice.' },
+        double: 0.5,        // how many of his sandwiches are doubles. Nobody else's are.
         seconds: 215, courses: 11, atOnce: 4, limit: [98, 84],
         friesChance: 0.4, cupChance: 0.35, twoCupChance: 0.15, maxTop: 3, maxSauce: 3, tops: TOPS, sauces: SAUCES, cups: CUPS,
         bounty: 220, xp: 290,
@@ -250,7 +251,7 @@ window.CS = window.CS || {};
         ],
         quirk: { name: 'Brain Freeze', text: 'His chill freezes a station solid now and then, and slows your fryers by 15%. He wants it HOT.' },
         seconds: 225, courses: 12, atOnce: 3, limit: [100, 86],
-        friesChance: 0.65, cupChance: 0.5, twoCupChance: 0.25, maxTop: 2, maxSauce: 3, tops: TOPS, sauces: SAUCES, cups: CUPS, force: 'hot',
+        friesChance: 0.65, cupChance: 0.5, twoCupChance: 0.25, maxTop: 2, maxSauce: 3, tops: TOPS, sauces: SAUCES, cups: CUPS, force: 'bbq',
         mods: { fryCook: 1.07 },
         glare: { every: 17, dur: 5, beam: 0x9fe8ff, block: 0xb8e8ff, verb: 'FROZE THE', tail: 'SOLID!' },
         bounty: 300, xp: 380,
@@ -305,11 +306,11 @@ window.CS = window.CS || {};
         name: 'Ignatia', title: 'The Dragon Duchess',
         story: [
           'Ignatia has ruled the Ember Realm since it was a campfire. Dragons, it turns out, adore anything fried.',
-          'She has heard there is a chicken who fries chickens to save a chicken, and she finds this extremely funny. She has tied on a napkin. She likes it hot.'
+          'She has heard there is a chicken who fries chickens to save a chicken, and she finds this extremely funny. She has tied on a napkin, and she keeps a very old recipe for hot sauce under her wing.'
         ],
-        quirk: { name: 'Dragonfire', text: 'Her breath heats your oil further: fryers race, and so does the burning. Every sandwich wants hot sauce.' },
+        quirk: { name: 'Dragonfire', text: 'Her breath heats your oil further: fryers race, and so does the burning. Every sandwich wants smoky BBQ. Feed her and she will share her hot sauce.' },
         seconds: 225, courses: 13, atOnce: 4, limit: [90, 78],
-        friesChance: 0.55, cupChance: 0.45, twoCupChance: 0.25, maxTop: 3, maxSauce: 2, tops: TOPS, sauces: SAUCES, cups: ['hot', 'bbq'], force: 'hot',
+        friesChance: 0.55, cupChance: 0.45, twoCupChance: 0.25, maxTop: 3, maxSauce: 2, tops: TOPS, sauces: SAUCES, cups: ['hot', 'bbq'], force: 'bbq',
         mods: { fryCook: 0.85, fryGrace: 0.85 },
         bounty: 420, xp: 480,
         roars: ['IT IS TEPID!', 'I SAID HOT!', 'FEED THE FLAME!'],

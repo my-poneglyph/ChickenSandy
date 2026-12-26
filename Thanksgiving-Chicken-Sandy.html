@@ -134,6 +134,8 @@
   .line{display:flex;align-items:flex-start;gap:5px;}
   .line .bullet{color:#b8862e;}
   .sub{padding-left:12px;font-size:10px;color:#6a5238;display:flex;flex-wrap:wrap;gap:4px 6px;}
+  .dbl{color:#c8401e;letter-spacing:.5px;}
+  .dblsub{color:#c8401e;}
   .chip{display:inline-flex;align-items:center;gap:3px;}
   .sw{width:8px;height:8px;border:1px solid #00000066;display:inline-block;}
   .bar{height:7px;background:#e6d5b2;border-top:2px solid #b8862e;margin-top:5px;}
@@ -480,6 +482,8 @@
   body.mobile .fry{min-width:58px;padding:2px 5px;border-width:2px;}
   body.mobile .fry .n{font-size:6px;}
   body.mobile #held{min-width:0;max-width:42vw;padding:4px 7px;border-width:2px;}
+  /* a boss sits in the middle of that row: keep the card clear of them */
+  body.mobile:has(#bossHud:not(.hidden)) #held{max-width:30vw;}
   body.mobile #held .k{font-size:6px;}
   body.mobile #held .v{font-size:10px;}
   body.mobile #held .detail{font-size:8px;line-height:1.5;}
@@ -1196,6 +1200,8 @@ window.CS = window.CS || {};
      This one table decides what tickets may ask for on a level, which
      stations are standing in the kitchen (`st`: until then there is only
      plain wall where they will go) and what each level announces as new.
+     Hot sauce waits for the dragon: it is hers, and she only parts with it
+     once she has been fed (level 50), so it turns up on the island after.
      `how` is the line that teaches it. season.js has its own for November. */
   CS.UNLOCKS = [
     { id: 'fries',    at: 3,  st: ['T'],      name: 'French fries',  how: 'Potatoes from the bin fry just like chicken. Add the golden fries to the plate.' },
@@ -1207,8 +1213,8 @@ window.CS = window.CS || {};
     { id: 'tomato',   at: 11, st: ['O'],      name: 'Tomato',        how: 'One more topping for the pile. Read the ticket twice.' },
     { id: 'bbq',      at: 12, st: ['Q'],      name: 'BBQ sauce',     how: 'A second bottle on the back wall. Some sandwiches want two sauces now.' },
     { id: 'cup:bbq',  at: 13, st: ['Q'],      name: 'BBQ cups',      how: 'Fill a cup at the BBQ bottle too. Two cups on a ticket means two cups on the plate.' },
-    { id: 'hot',      at: 14, st: ['H'],      name: 'Hot sauce',     how: 'For the brave. Squeeze it on like the others.' },
-    { id: 'cup:hot',  at: 16, st: ['H'],      name: 'Hot sauce cups', how: 'Hot sauce comes in cups now as well.' }
+    { id: 'hot',      at: 51, st: ['H'],      name: 'Hot sauce',     how: 'Ignatia\'s own recipe, straight from the dragon. Squeeze it on like the others.' },
+    { id: 'cup:hot',  at: 53, st: ['H'],      name: 'Hot sauce cups', how: 'Hot sauce comes in cups now as well.' }
   ];
 
   function unlockOf(id) {
@@ -1307,6 +1313,7 @@ window.CS = window.CS || {};
      tips, which is where the skill shows up. */
   CS.PRICES = {
     sandwich: 5.50,    // chicken sandwich, plain
+    double: 3.50,      // on top of that for a second bun and a second piece of chicken
     topping: 0.50,     // each
     sauce: 0.40,       // each
     fries: 2.20,
@@ -1945,7 +1952,8 @@ window.CS = window.CS || {};
           'Mayor Clubb was elected because he is a sandwich, and it is that sort of town. Three buns tall, top hat, monocle, never once been hungry.',
           'Then he met a princess with golden feathers, who asked him a simple question: "But what do YOU like to eat?" He has been starving ever since.'
         ],
-        quirk: { name: 'Fully Loaded', text: 'A sandwich of standing wants sandwiches of standing: every one piled high, just the way the corner shop made them.' },
+        quirk: { name: 'Double Decker', text: 'Some of his sandwiches are DOUBLES: two buns and two pieces of chicken on one plate. Visit the buns twice and the fryer twice.' },
+        double: 0.5,        // how many of his sandwiches are doubles. Nobody else's are.
         seconds: 215, courses: 11, atOnce: 4, limit: [98, 84],
         friesChance: 0.4, cupChance: 0.35, twoCupChance: 0.15, maxTop: 3, maxSauce: 3, tops: TOPS, sauces: SAUCES, cups: CUPS,
         bounty: 220, xp: 290,
@@ -2003,7 +2011,7 @@ window.CS = window.CS || {};
         ],
         quirk: { name: 'Brain Freeze', text: 'His chill freezes a station solid now and then, and slows your fryers by 15%. He wants it HOT.' },
         seconds: 225, courses: 12, atOnce: 3, limit: [100, 86],
-        friesChance: 0.65, cupChance: 0.5, twoCupChance: 0.25, maxTop: 2, maxSauce: 3, tops: TOPS, sauces: SAUCES, cups: CUPS, force: 'hot',
+        friesChance: 0.65, cupChance: 0.5, twoCupChance: 0.25, maxTop: 2, maxSauce: 3, tops: TOPS, sauces: SAUCES, cups: CUPS, force: 'bbq',
         mods: { fryCook: 1.07 },
         glare: { every: 17, dur: 5, beam: 0x9fe8ff, block: 0xb8e8ff, verb: 'FROZE THE', tail: 'SOLID!' },
         bounty: 300, xp: 380,
@@ -2058,11 +2066,11 @@ window.CS = window.CS || {};
         name: 'Ignatia', title: 'The Dragon Duchess',
         story: [
           'Ignatia has ruled the Ember Realm since it was a campfire. Dragons, it turns out, adore anything fried.',
-          'She has heard there is a chicken who fries chickens to save a chicken, and she finds this extremely funny. She has tied on a napkin. She likes it hot.'
+          'She has heard there is a chicken who fries chickens to save a chicken, and she finds this extremely funny. She has tied on a napkin, and she keeps a very old recipe for hot sauce under her wing.'
         ],
-        quirk: { name: 'Dragonfire', text: 'Her breath heats your oil further: fryers race, and so does the burning. Every sandwich wants hot sauce.' },
+        quirk: { name: 'Dragonfire', text: 'Her breath heats your oil further: fryers race, and so does the burning. Every sandwich wants smoky BBQ. Feed her and she will share her hot sauce.' },
         seconds: 225, courses: 13, atOnce: 4, limit: [90, 78],
-        friesChance: 0.55, cupChance: 0.45, twoCupChance: 0.25, maxTop: 3, maxSauce: 2, tops: TOPS, sauces: SAUCES, cups: ['hot', 'bbq'], force: 'hot',
+        friesChance: 0.55, cupChance: 0.45, twoCupChance: 0.25, maxTop: 3, maxSauce: 2, tops: TOPS, sauces: SAUCES, cups: ['hot', 'bbq'], force: 'bbq',
         mods: { fryCook: 0.85, fryGrace: 0.85 },
         bounty: 420, xp: 480,
         roars: ['IT IS TEPID!', 'I SAID HOT!', 'FEED THE FLAME!'],
@@ -2517,22 +2525,23 @@ window.CS = window.CS || {};
 
     /* --------------------------------------------- 10. The Ember Realm */
     fire: {
-      gift: { name: 'The Dragon\'s Hearth', part: 'fryer',
-        blurb: 'A free fryer, lit by dragon fire, waits in your kit to be placed in the kitchen.' },
+      gift: { name: 'The Dragon\'s Hearth & Hot Sauce', part: 'fryer',
+        blurb: 'A free fryer, lit by dragon fire, waits in your kit to be placed. And Ignatia\'s hot sauce is on the menu from the next island on.' },
       meet: [
         ['', 'In the Ember Realm lives Ignatia, the Dragon Duchess, last of the old fire-keepers, curled round a hearth that has gone cold.', { dusk: true }],
         ['B', 'Every morning for three hundred years, the bakers brought me their ovens to light. My fire baked the bread of the whole realm.'],
         ['B', 'Then one winter I sneezed. The mill was... briefly on fire. Now they bake cold bread in the dark rather than come near me.'],
         ['C', 'Duchess, my oil is hot and my knees are knocking. But I would be honoured to cook by your fire.'],
-        ['B', 'Bravely said, little one. Hot sauce on everything. And do not mind the smoke.']
+        ['B', 'Bravely said, little one. Make it smoky, and do not mind the sparks. Feed me well and I may tell you what is in my hot sauce.']
       ],
       clue: [
         ['B', 'You stood beside a dragon and fried. Nobody has done that in a hundred years. ...You have made my fire feel useful again.', { hearts: true }],
         ['', 'That evening the bakers came creeping back, one by one, carrying their cold ovens. Ignatia lit every one of them, very gently, and did not sneeze once.', { dusk: true, sparkle: true }],
         ['B', 'Take this fryer, chef. I lit it myself. It will never go cold, and it will never forget you.'],
+        ['B', 'And this. Three hundred years I have kept the recipe under my wing. My HOT SAUCE. One drop at a time, little chicken.', { sparkle: true }],
         ['B', 'I offered to eat the one who took your princess. She said no. She said, "He is only hungry." Remarkable creature. They went up, past the clouds.'],
         ['C', 'Only hungry. *looks up at the sky* Then I know exactly what to do.'],
-        ['', 'GIFT: The Dragon\'s Hearth. A free fryer, lit by dragon fire, is waiting in your kit to be placed.', { cast: ['chef', 'dragon'], sparkle: true }]
+        ['', 'GIFTS: The Dragon\'s Hearth, a free fryer waiting in your kit to be placed, and Ignatia\'s HOT SAUCE, on the menu from the next island on.', { cast: ['chef', 'dragon'], sparkle: true }]
       ]
     },
 
@@ -3519,7 +3528,7 @@ window.CS = window.CS || {};
     priceOf: function (order) {
       var P = CS.PRICES, n = 0;
       if (order.sandwich) {
-        n += P.sandwich;
+        n += P.sandwich + (order.sandwich.double ? P.double : 0);
         n += order.sandwich.toppings.length * P.topping;
         n += order.sandwich.sauces.length * P.sauce;
       }
@@ -3548,7 +3557,8 @@ window.CS = window.CS || {};
       if (!L) return 0;
       var total = 0;
       if (order.sandwich) {
-        L.lines.sandwich++; L.revenue.sandwich += P.sandwich; total += P.sandwich;
+        var each = P.sandwich + (order.sandwich.double ? P.double : 0);
+        L.lines.sandwich++; L.revenue.sandwich += each; total += each;
         var nt = order.sandwich.toppings.length, ns = order.sandwich.sauces.length;
         L.lines.topping += nt; L.revenue.topping += nt * P.topping; total += nt * P.topping;
         L.lines.sauce += ns;   L.revenue.sauce += ns * P.sauce;     total += ns * P.sauce;
@@ -3578,7 +3588,7 @@ window.CS = window.CS || {};
       var c = CS.FOOD_COST[item.k] || 0;
       if (item.k === 'plate') {
         // a bun with no chicken on it is a fraction of a wasted sandwich
-        if (item.sandwich) c += CS.FOOD_COST.friedChicken * (item.sandwich.chicken ? 1 : 0.3);
+        if (item.sandwich) c += CS.FOOD_COST.friedChicken * ((item.sandwich.chicken ? 1 : 0.3) + (item.sandwich.chicken2 ? 1 : item.sandwich.bun2 ? 0.3 : 0));
         if (item.fries) c += CS.FOOD_COST.cookedFries;
         c += item.cups.length * CS.FOOD_COST.cup;
       }
@@ -6326,7 +6336,7 @@ window.CS = window.CS || {};
      floor, with a white band round the rim and a gold crest on the front,
      and the fries standing up out of it. No two faces share a plane, so
      nothing can flicker. */
-  function friesCarton(burnt) {
+  function friesCarton(burnt, left) {
     var g = new THREE.Group();
     var RED = { color: 0xd8382e, rough: 0.5 };
     var BAND = { color: 0xf4efe4, rough: 0.6 };
@@ -6342,7 +6352,7 @@ window.CS = window.CS || {};
       0, 0.11, D / 2 + 0.006, 16));
     crest.rotation.x = Math.PI / 2;
     var f = burnt ? friesBundle(0x3a2f26, 0x2a221c, 16, null, true)
-      : friesBundle(0xffc63f, 0xffe18a, 16, WARM, true);
+      : friesBundle(0xffc63f, 0xffe18a, left === undefined ? 16 : left, WARM, true);
     f.position.y = 0.03;
     g.add(f);
     return g;
@@ -6368,8 +6378,10 @@ window.CS = window.CS || {};
     if (CS.isThanksgiving) return buildDinner(g, s, y);
     var top = y;
     var BUN = { color: 0xffffff, tex: 'bun', emissive: 0x1a0c00, rough: 0.45 };
-    add(g, CS.cyl(0.25, 0.24, 0.09, BUN, 0, top + 0.045, 0, 24));
-    top += 0.09;
+    if (!s.noBun) {
+      add(g, CS.cyl(0.25, 0.24, 0.09, BUN, 0, top + 0.045, 0, 24));
+      top += 0.09;
+    }
 
     s.sauces.forEach(function (id, i) {
       var c = { color: CS.ING[id].color, rough: 0.12 };
@@ -6426,6 +6438,19 @@ window.CS = window.CS || {};
       }
     });
 
+    // the second storey of a double: another bun, and another piece of chicken
+    if (s.bun2) {
+      add(g, CS.cyl(0.255, 0.255, 0.075, BUN, 0, top + 0.037, 0, 24));
+      top += 0.075;
+    }
+    if (s.chicken2) {
+      var p2 = chickenPatty('fried');
+      p2.position.y = top - 0.02; p2.rotation.y = 1.9; p2.scale.set(1.1, 1, 1.15);
+      g.add(p2);
+      top += 0.17;
+    }
+    if (s.noBun) return top;
+
     // crown bun: a dome with a sheen and sesame seeds
     add(g, CS.cyl(0.26, 0.26, 0.04, BUN, 0, top + 0.02, 0, 24));
     add(g, CS.shell(0.265, 0.17, 0.265, BUN, 0, Math.PI * 2, 0, Math.PI / 2)).position.y = top + 0.035;
@@ -6444,8 +6469,10 @@ window.CS = window.CS || {};
      heaped beside. Same data as a sandwich, laid out as a dinner. */
   function buildDinner(g, s, y) {
     var BUN = { color: 0xffffff, tex: 'bun', emissive: 0x1a0c00, rough: 0.45 };
-    add(g, CS.shell(0.14, 0.11, 0.13, BUN, 0, Math.PI * 2, 0, Math.PI / 2)).position.set(-0.17, y, -0.14);
-    add(g, CS.cyl(0.14, 0.14, 0.02, BUN, -0.17, y + 0.01, -0.14, 16)).scale.set(1, 1, 0.93);
+    (s.noBun ? [] : s.bun2 ? [-0.17, 0.12] : [-0.17]).forEach(function (rx) {
+      add(g, CS.shell(0.14, 0.11, 0.13, BUN, 0, Math.PI * 2, 0, Math.PI / 2)).position.set(rx, y, -0.14);
+      add(g, CS.cyl(0.14, 0.14, 0.02, BUN, rx, y + 0.01, -0.14, 16)).scale.set(1, 1, 0.93);
+    });
     var top = y + 0.02;
     if (s.chicken) {
       var p = turkeyLeg('fried');
@@ -6453,6 +6480,13 @@ window.CS = window.CS || {};
       p.rotation.y = -0.5;
       g.add(p);
       top = y + 0.2;
+    }
+    if (s.chicken2) {
+      var p2 = turkeyLeg('fried');
+      p2.position.set(0.02, y + 0.12, 0.02);
+      p2.rotation.y = 0.7;
+      g.add(p2);
+      top = y + 0.34;
     }
     s.sauces.forEach(function (id, i) {
       var c = { color: CS.ING[id].color, rough: 0.15 };
@@ -6542,6 +6576,102 @@ window.CS = window.CS || {};
     g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
     CS.bake(g);                 // same look, a fraction of the draw calls
     return g;
+  };
+
+  /* ----------------------------------------------------- a meal being eaten
+     A full plate that goes down a mouthful at a time. eat(k) shows it k of
+     the way through (0 untouched, 1 only crumbs) and returns true whenever
+     that took another bite. The eater sits on the -z side of it.
+
+     A bite is made by pushing everything nearer than the tooth line back onto
+     it, so the bun, the chicken and the lettuce all end in the same scalloped
+     edge and you can see what is inside. */
+  function biteInto(g, front) {
+    CS.batchStatic(g);
+    g.updateMatrixWorld(true);
+    var out = new THREE.Group(), list = [], v = new THREE.Vector3();
+    g.traverse(function (o) { if (o.isMesh) list.push(o); });
+    list.forEach(function (m, n) {
+      var geo = m.geometry.clone().applyMatrix4(m.matrixWorld), P = geo.attributes.position, any = false;
+      for (var i = 0; i < P.count; i++) {
+        v.fromBufferAttribute(P, i);
+        var line = front + Math.abs(Math.cos(v.x * 17)) * 0.05 + n * 0.0015;
+        if (v.z >= line) any = true; else P.setZ(i, line);
+      }
+      if (m.geometry.userData.baked) m.geometry.dispose();
+      if (!any) return;
+      geo.computeVertexNormals();
+      geo.computeBoundingSphere();
+      geo.userData = { baked: true };
+      var b = new THREE.Mesh(geo, m.material);
+      b.castShadow = true;
+      out.add(b);
+    });
+    return out;
+  }
+
+  CS.models.meal = function (plate) {
+    var TG = CS.isThanksgiving, g = new THREE.Group(), y = 0.056, parts = [], order = [], had = -1;
+    dish(g);
+    if (plate.sandwich) parts.push({
+      bites: plate.sandwich.chicken2 ? 7 : 5,
+      make: function (n, of) {
+        var s = new THREE.Group();
+        if (n < of) {
+          buildSandwich(s, plate.sandwich, 0);
+          if (n) s = biteInto(s, -0.29 + 0.5 * n / of);
+        } else {
+          [[-0.1, 0.04], [0.07, -0.08], [0.12, 0.1], [-0.02, -0.14], [-0.15, -0.09]].forEach(function (p) {
+            s.add(CS.ball(0.018, 0.01, 0.015, { color: 0xc8863a, rough: 0.8 }, p[0], 0.006, p[1]));
+          });
+        }
+        s.position.set(plate.fries ? -0.10 : 0, y, 0);
+        s.scale.setScalar(plate.fries ? 0.86 : 1);
+        return s;
+      }
+    });
+    if (plate.fries) parts.push({
+      bites: 4,
+      make: function (n, of) {
+        var f = TG ? mashBowl(false) : friesCarton(false, Math.round(16 * (1 - n / of)));
+        if (TG) f.scale.set(0.82, 0.82 * (1 - 0.6 * n / of), 0.82);
+        f.position.set(plate.sandwich ? 0.24 : 0, y, plate.sandwich ? 0.16 : 0);
+        return f;
+      }
+    });
+    plate.cups.forEach(function (id, i) {
+      parts.push({
+        bites: 1,
+        make: function (n) {
+          var c = TG ? (n ? new THREE.Group() : pumpkinPie(id)) : sauceCup(n ? null : id), a = -0.9 + i * 0.9;
+          c.position.set(Math.sin(a) * 0.30, y, -0.26 + Math.cos(a) * 0.06);
+          c.scale.setScalar(0.85);
+          return c;
+        }
+      });
+    });
+    // whose turn each mouthful is: evenly through the meal, a bit of everything
+    parts.forEach(function (p, i) {
+      p.n = 0;
+      for (var b = 0; b < p.bites; b++) order.push({ p: p, at: (b + 1 - (i ? 0.45 : 0)) / p.bites });
+    });
+    order.sort(function (a, b) { return a.at - b.at; });
+    function show(p) {
+      if (p.obj) { g.remove(p.obj); CS.dispose(p.obj); }
+      p.obj = p.make(p.n, p.bites);
+      p.obj.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+      CS.bake(p.obj);
+      g.add(p.obj);
+    }
+    parts.forEach(show);
+    return {
+      group: g,
+      eat: function (k) {
+        var n = Math.min(order.length, Math.floor(k * order.length + 1e-6)), bit = false;
+        for (had = Math.max(0, had); had < n; had++) { order[had].p.n++; show(order[had].p); bit = true; }
+        return bit;
+      }
+    };
   };
 
   /* ------------------------------------------------------------ steam
@@ -9268,11 +9398,11 @@ window.CS = window.CS || {};
       g.add(CS.box(1.66, 0.22, 0.02, CLOTH, 0, 0.73, 0.63));
       g.add(CS.box(1.66, 0.22, 0.02, CLOTH, 0, 0.73, -0.63));
     }
-    // a candle, and a little vase of flowers
-    g.add(CS.cyl(0.05, 0.05, 0.18, { color: 0xfbf4e2, rough: 0.6 }, 0.3, 0.94, 0, 10));
-    g.add(CS.ball(0.035, 0.05, 0.035, CS.mat({ color: 0xffc46a, basic: true }), 0.3, 1.07, 0));
-    g.add(CS.cyl(0.07, 0.05, 0.16, { color: 0x3a5aa6, rough: 0.3 }, -0.25, 0.92, 0.05, 10));
-    g.add(CS.ball(0.06, 0.06, 0.06, { color: 0xe8546a, rough: 0.6 }, -0.25, 1.04, 0.05));
+    // a candle, and a little vase of flowers, at the back out of the way of the plates
+    g.add(CS.cyl(0.05, 0.05, 0.18, { color: 0xfbf4e2, rough: 0.6 }, 0.1, 0.94, -0.42, 10));
+    g.add(CS.ball(0.035, 0.05, 0.035, CS.mat({ color: 0xffc46a, basic: true }), 0.1, 1.07, -0.42));
+    g.add(CS.cyl(0.07, 0.05, 0.16, { color: 0x3a5aa6, rough: 0.3 }, -0.1, 0.92, -0.42, 10));
+    g.add(CS.ball(0.06, 0.06, 0.06, { color: 0xe8546a, rough: 0.6 }, -0.1, 1.04, -0.42));
     [-1, 1].forEach(function (s) {
       chair(g, s * 1.0, 0, s > 0 ? -Math.PI / 2 : Math.PI / 2);
       D.seats.push({ x: x + s * 1.0, z: z, face: s > 0 ? -Math.PI / 2 : Math.PI / 2, busy: false });
@@ -10765,15 +10895,31 @@ window.CS = window.CS || {};
   CS.newPlate = function () { return { k: 'plate', sandwich: null, fries: false, cups: [] }; };
   CS.newCup = function () { return { k: 'cup', sauce: null }; };
 
+  /* What is stacked on a plate. `noBun` is a piece of chicken scooped straight
+     out of the fryer onto a bare plate, still waiting for its bun; `bun2` and
+     `chicken2` are the second storey of a double. */
+  CS.newSandwich = function () { return { chicken: false, toppings: [], sauces: [] }; };
+  CS.hasBun = function (plate) { return !!(plate && plate.sandwich && !plate.sandwich.noBun); };
+
+  /* Doubles are the Mayor of Chicken Sandwich City's idea, and nobody else
+     has ever asked for one: the second bun and the second piece of chicken
+     only go on at his feast. */
+  CS.doubles = function () {
+    var lv = CS.orders && CS.orders.level;
+    return !!(lv && lv.boss && lv.boss.double);
+  };
+
   CS.isRaw = function (item) { return !!(item && CS.COOK[item.k]); };
   CS.isBurnt = function (item) { return !!(item && (item.k === 'burntChicken' || item.k === 'burntFries')); };
+
+  CS.isDouble = function (s) { return !!(s.bun2 && s.chicken2); };
 
   CS.itemLabel = function (item) {
     if (!item) return 'Nothing';
     if (item.k === 'cup') return item.sauce ? CS.WORDS.cupFilled(item.sauce) : CS.WORDS.cupEmpty;
     if (item.k === 'plate') {
       var bits = [];
-      if (item.sandwich) bits.push(item.sandwich.chicken ? CS.WORDS.mainShort : CS.WORDS.base);
+      if (item.sandwich) bits.push(item.sandwich.noBun ? CS.ITEMS.friedChicken.short : (CS.isDouble(item.sandwich) ? 'Double ' : '') + (item.sandwich.chicken ? CS.WORDS.mainShort : CS.WORDS.base));
       if (item.fries) bits.push(CS.WORDS.sideShort);
       if (item.cups.length) bits.push(item.cups.length + ' ' + CS.WORDS.cupShort + (item.cups.length > 1 ? 's' : ''));
       return bits.length ? 'Plate: ' + bits.join(' + ') : 'Empty Plate';
@@ -10795,9 +10941,11 @@ window.CS = window.CS || {};
   CS.plateAcceptsWhy = function (plate, item) {
     if (!plate || plate.k !== 'plate' || !item) return { ok: false, why: '' };
     if (item.k === 'friedChicken') {
-      if (!plate.sandwich) return { ok: false, why: 'Needs a ' + CS.WORDS.base.toLowerCase() + ' first' };
-      if (plate.sandwich.chicken) return { ok: false, why: 'Already has ' + CS.WORDS.protein };
-      return { ok: true, what: 'chicken' };
+      var s = plate.sandwich;
+      if (!s || !s.chicken) return { ok: true, what: 'chicken' };      // bun or no bun: that can go on after
+      if (!CS.doubles()) return { ok: false, why: 'Already has ' + CS.WORDS.protein };
+      if (s.chicken2) return { ok: false, why: 'Already has double ' + CS.WORDS.protein };
+      return { ok: true, what: 'chicken2' };
     }
     if (item.k === 'cookedFries') {
       if (plate.fries) return { ok: false, why: 'Already has ' + CS.WORDS.sideShort.toLowerCase() };
@@ -10816,7 +10964,10 @@ window.CS = window.CS || {};
   CS.addToPlate = function (plate, item) {
     var r = CS.plateAcceptsWhy(plate, item);
     if (!r.ok) return false;
-    if (r.what === 'chicken') plate.sandwich.chicken = true;
+    if (r.what === 'chicken') {
+      if (!plate.sandwich) { plate.sandwich = CS.newSandwich(); plate.sandwich.noBun = true; }
+      plate.sandwich.chicken = true;
+    } else if (r.what === 'chicken2') plate.sandwich.chicken2 = true;
     else if (r.what === 'fries') plate.fries = true;
     else plate.cups.push(item.sauce);
     // the plate keeps steaming for as long as the hot thing on it would
@@ -10854,9 +11005,16 @@ window.CS = window.CS || {};
 
       case 'buns': {
         if (!held || held.k !== 'plate') return blocked('Grab a plate first');
-        if (held.sandwich) return blocked(CS.WORDS.base + ' is already on');
+        var sw = held.sandwich;
+        if (CS.hasBun(held)) {
+          if (!CS.doubles()) return blocked(CS.WORDS.base + ' is already on');
+          return action(sw.bun2 ? 'Take the 2nd ' + CS.WORDS.base + ' off' : 'Add a 2nd ' + CS.WORDS.base, function () {
+            sw.bun2 = !sw.bun2;
+            G.refreshHeld(); CS.audio.place();
+          });
+        }
         return action('Add a ' + CS.WORDS.base, function () {
-          held.sandwich = { chicken: false, toppings: [], sauces: [] };
+          if (sw) sw.noBun = false; else held.sandwich = CS.newSandwich();
           G.refreshHeld(); CS.audio.place();
         });
       }
@@ -10865,7 +11023,7 @@ window.CS = window.CS || {};
       case 'topping': {
         var ing = st.def.ing;
         if (!held || held.k !== 'plate') return blocked('Needs a plate with a ' + CS.WORDS.base.toLowerCase());
-        if (!held.sandwich) return blocked('Add a ' + CS.WORDS.base.toLowerCase() + ' first');
+        if (!CS.hasBun(held)) return blocked('Add a ' + CS.WORDS.base.toLowerCase() + ' first');
         if (held.sandwich.toppings.indexOf(ing) >= 0) return blocked(CS.ING[ing].label + ' already on');
         return action('Add ' + CS.ING[ing].label, function () {
           held.sandwich.toppings.push(ing);
@@ -10885,7 +11043,7 @@ window.CS = window.CS || {};
           });
         }
         if (held && held.k === 'plate') {
-          if (!held.sandwich) return blocked('Add a ' + CS.WORDS.base.toLowerCase() + ' first');
+          if (!CS.hasBun(held)) return blocked('Add a ' + CS.WORDS.base.toLowerCase() + ' first');
           if (CS.SANDWICH_SAUCES.indexOf(s) < 0) return blocked(CS.ING[s].label + ' only goes in a ' + CS.WORDS.cupNoun);
           if (held.sandwich.sauces.indexOf(s) >= 0) return blocked(CS.ING[s].label + ' already on');
           return action(CS.WORDS.pour + CS.ING[s].label, function () {
@@ -10905,8 +11063,21 @@ window.CS = window.CS || {};
       /* --------------------------------------------------------- fryer */
       case 'fryer': {
         if (st.item) {
-          if (held) return blocked(CS.WORDS.fryer + ' is busy');
           var name = CS.ITEMS[st.item.k].label;
+          // straight out of the oil and onto the plate you are holding
+          if (held && held.k === 'plate') {
+            if (CS.isRaw(st.item)) return blocked('Still cooking');
+            var fits = CS.plateAcceptsWhy(held, st.item);
+            if (!fits.ok) return blocked(fits.why || CS.WORDS.fryer + ' is busy');
+            return action('Lift ' + name + ' onto the Plate', function () {
+              CS.addToPlate(held, st.item);
+              G.setStationItem(st, null);
+              st.cook = null;
+              G.refreshHeld();
+              CS.audio.pick(); CS.audio.place();
+            });
+          }
+          if (held) return blocked(CS.WORDS.fryer + ' is busy');
           return action('Lift out ' + name, function () {
             G.setHeld(st.item);
             G.setStationItem(st, null);
@@ -11072,6 +11243,45 @@ window.CS = window.CS || {};
     }
   }
 
+  /* ------------------------------------------------------- eating in
+     Somebody with a seat carries their plate over to the table, sets it down
+     and eats it: the sandwich goes bite by bite, the fries and the dips along
+     with it, and a little bar over their head fills up as they get through
+     it. The plate rides in the customer's own group, so it leaves when they do. */
+  var IN_ARMS = { y: 0.52, z: 0.46 }, ON_TABLE = { y: 0.66, z: 0.56 };
+
+  function serveMeal(c, o) {
+    var s = o.sandwich;
+    var m = CS.models.meal({
+      k: 'plate', fries: o.fries, cups: o.cups,
+      sandwich: s ? { chicken: true, bun2: s.double, chicken2: s.double, toppings: s.toppings, sauces: s.sauces } : null
+    });
+    m.group.scale.setScalar(0.68);
+    m.group.position.set(0, IN_ARMS.y, IN_ARMS.z);
+    c.group.add(m.group);
+    m.bar = CS.models.bar(0.8);
+    m.bar.position.y = 1.95;
+    m.bar.visible = false;
+    c.group.add(m.bar);
+    return m;
+  }
+
+  function eatMeal(c, dt) {
+    var m = c.meal, k = 1 - Math.max(0, c.sitting) / c.sitTotal, g = m.group, q = Math.min(1, dt * 7);
+    g.position.y += (ON_TABLE.y - g.position.y) * q;
+    g.position.z += (ON_TABLE.z - g.position.z) * q;
+    // the first moment is for sitting down, the last for a happy sigh
+    k = CS.clamp((k - 0.08) / 0.84, 0, 1);
+    if (m.eat(k)) {                      // another mouthful gone: crumbs fly
+      g.getWorldPosition(crumbAt);
+      CS.fx.burst(crumbAt.x, crumbAt.y + 0.15, crumbAt.z, 4, { color: 0xe8b060, life: 0.4, vy: 0.8, size: 0.045, g: -3 });
+    }
+    m.bar.visible = true;
+    m.bar.userData.set(k, k >= 1 ? 0x6fbf3a : 0xf0a63c);
+    m.bar.quaternion.copy(c.group.quaternion).invert().multiply(CS.game.debug().camera.quaternion);
+  }
+  var crumbAt = new THREE.Vector3();
+
   var O = CS.orders = {
     list: [],
     leaving: [],
@@ -11191,6 +11401,13 @@ window.CS = window.CS || {};
       var b = this.level.boss;
       if (CS.bosses.remaining() - this.list.length <= 0) return null;
       var t = this.makeTicket(progress);
+      // the Mayor's doubles: the first course always is one, so you meet it early
+      if (b.double && (!this.courses || (t.sandwich && Math.random() < b.double))) {
+        t.sandwich = t.sandwich || { toppings: [], sauces: [] };
+        t.sandwich.double = true;
+        t.limit += 16; t.left = t.limit;            // twice the frying takes a little longer
+        t.price = CS.econ.priceOf(t);
+      }
       if (b.force) {
         if (!t.sandwich) t.sandwich = { toppings: [], sauces: [] };
         if (t.sandwich.sauces.indexOf(b.force) < 0) t.sandwich.sauces.push(b.force);
@@ -11243,7 +11460,9 @@ window.CS = window.CS || {};
     matches: function (plate, order) {
       if (!!plate.sandwich !== !!order.sandwich) return false;
       if (order.sandwich) {
-        if (!plate.sandwich.chicken) return false;
+        var two = !!order.sandwich.double;
+        if (!plate.sandwich.chicken || plate.sandwich.noBun) return false;
+        if (!!plate.sandwich.bun2 !== two || !!plate.sandwich.chicken2 !== two) return false;
         if (!setEq(plate.sandwich.toppings, order.sandwich.toppings)) return false;
         if (!setEq(plate.sandwich.sauces, order.sandwich.sauces)) return false;
       }
@@ -11284,9 +11503,10 @@ window.CS = window.CS || {};
       // first: along the aisle to a free chair, a few bites, and back
       var seat = happy && CS.dining && Math.random() < 0.75 ? CS.dining.claimSeat() : null;
       if (seat) {
+        c.meal = serveMeal(c, order);
         var aisle = CS.OZ - 4.0;
         c.path.push({ x: EXIT_X, z: aisle }, { x: seat.x, z: aisle },
-          { x: seat.x, z: seat.z, sit: 5 + Math.random() * 4, seat: seat },
+          { x: seat.x, z: seat.z, sit: 11 + Math.random() * 5, seat: seat },
           { x: seat.x, z: aisle }, { x: EXIT_X, z: aisle });
       }
       c.path.push(
@@ -11428,23 +11648,31 @@ window.CS = window.CS || {};
           var sd = ((sp.face - lg.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
           lg.rotation.y += sd * Math.min(1, dt * 8);
           lg.position.y = 0.2;
+          if (lc.meal) eatMeal(lc, dt);
           lc.parts.legL.rotation.x = lc.parts.legR.rotation.x = -1.3;
           lc.parts.armR.rotation.x = -0.9 - Math.abs(Math.sin(lc.t * 5)) * 0.6;   // a bite
           lc.parts.armL.rotation.x = -0.5;
-          if (lc.sitting <= 0) { sp.busy = false; lg.position.y = 0; }
+          if (lc.sitting <= 0) {
+            sp.busy = false; lg.position.y = 0;
+            if (lc.meal) { [lc.meal.group, lc.meal.bar].forEach(function (x) { lg.remove(x); CS.dispose(x); }); lc.meal = null; }
+          }
         } else {
           var wp2 = lc.path[0];
           var m2 = wp2 ? stepToward(lg, wp2.x, wp2.z, lc.speed, dt) : 0;
-          if (wp2 && m2 === 0) {
+          // near enough will do at a corner: several people aiming for the very
+          // same spot would shove each other off it for ever. A chair is exact.
+          var near = wp2 && !wp2.sit && Math.hypot(wp2.x - lg.position.x, wp2.z - lg.position.z) < 0.4;
+          if (wp2 && (m2 === 0 || near)) {
             lc.path.shift();
             if (wp2.sit) { lc.sitting = wp2.sit; lc.sitAt = wp2.seat; lc.sitTotal = wp2.sit; }
           }
           animateCust(lc, dt, m2);
+          if (lc.meal) lc.parts.armL.rotation.x = lc.parts.armR.rotation.x = -1.2;     // both hands for the plate
           if (!lc.happy) lc.parts.head.rotation.y = Math.sin(lc.t * 7) * 0.22;
         }
 
         // gone through the door, or stuck long enough that something is wrong
-        if (!lc.path.length || lc.t > 22 + (lc.sitTotal || 0)) {
+        if (!lc.path.length || lc.t > 22 + (lc.sitAt || lc.meal ? 30 + (lc.sitTotal || 0) : 0)) {
           if (lc.sitAt) lc.sitAt.busy = false;
           scene.remove(lg);
           CS.dispose(lg);
@@ -12166,6 +12394,7 @@ window.CS = window.CS || {};
   function fitsOrder(plate, o) {
     if (plate.sandwich) {
       if (!o.sandwich) return false;
+      if ((plate.sandwich.bun2 || plate.sandwich.chicken2) && !o.sandwich.double) return false;
       if (!within(plate.sandwich.toppings, o.sandwich.toppings)) return false;
       if (!within(plate.sandwich.sauces, o.sandwich.sauces)) return false;
     }
@@ -12178,7 +12407,8 @@ window.CS = window.CS || {};
     var n = (o.fries && !plate.fries ? 1 : 0) + o.cups.length - plate.cups.length;
     if (o.sandwich) {
       var s = plate.sandwich;
-      n += (s ? 0 : 1) + (s && s.chicken ? 0 : 1) +
+      n += (s && !s.noBun ? 0 : 1) + (s && s.chicken ? 0 : 1) +
+        (o.sandwich.double ? (s && s.bun2 ? 0 : 1) + (s && s.chicken2 ? 0 : 1) : 0) +
         o.sandwich.toppings.length - (s ? s.toppings.length : 0) +
         o.sandwich.sauces.length - (s ? s.sauces.length : 0);
     }
@@ -12188,7 +12418,7 @@ window.CS = window.CS || {};
   function plateSize(p) {
     var s = p.sandwich;
     return (p.fries ? 1 : 0) + p.cups.length +
-      (s ? 1 + (s.chicken ? 1 : 0) + s.toppings.length + s.sauces.length : 0);
+      (s ? (s.noBun ? 0 : 1) + (s.chicken ? 1 : 0) + (s.bun2 ? 1 : 0) + (s.chicken2 ? 1 : 0) + s.toppings.length + s.sauces.length : 0);
   }
 
   /* Every plate in the kitchen is spoken for by at most one ticket, and no
@@ -12234,16 +12464,23 @@ window.CS = window.CS || {};
     return null;
   }
 
+  function copyOf(plate) {
+    var s = plate.sandwich;
+    return {
+      k: 'plate', fries: plate.fries, cups: plate.cups.slice(),
+      sandwich: s ? { chicken: s.chicken, noBun: s.noBun, bun2: s.bun2, chicken2: s.chicken2,
+        toppings: s.toppings.slice(), sauces: s.sauces.slice() } : null
+    };
+  }
+
   function plateWants(plate, item) {
     if (!plate || plate.k !== 'plate' || !item) return false;
+    // only the chef puts chicken on a bare plate: she knows she is going back for the bun
+    if (item.k === 'friedChicken' && !CS.hasBun(plate)) return false;
     if (!CS.plateAcceptsWhy(plate, item).ok) return false;
     var o = ticketFor(plate);
     if (!o) return false;
-    var s = plate.sandwich;
-    var next = {
-      k: 'plate', fries: plate.fries, cups: plate.cups.slice(),
-      sandwich: s ? { chicken: s.chicken, toppings: s.toppings, sauces: s.sauces } : null
-    };
+    var next = copyOf(plate);
     CS.addToPlate(next, item);
     return fitsOrder(next, o);
   }
@@ -12267,7 +12504,7 @@ window.CS = window.CS || {};
     openOrders().forEach(function (o) {
       if (job === 'fries') { if (o.fries) n++; }
       else if (job === 'plate') n++;               // every ticket goes out on a plate
-      else if (job === 'chicken') { if (o.sandwich) n++; }
+      else if (job === 'chicken') { if (o.sandwich) n += o.sandwich.double ? 2 : 1; }
       else o.cups.forEach(function (c) { if ('cup:' + c === job) n++; });
     });
     return n;
@@ -12282,7 +12519,7 @@ window.CS = window.CS || {};
         if (!ticketFor(item)) return;
         if (job === 'plate') n++;
         else if (job === 'fries' && item.fries) n++;
-        else if (job === 'chicken' && item.sandwich && item.sandwich.chicken) n++;
+        else if (job === 'chicken' && item.sandwich) n += (item.sandwich.chicken ? 1 : 0) + (item.sandwich.chicken2 ? 1 : 0);
         else item.cups.forEach(function (c) { if ('cup:' + c === job) n++; });
         return;
       }
@@ -12475,7 +12712,7 @@ window.CS = window.CS || {};
 
   /* A bun goes on only if the ticket the plate is for wants a sandwich; a
      fries-and-a-dip order gets a bare plate. */
-  function plateJob(bun) {
+  function plateJob(bun, two) {
     var tasks = [
       { at: function (h, s) { return nearest(h, s, function (st) { return st.type === 'plates'; }); },
         act: function (h) { h.carry = CS.newPlate(); CS.audio.pick(); } }
@@ -12483,7 +12720,8 @@ window.CS = window.CS || {};
     if (bun) tasks.push(
       { at: function (h, s) { return nearest(h, s, function (st) { return st.type === 'buns'; }); },
         act: function (h) {
-          h.carry.sandwich = { chicken: false, toppings: [], sauces: [] };
+          h.carry.sandwich = CS.newSandwich();
+          if (two) h.carry.sandwich.bun2 = true;           // the Mayor's doubles
           CS.audio.place();
         } });
     tasks.push(DELIVER);
@@ -12526,19 +12764,13 @@ window.CS = window.CS || {};
      it on. Like every other hand it only ever adds something that keeps the
      plate matching a ticket, so it fills in a sandwich but never spoils one. */
   function withIng(plate, ing) {
-    var s = plate.sandwich, top = CS.ING[ing].kind === 'topping';
-    return {
-      k: 'plate', fries: plate.fries, cups: plate.cups.slice(),
-      sandwich: {
-        chicken: s.chicken,
-        toppings: top ? s.toppings.concat([ing]) : s.toppings,
-        sauces: top ? s.sauces : s.sauces.concat([ing])
-      }
-    };
+    var next = copyOf(plate);
+    next.sandwich[CS.ING[ing].kind === 'topping' ? 'toppings' : 'sauces'].push(ing);
+    return next;
   }
 
   function plateNeeds(plate, ing) {
-    if (!plate || plate.k !== 'plate' || !plate.sandwich) return false;
+    if (!plate || plate.k !== 'plate' || !CS.hasBun(plate)) return false;
     var s = plate.sandwich;
     if (s.toppings.indexOf(ing) >= 0 || s.sauces.indexOf(ing) >= 0) return false;
     var o = ticketFor(plate);
@@ -12755,7 +12987,7 @@ window.CS = window.CS || {};
     var forTicket = best === 'plate' ? unplated() : null;
     var tasks = best === 'fries' ? fryJob('rawFries')
       : best === 'chicken' ? fryJob('rawChicken')
-      : best === 'plate' ? plateJob(!forTicket || !!forTicket.sandwich)
+      : best === 'plate' ? plateJob(!forTicket || !!forTicket.sandwich, !!(forTicket && forTicket.sandwich && forTicket.sandwich.double))
       : cupJob(best.slice(4));
     startJob(h, best, tasks, forTicket && !forTicket.sandwich ? CS.newPlate() : outputOf(best));
     h.makes = best;
@@ -13054,7 +13286,7 @@ window.CS = window.CS || {};
       var crew = CS.econ.crew(), homes = [];
       crew.forEach(function (c, i) {
         var m = CS.models.assistant(c.kind);
-        var home = homeTile(i, homes);
+        var home = homeTile(c.kind, homes);
         homes.push(home);
         var p = tileCentre(home.col, home.row);
         var h = {
@@ -13122,16 +13354,28 @@ window.CS = window.CS || {};
     }
   };
 
-  /* Idle hands stand just inside the kitchen, spread out along the back so
-     they are never blocking the chef's run between the fryers and the window.
-     Every hand gets a tile of its own, with a clear tile between neighbours,
-     and never one beside a station: a hand idling there is stood on exactly
-     the spot somebody else needs to work from. (Two hands used to be handed
-     the same tile, and spent the whole shift shoving each other off it.) */
-  function homeTile(i, taken) {
-    var b = CS.layout.bounds;
-    var wantRow = Math.max(b.r0 + 1, b.r1 - 2);
-    var wantCol = b.c0 + 2 + i * 2;
+  /* Everybody starts the shift, and waits between jobs, by the station their
+     trade begins at: Spud by the potatoes, Clucky by the chicken, Dollop by
+     the plates, Sprout by the toppings and Button by the window. The second
+     string is what they use next, and only breaks a tie. Read off the live
+     kitchen, so moving a station in the editor moves its helper too. */
+  var POST = { potato: ['T', 'F'], egg: ['K', 'F'], tomato: ['P', 'B'], lettuce: ['LEIO', 'C'], mushroom: ['S', 'C'] };
+
+  function postsOf(chars) {
+    return CS.layout.stations().filter(function (p) { return chars.indexOf(p.ch) >= 0 && CS.stationOpen(p.ch); });
+  }
+  function toNearest(list, col, row) {
+    return list.length ? Math.min.apply(null, list.map(function (p) { return Math.abs(p.col - col) + Math.abs(p.row - row); })) : 0;
+  }
+
+  /* Near it, but not at it. Every hand gets a tile of its own, with a clear
+     tile between neighbours, and for choice not one beside a station: a hand
+     idling there is stood on exactly the spot somebody else needs to work
+     from. (Two hands used to be handed the same tile, and spent the whole
+     shift shoving each other off it.) */
+  function homeTile(kind, taken) {
+    var b = CS.layout.bounds, post = POST[kind] || ['C', 'C'];
+    var first = postsOf(post[0]), next = postsOf(post[1]);
     var best = null, bestScore = Infinity;
     for (var row = b.r0; row <= b.r1; row++) {
       for (var col = b.c0; col <= b.c1; col++) {
@@ -13146,7 +13390,7 @@ window.CS = window.CS || {};
           if (ch !== '.' && ch !== '#' && ch !== '~') byStation = true;
         });
         if (col === CS.SPAWN.col && row === CS.SPAWN.row) crowd += 60;
-        var score = crowd + (byStation ? 80 : 0) + Math.abs(row - wantRow) * 3 + Math.abs(col - wantCol);
+        var score = crowd + (byStation ? 14 : 0) + toNearest(first, col, row) * 4 + toNearest(next, col, row) * 0.5;
         if (score < bestScore) { bestScore = score; best = { col: col, row: row }; }
       }
     }
@@ -14419,9 +14663,11 @@ window.CS = window.CS || {};
       '</div><div class="tbody">';
 
     if (o.sandwich) {
-      h += '<div class="line"><span class="bullet">&#9656;</span><span>' + CS.WORDS.main + '</span></div>';
+      var two = o.sandwich.double;
+      h += '<div class="line"><span class="bullet">&#9656;</span><span>' + (two ? '<b class="dbl">DOUBLE</b> ' : '') + CS.WORDS.main + '</span></div>';
+      if (two) h += '<div class="sub dblsub">2 ' + CS.WORDS.base.toLowerCase() + 's + 2 ' + CS.WORDS.protein + '</div>';
       var extras = o.sandwich.toppings.concat(o.sandwich.sauces);
-      h += '<div class="sub">' + (extras.length ? extras.map(chip).join('') : '<i>plain</i>') + '</div>';
+      h += '<div class="sub">' + (extras.length ? extras.map(chip).join('') : two ? '' : '<i>plain</i>') + '</div>';
     }
     if (o.fries) h += '<div class="line"><span class="bullet">&#9656;</span><span>' + CS.WORDS.side + '</span></div>';
     if (o.cups.length) {
@@ -14534,7 +14780,10 @@ window.CS = window.CS || {};
       var d = '';
       if (item && item.k === 'plate') {
         if (item.sandwich) {
-          d += item.sandwich.chicken ? CS.WORDS.mainDone : CS.WORDS.mainBare;
+          var sw = item.sandwich;
+          d += sw.noBun ? 'Needs a ' + CS.WORDS.base.toLowerCase() : sw.chicken ? CS.WORDS.mainDone : CS.WORDS.mainBare;
+          if (sw.bun2 || sw.chicken2) d += '<br>' + (CS.isDouble(sw) ? 'DOUBLE: 2 ' + CS.WORDS.base.toLowerCase() + 's, 2 ' + CS.WORDS.protein
+            : sw.bun2 ? '2 ' + CS.WORDS.base.toLowerCase() + 's, needs more ' + CS.WORDS.protein : '2 ' + CS.WORDS.protein + ', needs a 2nd ' + CS.WORDS.base.toLowerCase());
           var ex = item.sandwich.toppings.concat(item.sandwich.sauces);
           if (ex.length) d += '<br>' + ex.map(chip).join('');
         }
@@ -14629,6 +14878,8 @@ window.CS = window.CS || {};
       var controls = touch
         ? '<li>Drag the <b>left half</b> — waddle</li>' +
           '<li><b>USE</b> — work the station you are next to</li>' +
+          '<li><b>Pinch</b> — zoom in and out</li>' +
+          '<li>Drag the <b>right side</b> — look round the dining room</li>' +
           '<li><b>JUMP</b> — hop; tap again to <b>flap</b></li>' +
           '<li>Hold <b>JUMP</b> falling — glide</li>' +
           '<li><b>DASH</b> — burst forward</li>' +
@@ -14640,6 +14891,7 @@ window.CS = window.CS || {};
           '<li><b>Shift</b> — dash</li>' +
           '<li><b>Q</b> — Feather Frenzy, once learnt</li>' +
           '<li><b>C</b> — switch camera view</li>' +
+          '<li><b>Wheel</b> — zoom; <b>right-drag</b> — look round the dining room</li>' +
           '<li><b>ESC</b> — pause</li>' +
           '<li><b>M</b> mute &nbsp; <b>P</b> pixel size</li>';
       return '' +
@@ -15618,7 +15870,13 @@ window.CS = window.CS || {};
 /* On-screen controls for phones and Telegram: a floating thumbstick on the
    left, action buttons on the right. Everything routes through the same
    CS.game entry points the keyboard uses, so there is only one code path for
-   movement, jumping and interacting. */
+   movement, jumping and interacting.
+
+   Two fingers on the glass are a pinch: spread them to come in close, squeeze
+   them to see more, and slide them together to move the view. It works in the
+   kitchen and out on the map (CS.game.pinch sorts out which). A thumb that is
+   already walking Biscuit about is not half of a pinch, so looking around
+   with the other hand still works on the move. */
 window.CS = window.CS || {};
 (function (CS) {
   'use strict';
@@ -15627,6 +15885,7 @@ window.CS = window.CS || {};
   var stick, nub, zone;
   var active = null;         // pointerId currently driving the stick
   var ox = 0, oy = 0;
+  var tilted = false;        // is that thumb actually steering?
 
   function showStick(x, y) {
     ox = x; oy = y;
@@ -15643,12 +15902,13 @@ window.CS = window.CS || {};
     nub.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
     // dead zone stops the chef drifting when a thumb just rests on the glass
     var mag = len / STICK_R;
-    if (mag < 0.16) { CS.game.setMoveAxis(0, 0); return; }
+    tilted = mag >= 0.16;
+    if (!tilted) { CS.game.setMoveAxis(0, 0); return; }
     CS.game.setMoveAxis(dx / STICK_R, dy / STICK_R);
   }
 
   function endStick() {
-    active = null;
+    active = null; tilted = false;
     stick.style.opacity = '0';
     CS.game.setMoveAxis(0, 0);
   }
@@ -15677,8 +15937,55 @@ window.CS = window.CS || {};
     el.addEventListener('lostpointercapture', release);
   }
 
+  /* ------------------------------------------------------------ pinching
+     Listened for on the way down (capture), so once two fingers make a pinch
+     neither the stick nor the look-around drag hears any more about them. */
+  var fingers = {}, pinch = null;
+  function onGlass(t) {
+    return !!t && !!t.closest && (!!t.closest('#stickZone') || (t.tagName === 'CANVAS' && !!t.closest('#app')));
+  }
+  function spread() {
+    var a = fingers[pinch.a], b = fingers[pinch.b];
+    return { d: Math.max(24, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  }
+  function pinchDown(e) {
+    if (e.pointerType !== 'touch') return;
+    if (e.isPrimary) { fingers = {}; pinch = null; }        // nobody else is touching: start clean
+    if (!onGlass(e.target) || !CS.game.canPinch()) return;
+    if (pinch) { e.stopPropagation(); return; }
+    var ids = Object.keys(fingers), first = ids.length ? fingers[ids[0]] : null, now = performance.now();
+    fingers[e.pointerId] = { x: e.clientX, y: e.clientY, t: now, stick: !!e.target.closest('#stickZone') };
+    if (!first || tilted) return;
+    if (now - first.t > 500 && first.stick !== fingers[e.pointerId].stick) return;   // a resting thumb, and a look round
+    pinch = { a: ids[0], b: e.pointerId };
+    pinch.was = spread();
+    if (active !== null) endStick();
+    CS.game.letGo();
+    e.preventDefault(); e.stopPropagation();
+  }
+  function pinchMove(e) {
+    var f = fingers[e.pointerId];
+    if (!f) return;
+    f.x = e.clientX; f.y = e.clientY;
+    if (!pinch) return;
+    var s = spread(), w = pinch.was;
+    CS.game.pinch(w.d / s.d, s.x - w.x, s.y - w.y);
+    pinch.was = s;
+    e.preventDefault(); e.stopPropagation();
+  }
+  function pinchUp(e) {
+    if (!fingers[e.pointerId]) return;
+    delete fingers[e.pointerId];
+    pinch = null;
+  }
+
   CS.touch = {
     init: function () {
+      window.addEventListener('pointerdown', pinchDown, true);
+      window.addEventListener('pointermove', pinchMove, true);
+      window.addEventListener('pointerup', pinchUp, true);
+      window.addEventListener('pointercancel', pinchUp, true);
+
       zone = document.getElementById('stickZone');
       stick = document.getElementById('stick');
       nub = document.getElementById('nub');
@@ -15727,6 +16034,7 @@ window.CS = window.CS || {};
     /* Let go of everything when the game is paused or a screen opens. */
     release: function () {
       if (active !== null) endStick();
+      fingers = {}; pinch = null;
       CS.game.setJumpHeld(false);
     }
   };
@@ -17737,6 +18045,7 @@ window.CS = window.CS || {};
   var P = { x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, on: true, flaps: 2, dash: 0, cool: 0, squash: 0, swim: false };
   var safe = { x: 0, y: 0, z: 0, t: 0 }, held = false, trip = null, auto = null, warping = 0;
   var spot = 1, near = 0, aim = null, talk = null, where = 0, fogT = 0;
+  var farK = 1, farX = 0, farZ = 0;             // the whole map: how much of it is in view, and where
   var camYaw = 0, tilt = 0.36, reach = 1, boom = 1, drag = null, dragT = 9;
   var tmp3 = new THREE.Vector3();
   function wrap(a) { return ((a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; }
@@ -18086,7 +18395,7 @@ window.CS = window.CS || {};
   }
   function setZoom(z) {
     if (z && busy()) return;
-    zoom = z; talk = null; pick = CS.worldOf(spot).index === where ? spot : Math.min(CS.WORLDS[where].first, CS.econ.state.reached);
+    zoom = z; talk = null; farK = 1; farX = farZ = 0; pick = CS.worldOf(spot).index === where ? spot : Math.min(CS.WORLDS[where].first, CS.econ.state.reached);
     el.classList.toggle('far', !!z); q('#mZoom').textContent = z ? 'BACK' : 'WHOLE MAP'; card(true);
   }
   /* On the whole map: look at the land before or after. */
@@ -18222,7 +18531,8 @@ window.CS = window.CS || {};
       if (!act || !drag || drag.id !== e.pointerId) return;
       var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       drag.x = e.clientX; drag.y = e.clientY; drag.far += Math.abs(dx) + Math.abs(dy);
-      if (drag.far < 7 || zoom || reveal) return;
+      if (drag.far < 7 || reveal) return;
+      if (zoom) { slide(dx, dy); return; }
       camYaw = wrap(camYaw - dx * 0.0065); tilt = CS.clamp(tilt + dy * 0.004, 0.06, 1.15); dragT = 0;
     });
     function up(e) {
@@ -18231,7 +18541,29 @@ window.CS = window.CS || {};
       if (act && e.type === 'pointerup' && d.far < 7) tap(e.clientX - b.left, e.clientY - b.top, b.width, b.height);
     }
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-    c.addEventListener('wheel', function (e) { if (act && !zoom) { reach = CS.clamp(reach * (e.deltaY > 0 ? 1.1 : 0.91), 0.6, 1.9); e.preventDefault(); } }, { passive: false });
+    c.addEventListener('wheel', function (e) { if (act) { pinch(e.deltaY > 0 ? 1.1 : 0.91, 0, 0); e.preventDefault(); } }, { passive: false });
+  }
+
+  /* Pinch or wheel, one long pull from Biscuit's tail feathers to all twelve
+     lands: back away from him, and past NEAR_MAX it opens into the whole map.
+     Come in again and the map closes round him. `ratio` over 1 is further out. */
+  var NEAR_MAX = 3.2, FAR_MIN = 0.28;
+  function pinch(ratio, dx, dy) {
+    if (!act || busy()) return;
+    if (zoom) {
+      farK = Math.min(1, farK * ratio);
+      if (farK < FAR_MIN) { setZoom(0); reach = NEAR_MAX * 0.75; return; }
+      slide(dx, dy);
+      return;
+    }
+    reach = Math.max(0.6, reach * ratio);
+    if (reach > NEAR_MAX) { reach = 1.6; setZoom(1); }
+  }
+  /* Push the whole map about under a finger. */
+  function slide(dx, dy) {
+    var h = Math.max(1, CS.platform.size().h), k = 2 * (look ? look.d : 182) * Math.tan(19 * Math.PI / 180) / h, room = 1.15 - farK;
+    farX = CS.clamp(farX - dx * k, -44 * room, 44 * room);
+    farZ = CS.clamp(farZ - dy * k / Math.sin(1.02), -72 * room, 72 * room);
   }
 
   /* ----------------------------------------------------------- the camera
@@ -18265,7 +18597,7 @@ window.CS = window.CS || {};
     cam.aspect = vp.w / Math.max(1, vp.h);
     tall = cam.aspect < 1 ? 1 + (1 - cam.aspect) * 0.45 : 1;
     focus.set(P.x, P.y + 0.75, P.z);
-    dist = 6.6 * tall * reach; pitch = tilt;
+    dist = 6.6 * tall * reach; pitch = tilt + Math.max(0, reach - 1.2) * 0.26;       // from further back, look down on more of it
     if (trip) { dist = trip.by === 'rocket' ? 13 : 9.5; pitch = 0.42; if (trip.by === 'rocket') focus.y += 1.6; }
     if (reveal) { s = isles[reveal.i]; focus.set(s.x, s.y + 1, s.z); dist = 27 * (cam.aspect < 1 ? 1 + (1 - cam.aspect) * 0.75 : 1); pitch = 0.6; }
     // anything big between him and the lens? then look over it, or failing that come in close
@@ -18280,8 +18612,8 @@ window.CS = window.CS || {};
       boom += (now - boom) * Math.min(1, dt * (now < boom ? 16 : 1.8));
       pitch += lift; dist *= boom;
     } else { boom = 1; lift = 0; }
-    dist = CS.lerp(dist, 182 * Math.max(1, 0.86 / cam.aspect), ez); pitch = CS.lerp(pitch, 1.02, ez); cy *= 1 - ez;
-    focus.set(CS.lerp(focus.x, -3, ez), CS.lerp(focus.y, 2, ez), CS.lerp(focus.z, -42, ez));
+    dist = CS.lerp(dist, 182 * Math.max(1, 0.86 / cam.aspect) * farK, ez); pitch = CS.lerp(pitch, 1.02, ez); cy *= 1 - ez;
+    focus.set(CS.lerp(focus.x, -3 + farX, ez), CS.lerp(focus.y, 2, ez), CS.lerp(focus.z, -42 + farZ, ez));
     if (!look) { look = focus.clone(); look.d = dist; }
     var kk = Math.min(1, dt * (reveal ? 2.2 : ez > 0.01 && ez < 0.99 ? 8 : 11));
     look.x += (focus.x - look.x) * kk; look.z += (focus.z - look.z) * kk; look.y += (focus.y - look.y) * Math.min(1, dt * (reveal ? 2.2 : 6));
@@ -18315,9 +18647,9 @@ window.CS = window.CS || {};
     var z = isles[11], nk = nebula.userData.k = CS.lerp(nebula.userData.k, i === 11 && ez < 0.5 ? 1 : 0, kk);
     nebula.position.set(CS.lerp(z.x, look.x, nk), CS.lerp(z.y - 9, z.y - 10, nk), CS.lerp(z.z, look.z, nk)); nebula.scale.setScalar(CS.lerp(21, 130, nk));
     nebula.visible = z.g.visible || i > 9 || ez > 0.02;
-    var far = CS.platform.mobile ? 62 : 84;
+    var back = reveal || trip ? 0 : Math.max(0, dist - 12) * (1 - ez), far = (CS.platform.mobile ? 62 : 84) + back * 1.5;       // stood back for a better view: the haze stands back too
     scene.fog.color.copy(bg);
-    scene.fog.near = CS.lerp(reveal ? dist + 10 : 20, dist + 90, ez); scene.fog.far = CS.lerp(reveal ? dist + 95 : far, dist + 420, ez);
+    scene.fog.near = CS.lerp(reveal ? dist + 10 : 20 + back, dist + 90, ez); scene.fog.far = CS.lerp(reveal ? dist + 95 : far, dist + 420, ez);
     // no use drawing what the haze has swallowed
     isles.forEach(function (s) { if (s.wall) s.wall.visible = s.cloud.visible && ez < 0.5 && Math.hypot(s.x - look.x, s.z - look.z) < 46; });
     isles.forEach(function (s, n) { s.g.visible = known(n) && (ez > 0.02 || !!reveal || Math.hypot(s.x - look.x, s.z - look.z) < far + 14); });
@@ -18330,8 +18662,10 @@ window.CS = window.CS || {};
     camera: function () { return cam; },
     isOpen: function () { return !!act; },
     attach: attach,
+    pinch: pinch,
+    letGo: function () { drag = null; },
     /* for the console and for tests */
-    debug: function () { return { P: P, isles: isles, plates: plates, eggs: eggs, chests: chests, folk: folk, floor: floor, water: water, blocked: blocked, clear: clear, crossing: crossing, span: span, place: place, trip: function () { return trip; }, aim: function () { return aim; }, look: function (y, p) { camYaw = y; if (p != null) tilt = p; dragT = -9; }, near: function () { return near; } }; },
+    debug: function () { return { reach: reach, zoom: zoom, farK: farK, farX: farX, farZ: farZ, P: P, isles: isles, plates: plates, eggs: eggs, chests: chests, folk: folk, floor: floor, water: water, blocked: blocked, clear: clear, crossing: crossing, span: span, place: place, trip: function () { return trip; }, aim: function () { return aim; }, look: function (y, p) { camYaw = y; if (p != null) tilt = p; dragT = -9; }, near: function () { return near; } }; },
 
     /* a: { cook(n), shop(), menu(), story(i), arrive(i) } */
     show: function (a) {
@@ -18354,8 +18688,8 @@ window.CS = window.CS || {};
       if (!has('roam') && !reveal && has('a0')) {
         mark('roam'); CS.econ.save();
         talk = { who: 'Biscuit', k: 0, x: P.x, z: P.z, lines: CS.platform.coarse ?
-          ['A whole world, and every bit of it for running about in! Use your left thumb to go, and drag on the right to look around.', 'JUMP, then JUMP again to flap, and hold it to glide. USE does whatever I am standing next to.', 'The tall light shows where to cook next. And I have heard there are golden eggs hidden in every land!'] :
-          ['A whole world, and every bit of it for running about in! WASD to run, and drag the mouse to look around.', 'SPACE to jump, again to flap, and hold it to glide. SHIFT to dash. E does whatever I am standing next to.', 'The tall light shows where to cook next. And I have heard there are golden eggs hidden in every land!'] };
+          ['A whole world, and every bit of it for running about in! Use your left thumb to go, and drag on the right to look around. Pinch with two fingers to see more of it.', 'JUMP, then JUMP again to flap, and hold it to glide. USE does whatever I am standing next to.', 'The tall light shows where to cook next. And I have heard there are golden eggs hidden in every land!'] :
+          ['A whole world, and every bit of it for running about in! WASD to run, drag the mouse to look around, and roll the wheel to see more of it.', 'SPACE to jump, again to flap, and hold it to glide. SHIFT to dash. E does whatever I am standing next to.', 'The tall light shows where to cook next. And I have heard there are golden eggs hidden in every land!'] };
         card(true);
       }
     },
@@ -18597,6 +18931,7 @@ window.CS = window.CS || {};
     return best;
   }
   function ch(c) { return near(function (s) { return s.char === c; }); }
+  function bunned(i) { return CS.hasBun(i); }
   function messy(p) {
     var s = p.sandwich;
     return p.fries || p.cups.length > 0 || !!s && (s.toppings.length + s.sauces.length > 0);
@@ -18614,21 +18949,23 @@ window.CS = window.CS || {};
     if (h) {
       if (h.k === 'rawChicken') return { id: 'fry', text: 'Now carry it to the <b>' + pan + '</b> and ' + use() + ' to drop it in. Mind the sizzle!', st: near(function (s) { return s.type === 'fryer' && !s.item; }) };
       if (h.k === 'friedChicken') {
-        if (plate && plate.item.sandwich && !plate.item.sandwich.chicken) return { id: 'dress', text: 'Lovely and golden! Pop the ' + meat + ' onto the <b>' + bun + '</b>.', st: plate };
+        if (plate && bunned(plate.item) && !plate.item.sandwich.chicken) return { id: 'dress', text: 'Lovely and golden! Pop the ' + meat + ' onto the <b>' + bun + '</b>.', st: plate };
         return { id: 'rest', text: 'Rest the ' + meat + ' on a <b>counter</b> for a moment. We need a plate and a ' + bun + ' first.', st: spare() };
       }
       if (h.k === 'plate' && !messy(h)) {
-        if (!h.sandwich) return { id: 'bun', text: 'Next, a <b>' + bun + '</b>. Hold the plate and ' + use() + ' at the ' + bun + 's.', st: ch('B') };
+        if (!bunned(h)) return { id: 'bun', text: 'Next, a <b>' + bun + '</b>. Hold the plate and ' + use() + ' at the ' + bun + 's.', st: ch('B') };
         if (h.sandwich.chicken) return { id: 'serve', text: 'It matches the ticket exactly. Take it to the <b>window</b> and serve it!', st: ch('S') };
         if (cooked) return { id: 'gather', text: 'Pick the ' + meat + ' up onto the ' + bun + '.', st: cooked };
+        if (ready) return { id: 'scoop', text: 'Ding! It is golden. Hold the plate at the <b>' + pan + '</b> and ' + use() + ' to lift the ' + meat + ' straight onto the ' + bun + '.', st: pot };
+        if (pot) return { id: 'wait', text: 'Nearly there. Keep hold of the plate and watch the green bar over the ' + pan + ' fill up...', st: pot };
         return { id: 'set', text: 'Set the plate down on a <b>counter</b>. You need free wings to lift the ' + meat + '.', st: spare() };
       }
       return { id: 'bin', text: 'Oops, this order does not need that. Mistakes go in the <b>trash</b>. It happens to every chef!', st: ch('X') };
     }
-    if (plate && plate.item.sandwich && plate.item.sandwich.chicken) return { id: 'pickup', text: 'One finished sandwich! Pick the <b>plate</b> up.', st: plate };
+    if (plate && bunned(plate.item) && plate.item.sandwich.chicken) return { id: 'pickup', text: 'One finished sandwich! Pick the <b>plate</b> up.', st: plate };
     if (!pot && !cooked) return { id: 'crate', text: 'First, some ' + meat + '. Walk up to the <b>' + low(CS.STATION_LABELS.K) + ' crate</b> and ' + use() + '.', st: ch('K') };
     if (!plate) return { id: 'plate', text: 'While that sizzles, take a <b>plate</b> from the stack.', st: ch('P') };
-    if (!plate.item.sandwich) return { id: 'lift', text: 'Pick that plate back up. It wants a ' + bun + '.', st: plate };
+    if (!bunned(plate.item)) return { id: 'lift', text: 'Pick that plate back up. It wants a ' + bun + '.', st: plate };
     if (cooked) return { id: 'grab', text: 'Pick up the ' + meat + ', then add it to the plate.', st: cooked };
     if (ready) return { id: 'out', text: 'Ding! It is golden. <b>Lift it out</b> of the ' + pan + '.', st: pot };
     return { id: 'wait', text: 'Nearly there. Watch the green bar over the ' + pan + ' fill up...', st: pot };
@@ -18900,6 +19237,25 @@ window.CS = window.CS || {};
   var CAM_ORDER = ['close', 'overview', 'behind'];
   var camMode = 'close';
   var camDist = 36, fitDist = 36, camYaw = 0;
+
+  /* Where the player has pulled the view to: a pinch (or the wheel) for how
+     far back it stands, a drag for where it looks, up over the counter into
+     the dining room mostly. The zoom stays where it is put; the look eases
+     back to Biscuit as soon as he is sent walking again. */
+  var V = { zoom: 1, x: 0, z: 0, hot: 0, drag: null };
+  var ZOOM_IN = 0.55, FURTHEST = 62;
+
+  function zoomView(ratio) {
+    V.zoom = CS.clamp(V.zoom * ratio, ZOOM_IN, Math.max(1.2, Math.min(2.6, FURTHEST / CAMS[camMode].dist)));
+    V.hot = 0.35;
+  }
+  function slideView(dx, dy) {
+    var k = 2 * camDist * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, CS.platform.size().h);
+    var r = -dx * k, d = -dy * k / Math.sin(CAMS[camMode].pitch);        // across, and down, the screen
+    V.x += Math.cos(camYaw) * r + Math.sin(camYaw) * d;
+    V.z += -Math.sin(camYaw) * r + Math.cos(camYaw) * d;
+    V.hot = 0.35;
+  }
 
   var S = {
     phase: 'menu',          // menu | story | map | shop | editor | intro | play | pause | over
@@ -19228,7 +19584,7 @@ window.CS = window.CS || {};
       ' UP!' + (hand ? '  (' + hand.name + ')' : ''), 'good');
 
     // every order out of the window is experience for the chef
-    var extras = o.sandwich ? o.sandwich.toppings.length + o.sandwich.sauces.length : 0;
+    var extras = o.sandwich ? o.sandwich.toppings.length + o.sandwich.sauces.length + (o.sandwich.double ? 2 : 0) : 0;
     extras += (o.fries ? 1 : 0) + o.cups.length;
     earnXP(CS.XP.perOrder + extras * CS.XP.perExtra);
 
@@ -19671,6 +20027,30 @@ window.CS = window.CS || {};
       pendingClick = true;
     });
 
+    /* Dragging the kitchen about: one finger clear of the stick, or the
+       right mouse button (the left one works the stations). */
+    var cv = renderer.domElement;
+    cv.addEventListener('pointerdown', function (e) {
+      if (S.phase !== 'play' || V.drag || (e.pointerType !== 'touch' && e.button === 0)) return;
+      V.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0 };
+      try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    cv.addEventListener('pointermove', function (e) {
+      var d = V.drag;
+      if (!d || d.id !== e.pointerId || S.phase !== 'play') return;
+      var dx = e.clientX - d.x, dy = e.clientY - d.y;
+      d.x = e.clientX; d.y = e.clientY; d.far += Math.abs(dx) + Math.abs(dy);
+      if (d.far > 7) slideView(dx, dy);
+    });
+    ['pointerup', 'pointercancel'].forEach(function (evt) {
+      cv.addEventListener(evt, function (e) { if (V.drag && V.drag.id === e.pointerId) V.drag = null; });
+    });
+    cv.addEventListener('wheel', function (e) {
+      if (S.phase !== 'play') return;
+      zoomView(e.deltaY > 0 ? 1.1 : 0.91);
+      e.preventDefault();
+    }, { passive: false });
+
     CS.worldmap.attach(renderer.domElement);        // dragging looks around out on the map
 
     document.getElementById('btnMute').onclick = toggleMute;
@@ -19745,6 +20125,7 @@ window.CS = window.CS || {};
     CS.fx.clear();
     CS.steam.clear();
     placePlayer(CS.SPAWN.col, CS.SPAWN.row);
+    V.x = V.z = 0; V.drag = null;
   }
 
   /* Tear the shop down and put it back up from the current CS.MAP. Called
@@ -20146,7 +20527,8 @@ window.CS = window.CS || {};
     }
     // belt and braces: never let a bad frame poison the camera with NaN
     if (!isFinite(camDist)) camDist = cm.dist;
-    camDist += (cm.dist - camDist) * Math.min(1, dt * 4);
+    V.hot = Math.max(0, V.hot - dt);
+    camDist += (cm.dist * V.zoom - camDist) * Math.min(1, dt * (V.hot > 0 ? 14 : 4));
     if (!isFinite(camTarget.x) || !isFinite(camTarget.z)) camTarget.set(0, 0.6, -1.5);
 
     var wantYaw = cm.spin ? P.yaw + Math.PI : 0;
@@ -20180,7 +20562,20 @@ window.CS = window.CS || {};
     tz = (z1 - z0 > hd * 2) ? CS.clamp(tz, z0 + hd, z1 - hd) : (z0 + z1) / 2;
     if (cm.bias) tz += cm.bias;
 
-    var lerpK = Math.min(1, dt * (cm.fit ? 2.2 : 6.5));
+    // then wherever the player has dragged it to, as far as the shop goes
+    if (V.x || V.z) {
+      if (V.hot <= 0 && !V.drag && Math.hypot(P.vx, P.vz) > 1) {
+        var ease = Math.exp(-dt * 2.6);
+        V.x *= ease; V.z *= ease;
+        if (Math.hypot(V.x, V.z) < 0.02) V.x = V.z = 0;
+      }
+      var room = CS.dining.extent();
+      V.x = CS.clamp(tx + V.x, Math.min(tx, room.x0 + 3), Math.max(tx, room.x1 - 3, kbx.x1 - 3)) - tx;
+      V.z = CS.clamp(tz + V.z, Math.min(tz, room.back + 4.5), Math.max(tz, kbx.z1)) - tz;
+      tx += V.x; tz += V.z;
+    }
+
+    var lerpK = Math.min(1, dt * (V.hot > 0 ? 16 : cm.fit ? 2.2 : 6.5));
     camTarget.x += (tx - camTarget.x) * lerpK;
     camTarget.z += (tz - camTarget.z) * lerpK;
 
@@ -20385,6 +20780,14 @@ window.CS = window.CS || {};
 
     /* ---- entry points shared by the keyboard and the on-screen controls ---- */
     setMoveAxis: function (x, y) { touchX = x; touchY = y; },
+    /* two fingers: `ratio` over 1 is further away, dx/dy how far they slid */
+    canPinch: function () { return S.phase === 'play' || S.phase === 'map'; },
+    pinch: function (ratio, dx, dy) {
+      if (S.phase === 'map') { CS.worldmap.pinch(ratio, dx, dy); return; }
+      if (S.phase !== 'play') return;
+      zoomView(ratio); slideView(dx, dy);
+    },
+    letGo: function () { V.drag = null; CS.worldmap.letGo(); },
     setJumpHeld: function (down) { keys[' '] = !!down; },
     press: function (what) {
       // settings work from any screen; actions only while the shift is running
@@ -20410,7 +20813,7 @@ window.CS = window.CS || {};
     openMap: function () { openMap(); },
     /* straight to a level, for trying things out: CS.game.jump(37) */
     jump: function (n) { CS.tryLevel = n; CS.worldmap.hide(); moveTo(CS.worldIndexOf(n)); rebuildKitchen(); showIntro(n); },
-    debug: function () { return { scene: scene, camera: camera, chef: chef, player: P, cams: CAMS }; }
+    debug: function () { return { scene: scene, camera: camera, chef: chef, player: P, cams: CAMS, view: V }; }
   };
 
   window.addEventListener('DOMContentLoaded', function () {

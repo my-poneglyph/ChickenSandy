@@ -838,6 +838,7 @@ window.CS = window.CS || {};
   var P = { x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, on: true, flaps: 2, dash: 0, cool: 0, squash: 0, swim: false };
   var safe = { x: 0, y: 0, z: 0, t: 0 }, held = false, trip = null, auto = null, warping = 0;
   var spot = 1, near = 0, aim = null, talk = null, where = 0, fogT = 0;
+  var farK = 1, farX = 0, farZ = 0;             // the whole map: how much of it is in view, and where
   var camYaw = 0, tilt = 0.36, reach = 1, boom = 1, drag = null, dragT = 9;
   var tmp3 = new THREE.Vector3();
   function wrap(a) { return ((a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; }
@@ -1187,7 +1188,7 @@ window.CS = window.CS || {};
   }
   function setZoom(z) {
     if (z && busy()) return;
-    zoom = z; talk = null; pick = CS.worldOf(spot).index === where ? spot : Math.min(CS.WORLDS[where].first, CS.econ.state.reached);
+    zoom = z; talk = null; farK = 1; farX = farZ = 0; pick = CS.worldOf(spot).index === where ? spot : Math.min(CS.WORLDS[where].first, CS.econ.state.reached);
     el.classList.toggle('far', !!z); q('#mZoom').textContent = z ? 'BACK' : 'WHOLE MAP'; card(true);
   }
   /* On the whole map: look at the land before or after. */
@@ -1323,7 +1324,8 @@ window.CS = window.CS || {};
       if (!act || !drag || drag.id !== e.pointerId) return;
       var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       drag.x = e.clientX; drag.y = e.clientY; drag.far += Math.abs(dx) + Math.abs(dy);
-      if (drag.far < 7 || zoom || reveal) return;
+      if (drag.far < 7 || reveal) return;
+      if (zoom) { slide(dx, dy); return; }
       camYaw = wrap(camYaw - dx * 0.0065); tilt = CS.clamp(tilt + dy * 0.004, 0.06, 1.15); dragT = 0;
     });
     function up(e) {
@@ -1332,7 +1334,29 @@ window.CS = window.CS || {};
       if (act && e.type === 'pointerup' && d.far < 7) tap(e.clientX - b.left, e.clientY - b.top, b.width, b.height);
     }
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-    c.addEventListener('wheel', function (e) { if (act && !zoom) { reach = CS.clamp(reach * (e.deltaY > 0 ? 1.1 : 0.91), 0.6, 1.9); e.preventDefault(); } }, { passive: false });
+    c.addEventListener('wheel', function (e) { if (act) { pinch(e.deltaY > 0 ? 1.1 : 0.91, 0, 0); e.preventDefault(); } }, { passive: false });
+  }
+
+  /* Pinch or wheel, one long pull from Biscuit's tail feathers to all twelve
+     lands: back away from him, and past NEAR_MAX it opens into the whole map.
+     Come in again and the map closes round him. `ratio` over 1 is further out. */
+  var NEAR_MAX = 3.2, FAR_MIN = 0.28;
+  function pinch(ratio, dx, dy) {
+    if (!act || busy()) return;
+    if (zoom) {
+      farK = Math.min(1, farK * ratio);
+      if (farK < FAR_MIN) { setZoom(0); reach = NEAR_MAX * 0.75; return; }
+      slide(dx, dy);
+      return;
+    }
+    reach = Math.max(0.6, reach * ratio);
+    if (reach > NEAR_MAX) { reach = 1.6; setZoom(1); }
+  }
+  /* Push the whole map about under a finger. */
+  function slide(dx, dy) {
+    var h = Math.max(1, CS.platform.size().h), k = 2 * (look ? look.d : 182) * Math.tan(19 * Math.PI / 180) / h, room = 1.15 - farK;
+    farX = CS.clamp(farX - dx * k, -44 * room, 44 * room);
+    farZ = CS.clamp(farZ - dy * k / Math.sin(1.02), -72 * room, 72 * room);
   }
 
   /* ----------------------------------------------------------- the camera
@@ -1366,7 +1390,7 @@ window.CS = window.CS || {};
     cam.aspect = vp.w / Math.max(1, vp.h);
     tall = cam.aspect < 1 ? 1 + (1 - cam.aspect) * 0.45 : 1;
     focus.set(P.x, P.y + 0.75, P.z);
-    dist = 6.6 * tall * reach; pitch = tilt;
+    dist = 6.6 * tall * reach; pitch = tilt + Math.max(0, reach - 1.2) * 0.26;       // from further back, look down on more of it
     if (trip) { dist = trip.by === 'rocket' ? 13 : 9.5; pitch = 0.42; if (trip.by === 'rocket') focus.y += 1.6; }
     if (reveal) { s = isles[reveal.i]; focus.set(s.x, s.y + 1, s.z); dist = 27 * (cam.aspect < 1 ? 1 + (1 - cam.aspect) * 0.75 : 1); pitch = 0.6; }
     // anything big between him and the lens? then look over it, or failing that come in close
@@ -1381,8 +1405,8 @@ window.CS = window.CS || {};
       boom += (now - boom) * Math.min(1, dt * (now < boom ? 16 : 1.8));
       pitch += lift; dist *= boom;
     } else { boom = 1; lift = 0; }
-    dist = CS.lerp(dist, 182 * Math.max(1, 0.86 / cam.aspect), ez); pitch = CS.lerp(pitch, 1.02, ez); cy *= 1 - ez;
-    focus.set(CS.lerp(focus.x, -3, ez), CS.lerp(focus.y, 2, ez), CS.lerp(focus.z, -42, ez));
+    dist = CS.lerp(dist, 182 * Math.max(1, 0.86 / cam.aspect) * farK, ez); pitch = CS.lerp(pitch, 1.02, ez); cy *= 1 - ez;
+    focus.set(CS.lerp(focus.x, -3 + farX, ez), CS.lerp(focus.y, 2, ez), CS.lerp(focus.z, -42 + farZ, ez));
     if (!look) { look = focus.clone(); look.d = dist; }
     var kk = Math.min(1, dt * (reveal ? 2.2 : ez > 0.01 && ez < 0.99 ? 8 : 11));
     look.x += (focus.x - look.x) * kk; look.z += (focus.z - look.z) * kk; look.y += (focus.y - look.y) * Math.min(1, dt * (reveal ? 2.2 : 6));
@@ -1416,9 +1440,9 @@ window.CS = window.CS || {};
     var z = isles[11], nk = nebula.userData.k = CS.lerp(nebula.userData.k, i === 11 && ez < 0.5 ? 1 : 0, kk);
     nebula.position.set(CS.lerp(z.x, look.x, nk), CS.lerp(z.y - 9, z.y - 10, nk), CS.lerp(z.z, look.z, nk)); nebula.scale.setScalar(CS.lerp(21, 130, nk));
     nebula.visible = z.g.visible || i > 9 || ez > 0.02;
-    var far = CS.platform.mobile ? 62 : 84;
+    var back = reveal || trip ? 0 : Math.max(0, dist - 12) * (1 - ez), far = (CS.platform.mobile ? 62 : 84) + back * 1.5;       // stood back for a better view: the haze stands back too
     scene.fog.color.copy(bg);
-    scene.fog.near = CS.lerp(reveal ? dist + 10 : 20, dist + 90, ez); scene.fog.far = CS.lerp(reveal ? dist + 95 : far, dist + 420, ez);
+    scene.fog.near = CS.lerp(reveal ? dist + 10 : 20 + back, dist + 90, ez); scene.fog.far = CS.lerp(reveal ? dist + 95 : far, dist + 420, ez);
     // no use drawing what the haze has swallowed
     isles.forEach(function (s) { if (s.wall) s.wall.visible = s.cloud.visible && ez < 0.5 && Math.hypot(s.x - look.x, s.z - look.z) < 46; });
     isles.forEach(function (s, n) { s.g.visible = known(n) && (ez > 0.02 || !!reveal || Math.hypot(s.x - look.x, s.z - look.z) < far + 14); });
@@ -1431,8 +1455,10 @@ window.CS = window.CS || {};
     camera: function () { return cam; },
     isOpen: function () { return !!act; },
     attach: attach,
+    pinch: pinch,
+    letGo: function () { drag = null; },
     /* for the console and for tests */
-    debug: function () { return { P: P, isles: isles, plates: plates, eggs: eggs, chests: chests, folk: folk, floor: floor, water: water, blocked: blocked, clear: clear, crossing: crossing, span: span, place: place, trip: function () { return trip; }, aim: function () { return aim; }, look: function (y, p) { camYaw = y; if (p != null) tilt = p; dragT = -9; }, near: function () { return near; } }; },
+    debug: function () { return { reach: reach, zoom: zoom, farK: farK, farX: farX, farZ: farZ, P: P, isles: isles, plates: plates, eggs: eggs, chests: chests, folk: folk, floor: floor, water: water, blocked: blocked, clear: clear, crossing: crossing, span: span, place: place, trip: function () { return trip; }, aim: function () { return aim; }, look: function (y, p) { camYaw = y; if (p != null) tilt = p; dragT = -9; }, near: function () { return near; } }; },
 
     /* a: { cook(n), shop(), menu(), story(i), arrive(i) } */
     show: function (a) {
@@ -1455,8 +1481,8 @@ window.CS = window.CS || {};
       if (!has('roam') && !reveal && has('a0')) {
         mark('roam'); CS.econ.save();
         talk = { who: 'Biscuit', k: 0, x: P.x, z: P.z, lines: CS.platform.coarse ?
-          ['A whole world, and every bit of it for running about in! Use your left thumb to go, and drag on the right to look around.', 'JUMP, then JUMP again to flap, and hold it to glide. USE does whatever I am standing next to.', 'The tall light shows where to cook next. And I have heard there are golden eggs hidden in every land!'] :
-          ['A whole world, and every bit of it for running about in! WASD to run, and drag the mouse to look around.', 'SPACE to jump, again to flap, and hold it to glide. SHIFT to dash. E does whatever I am standing next to.', 'The tall light shows where to cook next. And I have heard there are golden eggs hidden in every land!'] };
+          ['A whole world, and every bit of it for running about in! Use your left thumb to go, and drag on the right to look around. Pinch with two fingers to see more of it.', 'JUMP, then JUMP again to flap, and hold it to glide. USE does whatever I am standing next to.', 'The tall light shows where to cook next. And I have heard there are golden eggs hidden in every land!'] :
+          ['A whole world, and every bit of it for running about in! WASD to run, drag the mouse to look around, and roll the wheel to see more of it.', 'SPACE to jump, again to flap, and hold it to glide. SHIFT to dash. E does whatever I am standing next to.', 'The tall light shows where to cook next. And I have heard there are golden eggs hidden in every land!'] };
         card(true);
       }
     },

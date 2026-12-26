@@ -91,6 +91,25 @@ window.CS = window.CS || {};
   var camMode = 'close';
   var camDist = 36, fitDist = 36, camYaw = 0;
 
+  /* Where the player has pulled the view to: a pinch (or the wheel) for how
+     far back it stands, a drag for where it looks, up over the counter into
+     the dining room mostly. The zoom stays where it is put; the look eases
+     back to Biscuit as soon as he is sent walking again. */
+  var V = { zoom: 1, x: 0, z: 0, hot: 0, drag: null };
+  var ZOOM_IN = 0.55, FURTHEST = 62;
+
+  function zoomView(ratio) {
+    V.zoom = CS.clamp(V.zoom * ratio, ZOOM_IN, Math.max(1.2, Math.min(2.6, FURTHEST / CAMS[camMode].dist)));
+    V.hot = 0.35;
+  }
+  function slideView(dx, dy) {
+    var k = 2 * camDist * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, CS.platform.size().h);
+    var r = -dx * k, d = -dy * k / Math.sin(CAMS[camMode].pitch);        // across, and down, the screen
+    V.x += Math.cos(camYaw) * r + Math.sin(camYaw) * d;
+    V.z += -Math.sin(camYaw) * r + Math.cos(camYaw) * d;
+    V.hot = 0.35;
+  }
+
   var S = {
     phase: 'menu',          // menu | story | map | shop | editor | intro | play | pause | over
     n: 1, level: null,
@@ -418,7 +437,7 @@ window.CS = window.CS || {};
       ' UP!' + (hand ? '  (' + hand.name + ')' : ''), 'good');
 
     // every order out of the window is experience for the chef
-    var extras = o.sandwich ? o.sandwich.toppings.length + o.sandwich.sauces.length : 0;
+    var extras = o.sandwich ? o.sandwich.toppings.length + o.sandwich.sauces.length + (o.sandwich.double ? 2 : 0) : 0;
     extras += (o.fries ? 1 : 0) + o.cups.length;
     earnXP(CS.XP.perOrder + extras * CS.XP.perExtra);
 
@@ -861,6 +880,30 @@ window.CS = window.CS || {};
       pendingClick = true;
     });
 
+    /* Dragging the kitchen about: one finger clear of the stick, or the
+       right mouse button (the left one works the stations). */
+    var cv = renderer.domElement;
+    cv.addEventListener('pointerdown', function (e) {
+      if (S.phase !== 'play' || V.drag || (e.pointerType !== 'touch' && e.button === 0)) return;
+      V.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0 };
+      try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    cv.addEventListener('pointermove', function (e) {
+      var d = V.drag;
+      if (!d || d.id !== e.pointerId || S.phase !== 'play') return;
+      var dx = e.clientX - d.x, dy = e.clientY - d.y;
+      d.x = e.clientX; d.y = e.clientY; d.far += Math.abs(dx) + Math.abs(dy);
+      if (d.far > 7) slideView(dx, dy);
+    });
+    ['pointerup', 'pointercancel'].forEach(function (evt) {
+      cv.addEventListener(evt, function (e) { if (V.drag && V.drag.id === e.pointerId) V.drag = null; });
+    });
+    cv.addEventListener('wheel', function (e) {
+      if (S.phase !== 'play') return;
+      zoomView(e.deltaY > 0 ? 1.1 : 0.91);
+      e.preventDefault();
+    }, { passive: false });
+
     CS.worldmap.attach(renderer.domElement);        // dragging looks around out on the map
 
     document.getElementById('btnMute').onclick = toggleMute;
@@ -935,6 +978,7 @@ window.CS = window.CS || {};
     CS.fx.clear();
     CS.steam.clear();
     placePlayer(CS.SPAWN.col, CS.SPAWN.row);
+    V.x = V.z = 0; V.drag = null;
   }
 
   /* Tear the shop down and put it back up from the current CS.MAP. Called
@@ -1336,7 +1380,8 @@ window.CS = window.CS || {};
     }
     // belt and braces: never let a bad frame poison the camera with NaN
     if (!isFinite(camDist)) camDist = cm.dist;
-    camDist += (cm.dist - camDist) * Math.min(1, dt * 4);
+    V.hot = Math.max(0, V.hot - dt);
+    camDist += (cm.dist * V.zoom - camDist) * Math.min(1, dt * (V.hot > 0 ? 14 : 4));
     if (!isFinite(camTarget.x) || !isFinite(camTarget.z)) camTarget.set(0, 0.6, -1.5);
 
     var wantYaw = cm.spin ? P.yaw + Math.PI : 0;
@@ -1370,7 +1415,20 @@ window.CS = window.CS || {};
     tz = (z1 - z0 > hd * 2) ? CS.clamp(tz, z0 + hd, z1 - hd) : (z0 + z1) / 2;
     if (cm.bias) tz += cm.bias;
 
-    var lerpK = Math.min(1, dt * (cm.fit ? 2.2 : 6.5));
+    // then wherever the player has dragged it to, as far as the shop goes
+    if (V.x || V.z) {
+      if (V.hot <= 0 && !V.drag && Math.hypot(P.vx, P.vz) > 1) {
+        var ease = Math.exp(-dt * 2.6);
+        V.x *= ease; V.z *= ease;
+        if (Math.hypot(V.x, V.z) < 0.02) V.x = V.z = 0;
+      }
+      var room = CS.dining.extent();
+      V.x = CS.clamp(tx + V.x, Math.min(tx, room.x0 + 3), Math.max(tx, room.x1 - 3, kbx.x1 - 3)) - tx;
+      V.z = CS.clamp(tz + V.z, Math.min(tz, room.back + 4.5), Math.max(tz, kbx.z1)) - tz;
+      tx += V.x; tz += V.z;
+    }
+
+    var lerpK = Math.min(1, dt * (V.hot > 0 ? 16 : cm.fit ? 2.2 : 6.5));
     camTarget.x += (tx - camTarget.x) * lerpK;
     camTarget.z += (tz - camTarget.z) * lerpK;
 
@@ -1575,6 +1633,14 @@ window.CS = window.CS || {};
 
     /* ---- entry points shared by the keyboard and the on-screen controls ---- */
     setMoveAxis: function (x, y) { touchX = x; touchY = y; },
+    /* two fingers: `ratio` over 1 is further away, dx/dy how far they slid */
+    canPinch: function () { return S.phase === 'play' || S.phase === 'map'; },
+    pinch: function (ratio, dx, dy) {
+      if (S.phase === 'map') { CS.worldmap.pinch(ratio, dx, dy); return; }
+      if (S.phase !== 'play') return;
+      zoomView(ratio); slideView(dx, dy);
+    },
+    letGo: function () { V.drag = null; CS.worldmap.letGo(); },
     setJumpHeld: function (down) { keys[' '] = !!down; },
     press: function (what) {
       // settings work from any screen; actions only while the shift is running
@@ -1600,7 +1666,7 @@ window.CS = window.CS || {};
     openMap: function () { openMap(); },
     /* straight to a level, for trying things out: CS.game.jump(37) */
     jump: function (n) { CS.tryLevel = n; CS.worldmap.hide(); moveTo(CS.worldIndexOf(n)); rebuildKitchen(); showIntro(n); },
-    debug: function () { return { scene: scene, camera: camera, chef: chef, player: P, cams: CAMS }; }
+    debug: function () { return { scene: scene, camera: camera, chef: chef, player: P, cams: CAMS, view: V }; }
   };
 
   window.addEventListener('DOMContentLoaded', function () {

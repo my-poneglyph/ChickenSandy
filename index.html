@@ -133,6 +133,8 @@
   .line{display:flex;align-items:flex-start;gap:5px;}
   .line .bullet{color:#b8862e;}
   .sub{padding-left:12px;font-size:10px;color:#6a5238;display:flex;flex-wrap:wrap;gap:4px 6px;}
+  .dbl{color:#c8401e;letter-spacing:.5px;}
+  .dblsub{color:#c8401e;}
   .chip{display:inline-flex;align-items:center;gap:3px;}
   .sw{width:8px;height:8px;border:1px solid #00000066;display:inline-block;}
   .bar{height:7px;background:#e6d5b2;border-top:2px solid #b8862e;margin-top:5px;}
@@ -479,6 +481,8 @@
   body.mobile .fry{min-width:58px;padding:2px 5px;border-width:2px;}
   body.mobile .fry .n{font-size:6px;}
   body.mobile #held{min-width:0;max-width:42vw;padding:4px 7px;border-width:2px;}
+  /* a boss sits in the middle of that row: keep the card clear of them */
+  body.mobile:has(#bossHud:not(.hidden)) #held{max-width:30vw;}
   body.mobile #held .k{font-size:6px;}
   body.mobile #held .v{font-size:10px;}
   body.mobile #held .detail{font-size:8px;line-height:1.5;}
