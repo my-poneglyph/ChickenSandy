@@ -343,12 +343,13 @@ window.CS = window.CS || {};
        rather than CS.STAFF_DEFS directly, so a trained hand is quicker and
        knows more jobs without the AI having to care which is which. */
     crew: function () {
-      return E.state.staff.map(function (h) {
+      // anyone whose station sits this season out has the time off, unpaid
+      return E.state.staff.filter(function (h) { return CS.crewWanted(h.kind); }).map(function (h) {
         var def = CS.STAFF_DEFS[h.kind];
         var out = {
           kind: h.kind, name: def.name, role: def.role, tint: def.tint,
           wageShare: def.wageShare, wageMin: def.wageMin, wageMax: def.wageMax,
-          speed: def.speed, act: def.act,
+          speed: def.speed, act: def.act, flair: def.flair || 1.3,
           jobs: def.jobs.slice(), training: h.training.slice()
         };
         (CS.TRAINING[h.kind] || []).forEach(function (t) {
@@ -359,6 +360,7 @@ window.CS = window.CS || {};
           if (t.mult) for (var k in t.mult) out[k] *= t.mult[k];
         });
         out.speed *= E.mod('crewSpeed'); out.act *= E.mod('crewAct');
+        out.flair *= out.act / def.act;            // quick hands do their quirk quicker too
         return out;
       });
     },

@@ -362,7 +362,7 @@ window.CS = window.CS || {};
 
     /* End of trading: the day's receipt. Sales are itemised because where the
        money came from is the thing that tells you what to buy next -- a day
-       carried by sauce cups wants a Dollop, not another fryer. */
+       carried by sauce cups wants a Squish, not another fryer. */
     showLevelResult: function (lv, L, opened, onMap, onRetry, onShop) {
       var stars = CS.econ.stars(L);
       var starRow = '';
@@ -445,7 +445,7 @@ window.CS = window.CS || {};
         '<li>A cold course makes ' + him.toLowerCase() + ' <b>hungrier</b></li>' +
         '<li>Bounty: <b>' + CS.money(b.bounty) + '</b>' +
           (CS.econ.has(b.trophy.id) ? '' : ' + <b>' + b.trophy.name + '</b>') + '</li>' +
-        (b.gift && !CS.econ.has(b.gift.id) ? '<li>' + (b.gift.staff ? 'Sends a new helper' : 'A gift') + ': <b>' + b.gift.name + '</b></li>' : '') +
+        (b.gift && !CS.econ.has(b.gift.id) ? '<li>' + (b.gift.staff ? 'Sends new help' : 'A gift') + ': <b>' + b.gift.name + '</b></li>' : '') +
         '</ul></div>' +
         '</div>' +
         '<div class="krow"><button class="btn" id="backBtn">&#9666; MAP</button><button class="big" id="goBtn">FEED ' + him + '</button></div>', 'bosscard');
@@ -474,7 +474,7 @@ window.CS = window.CS || {};
       var trophy = r.trophy
         ? '<div class="trophy"><h3>&#127942; TROPHY WON &#183; ' + r.trophy.name.toUpperCase() + '</h3><p>' + r.trophy.blurb + '</p></div>'
         : '';
-      if (r.gift) trophy += '<div class="trophy"><h3>&#127873; ' + (r.gift.staff ? 'NEW HELPER' : 'GIFT') + ' &#183; ' + r.gift.name.toUpperCase() + '</h3><p>' + r.gift.blurb + '</p></div>';
+      if (r.gift) trophy += '<div class="trophy"><h3>&#127873; ' + (r.gift.staff ? (r.gift.friends ? 'NEW HELPERS' : 'NEW HELPER') : 'GIFT') + ' &#183; ' + r.gift.name.toUpperCase() + '</h3><p>' + r.gift.blurb + '</p></div>';
       var who = b.fullName.toUpperCase();
       var c = this.showScreen(
         '<div class="bossflag" style="--boss:' + b.css + '">&#9819; BOSS OF ' + lv.world.name.toUpperCase() + '</div>' +
