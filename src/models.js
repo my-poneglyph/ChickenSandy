@@ -1267,7 +1267,8 @@ window.CS = window.CS || {};
       lettuce:  [{ color: 0x7fcc48, tex: 'fluff', rough: 0.75 }, { color: 0x4f9a2e, rough: 0.7 }],
       mushroom: [{ color: 0xf3e6cf, rough: 0.8 }, { color: 0xd9c6a4, rough: 0.8 }]
     };
-    var look = LOOKS[kind] || LOOKS.tomato;
+    var special = CS.crewLooks[kind];             // the specialists live in crew.js
+    var look = special ? [special.skin, special.dark] : LOOKS[kind] || LOOKS.tomato;
     var SKIN = look[0], SKIN_D = look[1];
     var EYE = { color: 0x1e1828, rough: 0.15 };
     var SHINE = { color: 0xffffff, rough: 0.2 };
@@ -1278,7 +1279,10 @@ window.CS = window.CS || {};
     parts.body = body;
 
     var BY = 0.40;
-    if (spud) {
+    if (special) {
+      add(body, CS.ball(special.R[0], special.R[1], special.R[2], SKIN, 0, BY, 0));
+      special.build(body, parts);
+    } else if (spud) {
       add(body, CS.ball(0.33, 0.39, 0.30, SKIN, 0, BY, 0));
       [[0.22, 0.55, 0.12, 0.10], [-0.25, 0.30, 0.10, 0.11], [0.10, 0.16, 0.20, 0.09]].forEach(function (b) {
         add(body, CS.ball(b[3], b[3] * 0.9, b[3], SKIN, b[0], b[1], b[2] * 0.5));
@@ -1336,7 +1340,7 @@ window.CS = window.CS || {};
     }
 
     // apron bib in white with blue piping, so they read as staff
-    var R = { potato: [0.33, 0.39, 0.30], egg: [0.31, 0.40, 0.30], lettuce: [0.36, 0.34, 0.34],
+    var R = special ? special.R : { potato: [0.33, 0.39, 0.30], egg: [0.31, 0.40, 0.30], lettuce: [0.36, 0.34, 0.34],
       mushroom: [0.29, 0.34, 0.28] }[kind] || [0.38, 0.34, 0.37];
     var apron = add(body, CS.shell(R[0] * 1.03, R[1] * 1.03, R[2] * 1.03, { color: 0xfbf8f1 },
       Math.PI / 2 - 0.6, 1.2, 1.78, 0.57));
@@ -1353,7 +1357,8 @@ window.CS = window.CS || {};
       add(body, CS.ball(0.055, 0.03, 0.015, { color: 0xff9db2, rough: 0.9 }, s * 0.22, BY + 0.0, FZ - 0.04)).rotation.y = s * 0.5;
     });
     if (kind !== 'egg') {                       // a hen smiles with her beak
-      var smile = add(body, CS.torus(0.05, 0.012, Math.PI, { color: 0x5a1a1a }, 0, BY + 0.03, FZ + 0.035));
+      var smile = add(body, CS.torus(0.05, 0.012, Math.PI, { color: 0x5a1a1a }, 0,
+        BY + 0.03 + (special && special.smile ? special.smile[0] : 0), FZ + 0.035 + (special && special.smile ? special.smile[1] : 0)));
       smile.rotation.z = Math.PI;
     }
 
@@ -1375,6 +1380,8 @@ window.CS = window.CS || {};
       parts[i ? 'legR' : 'legL'] = leg;
     });
 
+    CS.crewTools(kind, parts, g);
+
     // where their cargo rides
     var hold = new THREE.Object3D();
     hold.position.set(0, 0.62, R[2] + 0.16);
@@ -1392,7 +1399,7 @@ window.CS = window.CS || {};
     });
     CS.noMirror(parts.mark);
 
-    g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+    g.traverse(function (o) { if (o.isMesh) o.castShadow = !o.userData.glow; });
     CS.bake(g);                 // same look, a fraction of the draw calls
     return { group: g, parts: parts };
   };

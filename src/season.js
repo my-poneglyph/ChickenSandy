@@ -106,16 +106,18 @@ window.CS = window.CS || {};
 
   /* ------------------------------------------------------- the crew */
   CS.STAFF_DEFS.potato.blurb = 'Mashes potatoes and spoons them onto your plates. Pulls anything off the stove before it burns.';
-  CS.STAFF_DEFS.tomato.blurb = 'Sets out plates with a roll on, fills pumpkin pies and adds them to your plates.';
+  CS.STAFF_DEFS.tomato.blurb = 'Sets out plates with a roll on, flipping every roll first.';
   CS.STAFF_DEFS.egg.blurb = 'Fries turkey and lays it on any roll that is waiting for it.';
-  CS.STAFF_DEFS.lettuce.blurb = 'Spoons kale and corn onto plated turkey, whatever the ticket asks for.';
-  CS.TRAINING.potato[0].name = 'Turkey Ticket';
-  CS.TRAINING.potato[0].blurb = 'Spud learns to fry turkey too.';
-  CS.TRAINING.egg[0].name = 'Two Pots';
-  CS.TRAINING.egg[0].blurb = 'Clucky learns to mash potatoes too.';
-  CS.TRAINING.lettuce[0].name = 'Gravy Ladle';
-  CS.TRAINING.lettuce[0].blurb = 'Sprout learns to pour gravy and cranberry as well.';
-  CS.TRAINING.tomato[0].blurb = 'Dollop learns the rest of the pantry. (Only pumpkin pie is on this month\'s menu.)';
+  CS.STAFF_DEFS.lettuce.role = 'Kale';
+  CS.STAFF_DEFS.lettuce.blurb = 'Pirouettes round the kale tray and dresses any turkey that wants some.';
+  CS.STAFF_DEFS.pickle.role = 'Corn';
+  CS.STAFF_DEFS.pickle.blurb = 'Shakes the corn jars like maracas, then spoons it onto the plate.';
+  CS.STAFF_DEFS.mayo.role = 'Gravy';
+  CS.STAFF_DEFS.mayo.blurb = 'A soft marshmallow who whisks the gravy, and wobbles along with it.';
+  CS.STAFF_DEFS.bbq.role = 'Cranberry sauce';
+  CS.STAFF_DEFS.bbq.blurb = 'A bear cub who brushes on the cranberry sauce in big strokes.';
+  CS.STAFF_DEFS.ketchup.role = 'Pumpkin pies';
+  CS.STAFF_DEFS.ketchup.blurb = 'Squashes flat, springs up, and that is a pumpkin pie filled.';
 
   /* ---------------------------------------------- the learning days
      The same pacing, one Thanksgiving idea at a time. Anything missing from

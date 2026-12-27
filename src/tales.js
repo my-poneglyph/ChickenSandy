@@ -15,7 +15,8 @@
    (Each world's first scene, `arrive`, is in worlds.js.)
 
    And the gift itself: feeding a boss for the first time is how the shop
-   grows. The first four each send a helper to the kitchen; after that the
+   grows. Several send a helper or two to the kitchen (`friends` come along
+   with whatever else is given); the other
    gifts are lessons, favours and a little magic. A gift is owned like a
    trophy, so its `mod` folds into CS.econ.mod() the same way; `staff` opens
    a helper for hire, `points` are skill points for Biscuit and `part` puts
@@ -43,7 +44,8 @@ window.CS = window.CS || {};
     farm: {
       speaker: 'Big Bertha',
       gift: { name: 'Clucky Joins the Kitchen', staff: 'egg',
-        blurb: 'Clucky the hen can now be hired in the shop. She fries chicken and lays it on any bun that is waiting.' },
+        blurb: 'Clucky the hen can now be hired in the shop. She fries chicken and lays it on any bun that is waiting.',
+        friends: [['cheese', 'Nibbles the mouse followed the smell of frying all the way from the barn. She comes to saw the cheese.']] },
       meet: [
         ['', 'Big Bertha is the Dowager Duchess of the Henhouse. For forty summers she laid the long table for Sunday Supper, and every bird on Buttercup Farm came.'],
         ['B', 'Then the light took the princess, and my hens were too frightened to sit down together. The long table has been bare for a week, dear.'],
@@ -64,7 +66,8 @@ window.CS = window.CS || {};
     /* ------------------------------------- 2. Chicken Sandwich City */
     city: {
       gift: { name: 'Spud Joins the Kitchen', staff: 'potato',
-        blurb: 'Spud the potato can now be hired in the shop. He fries chips and drops them straight onto your plates.' },
+        blurb: 'Spud the potato can now be hired in the shop. He fries chips and drops them straight onto your plates.',
+        friends: [['pickle', 'Dilly the pickle, star of the corner shop\'s Friday band, comes to shake the pickle jars.']] },
       meet: [
         ['', 'Deep under the old mine there is a city built of sandwiches, and its Lord Mayor is the tallest sandwich of them all: Mayor Clubb, three buns high.'],
         ['B', 'Long ago I had a little corner shop. One counter, one fryer, and a queue round the block. Then they made me Mayor, and I never cooked again.'],
@@ -85,7 +88,8 @@ window.CS = window.CS || {};
     /* --------------------------------------------- 3. Swampy Valley */
     swamp: {
       gift: { name: 'Sprout Joins the Kitchen', staff: 'lettuce',
-        blurb: 'Sprout can now be hired in the shop, and dresses plated sandwiches with whatever toppings the ticket asks for.' },
+        blurb: 'Sprout can now be hired in the shop, and twirls the lettuce onto any sandwich that wants some.',
+        friends: [['dottie', 'Dottie the ladybird flew out of the reeds to hear the singing. She comes to slice the tomatoes.']] },
       meet: [
         ['', 'Swampy Valley used to be full of music in the evenings, because the Big Frog of the Bog sang the whole marsh to sleep.', { dusk: true }],
         ['B', 'Blub. Mirebelly had a garden. Lilies, cress, sweet little lettuces. Then came the hot summer. Garden went brown. Mirebelly stopped singing.'],
@@ -99,14 +103,15 @@ window.CS = window.CS || {};
         ['B', 'Glorrrp. Mirebelly forgot what a full belly sounds like. It sounds like singing.'],
         ['B', 'One green thing kept growing in Mirebelly\'s garden, all through the hot summer. Little Sprout. Too clever for a bog. Take Sprout. Sprout makes salad beautiful.'],
         ['B', 'Pretty bird flew over, east, to where the air smells of sugar. She left a feather on Mirebelly\'s nose. Said a true chef never gives up.'],
-        joins('lettuce', 'NEW HELPER: Sprout comes to dress your sandwiches. Hire Sprout in the shop.')
+        joins('lettuce', 'NEW HELPER: Sprout comes to look after the lettuce. Hire Sprout in the shop.')
       ]
     },
 
     /* ------------------------------------------------ 4. Candy Land */
     candy: {
       gift: { name: 'Dollop Joins the Kitchen', staff: 'tomato',
-        blurb: 'Dollop can now be hired in the shop. He sets out plates with the bun on and fills sauce cups for them.' },
+        blurb: 'Dollop can now be hired in the shop. He sets out plates and flips the buns onto them.',
+        friends: [['mayo', 'Mallow the marshmallow comes to whisk the mayo.']] },
       meet: [
         ['', 'King Gobstopper has ruled Candy Land for ninety-nine years and eaten nothing but sweets. His crown is toffee. His tummy aches something terrible.'],
         ['B', 'When I was a little prince, Mother made me one savoury thing a year: a hot toastie, on my birthday. Then she went to live by the sea, and the recipe went with her.'],
@@ -117,17 +122,19 @@ window.CS = window.CS || {};
       clue: [
         ['B', '*crunch* ...Oh. Oh my. It is warm and salty, and it tastes exactly like being seven years old on my birthday.', { hearts: true }],
         ['B', 'I shall write to Mother tonight. On proper paper, not a wafer. I shall tell her I finally ate a vegetable. It was a pickle. It counts.'],
-        ['B', 'And you shall have Dollop! He cooked in Mother\'s kitchen, and has guarded the sauce cellar ever since. Nobody in the land fills a cup like Dollop.'],
+        ['B', 'And you shall have Dollop! He laid the table in Mother\'s kitchen. Nobody in the land flips a bun like Dollop. And take Mallow, who minds the sauce cellar. They are inseparable.'],
         ['B', 'The pretty round one? Her ship went down to the sea. She told my guard she had always wanted to see a beach. She threw me a feather, and told me to eat a vegetable.'],
         ['C', 'That is four feathers. *tucks it in with the others* Hold on, Princess. I am coming.'],
-        joins('tomato', 'NEW HELPER: Dollop the tomato comes to set your plates and fill your sauce cups. Hire him in the shop.')
+        joins('tomato', 'NEW HELPER: Dollop the tomato comes to set out your plates and flip the buns. Hire him in the shop.')
       ]
     },
 
     /* ------------------------------------------ 5. Sunny Shell Beach */
     beach: {
       gift: { name: 'Stella\'s Encore', mod: { frenzyCool: 0.7 }, points: 1,
-        blurb: 'Stella teaches Biscuit her breathing trick: Feather Frenzy recharges 30% faster, and he gets a free skill point.' },
+        blurb: 'Stella teaches Biscuit her breathing trick: Feather Frenzy recharges 30% faster, and he gets a free skill point.',
+        friends: [['ketchup', 'Squish the ketchup bottle, from the opera\'s snack bar, comes to fill the ketchup cups.'],
+          ['bbq', 'Barnaby the bear cub ran the beach barbecue all summer. He comes to brush on the BBQ sauce.']] },
       meet: [
         ['', 'On Sunny Shell Beach stands the Coral Opera, and its queen is Stella Maris, who has sung the tide in every evening for a hundred years.'],
         ['B', 'On every opening night, darling, my dear old friend the Pearl Chef made five little dishes, one for each of my arms. Then he went down to the deep to rest.'],
@@ -232,7 +239,8 @@ window.CS = window.CS || {};
     /* --------------------------------------------- 10. The Ember Realm */
     fire: {
       gift: { name: 'The Dragon\'s Hearth & Hot Sauce', part: 'fryer',
-        blurb: 'A free fryer, lit by dragon fire, waits in your kit to be placed. And Ignatia\'s hot sauce is on the menu from the next island on.' },
+        blurb: 'A free fryer, lit by dragon fire, waits in your kit to be placed. And Ignatia\'s hot sauce is on the menu from the next island on.',
+        friends: [['hot', 'Cinder the baby dragon, Ignatia\'s youngest, comes to cook the hot sauce with one bright whoosh of flame.']] },
       meet: [
         ['', 'In the Ember Realm lives Ignatia, the Dragon Duchess, last of the old fire-keepers, curled round a hearth that has gone cold.', { dusk: true }],
         ['B', 'Every morning for three hundred years, the bakers brought me their ovens to light. My fire baked the bread of the whole realm.'],
@@ -245,6 +253,7 @@ window.CS = window.CS || {};
         ['', 'That evening the bakers came creeping back, one by one, carrying their cold ovens. Ignatia lit every one of them, very gently, and did not sneeze once.', { dusk: true, sparkle: true }],
         ['B', 'Take this fryer, chef. I lit it myself. It will never go cold, and it will never forget you.'],
         ['B', 'And this. Three hundred years I have kept the recipe under my wing. My HOT SAUCE. One drop at a time, little chicken.', { sparkle: true }],
+        ['B', 'You will need someone to cook it who does not mind the heat. My youngest, Cinder, has packed a bag already. Mind your eyebrows.', { cast: ['dragon', 'hand:hot'], hearts: true }],
         ['B', 'I offered to eat the one who took your princess. She said no. She said, "He is only hungry." Remarkable creature. They went up, past the clouds.'],
         ['C', 'Only hungry. *looks up at the sky* Then I know exactly what to do.'],
         ['', 'GIFTS: The Dragon\'s Hearth, a free fryer waiting in your kit to be placed, and Ignatia\'s HOT SAUCE, on the menu from the next island on.', { cast: ['chef', 'dragon'], sparkle: true }]
@@ -293,8 +302,19 @@ window.CS = window.CS || {};
     var T = TALES[w.id], b = w.boss;
     if (!T) return;
     w.meet = tale(b.look, T.speaker || b.name, T.meet);
-    w.clue = tale(b.look, T.speaker || b.name, T.clue);
     var g = b.gift = T.gift;
+    // whoever else comes along: a page each at the end of the tale, unless
+    // their station is not on this season's menu
+    (g.friends || []).forEach(function (f) {
+      var def = CS.STAFF_DEFS[f[0]];
+      def.boss = b.id; def.from = b.name;
+      if (def.needs && !CS.UNLOCKS.some(function (u) { return u.id === def.needs; })) return;
+      if (CS.isThanksgiving) f[1] = def.name + ' comes to help too. ' + def.blurb;
+      T.clue.push(joins(f[0], 'NEW HELPER: ' + f[1] + ' Hire ' + def.name + ' in the shop.'));
+      g.blurb += ' ' + f[1];
+      g.name = g.staff ? g.name.replace(/ (&.*)?Joins? the Kitchen/, function (m, more) { return ' ' + (more || '') + '& ' + def.name + ' Join the Kitchen'; }) : g.name + ' & ' + def.name;
+    });
+    w.clue = tale(b.look, T.speaker || b.name, T.clue);
     g.id = 'gift-' + b.id; g.kind = 'gift'; g.boss = b.id; g.css = b.css;
     if (g.staff && CS.STAFF_DEFS[g.staff]) { CS.STAFF_DEFS[g.staff].boss = b.id; CS.STAFF_DEFS[g.staff].from = b.name; }
     CS.GIFTS.push(g);
