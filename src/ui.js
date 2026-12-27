@@ -39,7 +39,7 @@ window.CS = window.CS || {};
         'dashBar', 'flapPips', 'tDash', 'tJump',
         'tickets', 'heldName', 'heldDetail', 'hint', 'hintText',
         'toasts', 'screen', 'btnMute', 'btnPix', 'btnHelp', 'btnCam',
-        'loading', 'hud', 'chefLv', 'xpBar', 'powerWrap', 'powerBar', 'tPower']
+        'loading', 'hud', 'chefLv', 'xpBar']
         .forEach(function (id) { el[id] = $(id); });
     },
 
@@ -53,16 +53,24 @@ window.CS = window.CS || {};
 
     /* Feather Frenzy: hidden until learnt, then a meter that drains while it
        runs and refills while it recharges. */
-    setPower: function (known, frac, live) {
-      if (el.powerWrap) el.powerWrap.classList.toggle('hidden', !known);
-      if (el.tPower) {
-        el.tPower.classList.toggle('hidden', !known);
-        el.tPower.classList.toggle('live', live);
-        el.tPower.classList.toggle('cool', !live && frac < 1);
+    /* One of the chef's powers: 'frenzy', 'fruit' or 'freeze'. */
+    setPower: function (id, known, frac, live) {
+      var w = $(id + 'Wrap'), b = $({ frenzy: 'tPower', fruit: 'tFruit', freeze: 'tFreeze' }[id]);
+      if (w) w.classList.toggle('hidden', !known);
+      if (b) {
+        b.classList.toggle('hidden', !known);
+        b.classList.toggle('live', live);
+        b.classList.toggle('cool', !live && frac < 1);
       }
-      if (!known || !el.powerBar) return;
-      el.powerBar.className = 'm' + (live ? ' live' : (frac >= 1 ? ' ready' : ''));
-      el.powerBar.firstElementChild.style.width = (CS.clamp(frac, 0, 1) * 100).toFixed(0) + '%';
+      if (!known || !w) return;
+      var m = w.querySelector('.m');
+      m.className = 'm' + (live ? ' live' : (frac >= 1 ? ' ready' : ''));
+      m.firstElementChild.style.width = (CS.clamp(frac, 0, 1) * 100).toFixed(0) + '%';
+    },
+    /* The edges of the screen while a power is working: golden, or frosted. */
+    setGlow: function (gold, ice) {
+      document.body.classList.toggle('goldtime', gold);
+      document.body.classList.toggle('icetime', ice);
     },
 
     setLevel: function (lv) {
@@ -237,13 +245,15 @@ window.CS = window.CS || {};
           '<li><b>JUMP</b> — hop; tap again to <b>flap</b></li>' +
           '<li>Hold <b>JUMP</b> falling — glide</li>' +
           '<li><b>DASH</b> — burst forward</li>' +
-          '<li><b>POWER</b> — Feather Frenzy, once learnt</li>'
+          '<li><b>FRENZY</b> — Feather Frenzy, once learnt</li>' +
+          '<li><b>FRUIT</b>, <b>FREEZE</b> — powers won from bosses</li>'
         : '<li><b>WASD</b> / arrows — waddle</li>' +
           '<li><b>E</b> — use station</li>' +
           '<li><b>Space</b> — jump, then again to <b>flap</b></li>' +
           '<li><b>Hold Space</b> falling — glide</li>' +
           '<li><b>Shift</b> — dash</li>' +
           '<li><b>Q</b> — Feather Frenzy, once learnt</li>' +
+          '<li><b>R</b>, <b>T</b> — powers won from bosses</li>' +
           '<li><b>C</b> — switch camera view</li>' +
           '<li><b>Wheel</b> — zoom; <b>right-drag</b> — look round the dining room</li>' +
           '<li><b>ESC</b> — pause</li>' +

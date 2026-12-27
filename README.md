@@ -179,7 +179,9 @@ rotates. Add `?tgfs=0` to the URL to opt out and test the windowed layout.
 | `Space` | Jump — press again in the air to **flap** (two flaps per jump) |
 | `Space` (held while falling) | Glide down slowly |
 | `Shift` | Dash |
-| `Q` | **Feather Frenzy**, once learnt (the `POWER` button on a phone) |
+| `Q` | **Feather Frenzy**, once learnt (the `FRENZY` button on a phone) |
+| `R` | **Golden Fruit**, once won from Count Plumwing (the `FRUIT` button) |
+| `T` | **Time Freeze**, once won from Sir Scoops-a-Lot (the `FREEZE` button) |
 | Mouse click | Use a station you're standing next to |
 | Mouse wheel | Zoom in and out |
 | Right or middle drag | Slide the view, to watch the dining room |
@@ -230,12 +232,23 @@ orders and for tips), and a chunk for a day that pays its way. Each level is a
 | Charming Cluck | 3 | Customers wait 6% longer |
 | Golden Feathers | 3 | +15% on every tip |
 | Feather Frenzy | 3 | Active power: see below |
+| Golden Fruit | 3 | The fruit's power lasts 3s longer |
+| Never-Melt Cherry | 3 | The freeze lasts 4s longer |
 
 **Feather Frenzy** (`Q`) is a burst of speed during which the queue stops getting
 impatient: 7s at rank 1, up to 12s at rank 3, then a 50s recharge. Its meter sits
 next to the dash and flap readout. The level and XP bar are top-right in the HUD.
 Skills, like everything else, live in `src/config.js` (`CS.SKILLS`, `CS.XP`,
 `CS.FRENZY`).
+
+**Powers won from bosses.** Two of the bosses give you a power along with their
+trophy. It works as soon as you win it, and skill points make it last longer (its row
+in the shop is locked until then). Both recharge in 60s, and both are in `CS.POWERS`.
+
+| Power | Won from | What it does | Lasts |
+| --- | --- | --- | --- |
+| **Golden Fruit** (`R`) | Count Plumwing | Food cooks three times as fast, nothing burns, tips are doubled | 10s, up to 19s |
+| **Time Freeze** (`T`) | Sir Scoops-a-Lot | No customer loses any patience. The shift clock keeps running | 8s, up to 20s |
 
 ### Camera views
 
@@ -413,9 +426,9 @@ key of music, and bends the kitchen in one small way.
 | 3 | **Swampy Valley** | Food sits 15% longer | **The Big Frog of the Bog** (Old Mirebelly, Baron of the Bulrushes): buries a station in mud | The Lucky Lily: customers wait 5% longer | **Sprout** the lettuce and **Dottie** the ladybird join |
 | 4 | **Candy Land** | Tips 10% bigger | **King Gobstopper**: splats a station with caramel | The Everlasting Lolly: tips 5% bigger | **Dollop** the tomato and **Mallow** the marshmallow join |
 | 5 | **Sunny Shell Beach** | Customers wait 10% longer | **Stella Maris**, Queen of the Coral Opera | The Singing Shell: food sits 8% longer | Stella's Encore: Feather Frenzy recharges 30% faster, plus a skill point. **Squish** and **Barnaby** join |
-| 6 | **Moonmoss Forest** | You fall more gently | **Count Cockatrix**, the Shadow Rooster: turns a station to stone | The Golden Comb: 10% more patience, food sits 10% longer | **Button** the runner joins |
+| 6 | **Moonmoss Graveyard** | You fall more gently | **Count Plumwing**, the Midnight Fruit Bat: sends a little ghost to sit on a station | The Golden Fruit: a new power (`R`), 10% more patience, food sits 10% longer | **Button** the runner joins |
 | 7 | **The Drowsy Dunes** | Cooks 8% faster, burns 10% sooner | **Queen Nefertitbit**, the sphinx: long, exact orders | The Sun Hourglass: food sits 10% longer | The Royal Ledger: helpers' wages 20% less |
-| 8 | **Frostbite Isle** | Cooks 8% slower, burns 20% later | **Sir Scoops-a-Lot**, Knight of the Frozen Bridge: freezes a station | The Never-Melt Cherry: customers wait 6% longer | Knighthood: every skill one rank higher, plus two skill points |
+| 8 | **Frostbite Isle** | Cooks 8% slower, burns 20% later | **Sir Scoops-a-Lot**, Knight of the Frozen Bridge: freezes a station | The Never-Melt Cherry: a new power that freezes patience (`T`), customers wait 6% longer | Knighthood: every skill one rank higher, plus two skill points |
 | 9 | **Thunder Mountain** | Dash recharges a third faster | **Billy Voltage**, Court Jester to the Storm King: short fuses | Lightning in a Bottle: fryers 5% faster | Juggling Lessons: helpers work 20% and walk 10% faster |
 | 10 | **The Ember Realm** | Cooks 15% faster, burns 20% sooner | **Ignatia**, the Dragon Duchess: BBQ sauce on everything | An Ember Scale: fryers 8% faster | The Dragon's Hearth & Hot Sauce: a free fryer, and hot sauce joins the menu. **Cinder** the baby dragon joins |
 | 11 | **Fairywisp Heights** | Floaty jumps, tips 10% bigger | **Madame Gossamer**, the fairy godmother: turns a station into sparkles | The Wishing Wand: tips 10% bigger | Fairy Lights: the dining room is six points happier |
@@ -438,10 +451,11 @@ it out, and puts it on every other ticket.
 | --- | --- | --- | --- |
 | 1-3 | Fries | 3-1 | Tomato |
 | 1-4 | Lettuce | 3-2 | BBQ sauce |
-| 2-1 | Cheese | 3-3 | BBQ cups |
-| 2-2 | Pickles | 5-1 | Fully loaded sandwiches |
-| 2-3 | Mayo | 11-1 | Hot sauce, the dragon's gift |
-| 2-4 | Ketchup cups | 11-3 | Hot sauce cups |
+| 2-1 | Cheese | 5-1 | Fully loaded sandwiches |
+| 2-2 | Pickles | 6-1 | Ketchup cups, once Squish can be hired |
+| 2-3 | Mayo | 6-2 | BBQ cups, once Barnaby can be hired |
+| | | 11-1 | Hot sauce, the dragon's gift |
+| | | 11-3 | Hot sauce cups |
 
 The table is `CS.UNLOCKS` in `src/config.js` (November has its own in `src/season.js`).
 From 3-2 one smooth curve runs all the way to the galaxy: rent climbs from $22 to $68,
@@ -634,7 +648,7 @@ payroll is named on the day card before you open.
 | **Mallow** the marshmallow | Mayo | King Gobstopper | $70 | 2%, min $0.50 | Whisks and wobbles in circles |
 | **Squish** the bottle | Ketchup cups | Stella Maris | $75 | 2%, min $0.50 | Squashes flat, springs up, squirts |
 | **Barnaby** the bear cub | BBQ, sandwiches and cups | Stella Maris | $85 | 2%, min $0.50 | Big smoky brush strokes |
-| **Button** the mushroom | Serving | Count Cockatrix | $150 | 8%, min $2.00 | Bows low and sweeps the plate through |
+| **Button** the mushroom | Serving | Count Plumwing | $150 | 8%, min $2.00 | Bows low and sweeps the plate through |
 | **Cinder** the baby dragon | Hot sauce, sandwiches and cups | Ignatia | $160 | 2%, min $0.50 | A deep breath, then a whoosh of flame |
 
 The quirks, and the looks of the seven specialists, are in `src/crew.js`. A quirk plays for as long
@@ -680,6 +694,10 @@ The rules that keep them out of your way:
 * They never take the last free counter for anything that is not urgent. Only the
   runner touches the serving window, and only its own specialist puts a topping or
   sauce on — and only ones an open ticket is still asking for.
+
+* **Last call.** With less than 20 seconds on the clock nobody takes raw chicken or
+  potatoes out of a crate, because they would never be served in time. Hands still
+  finish, plate and serve what is already going (`CS.LAST_CALL`).
 
 Work is **demand-driven**: a hand reads the live ticket rail and nets it against
 everything already in the pipeline — on the counters, in the fryers, in your wings,
@@ -839,6 +857,7 @@ The one-shots are synthesised the same way:
   bVII - I turn home.
 * `levelUp()` is a harp glissando and a bell, for a level-up or a skill learnt.
 * `spell()` is a rising rush of air under shimmering bells, for Feather Frenzy.
+* `bite()` and `freeze()` are the golden fruit's crunch and the cherry's icy chime.
 
 To retune the music, `PROG` is the progression, `TUNE` the flute's melody and `BPM`
 the tempo; each instrument (`strings`, `harp`, `pizz`, `flute`, `glock`, `brush`) is

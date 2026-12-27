@@ -193,9 +193,10 @@ window.CS = window.CS || {};
     },
     'trophy-starfish': function (g) { [-2, -1, 0, 1, 2].forEach(function (k) { put(g, CS.ball(0.05, 0.15, 0.05, { color: 0xffb08a, rough: 0.35 }, k * 0.06, 0.3 - Math.abs(k) * 0.02, 0)).rotation.z = -k * 0.32; }); },
     'trophy-swamp': function (g) { g.add(CS.cyl(0.2, 0.2, 0.03, { color: 0x5a9a3a }, 0, 0.13, 0, 14)); for (var i = 0; i < 6; i++) put(g, CS.ball(0.05, 0.12, 0.03, { color: 0xffc0dc }, Math.sin(i * 1.05) * 0.08, 0.24, Math.cos(i * 1.05) * 0.08)).rotation.set(Math.cos(i * 1.05) * 0.5, 0, -Math.sin(i * 1.05) * 0.5); },
-    'trophy-rooster': function (g) {                                    // the Golden Comb
-      [-0.1, 0, 0.1].forEach(function (cx, i) { g.add(CS.ball(0.07, 0.15 + (i === 1 ? 0.05 : 0), 0.04, GOLD, cx, 0.32, 0)); });
-      g.add(CS.box(0.32, 0.06, 0.06, GOLD, 0, 0.16, 0));
+    'trophy-rooster': function (g) {                                    // the Golden Fruit
+      g.add(CS.ball(0.15, 0.14, 0.15, GOLD, 0, 0.25, 0)); g.add(CS.ball(0.095, 0.12, 0.095, GOLD, 0, 0.37, 0));
+      put(g, CS.cyl(0.012, 0.014, 0.09, { color: 0x6a4428 }, 0.01, 0.51, 0, 6)).rotation.z = -0.2;
+      put(g, CS.ball(0.07, 0.014, 0.035, { color: 0x6ab84a }, 0.075, 0.53, 0)).rotation.z = 0.35;
     },
     'trophy-mayor': keyLook,
     'trophy-ogre': keyLook,                                             // the old Gatehouse Key

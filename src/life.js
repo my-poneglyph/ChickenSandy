@@ -49,7 +49,7 @@ window.CS = window.CS || {};
     candy: [['butterfly', [0xff5a9a, 0x6ac8ff, 0xffd83a]], ['balloon', [0xff6a9a, 0x7ac8ff, 0xffd24a, 0xb08aff]]],
     beach: [['gull', [0xffffff]], ['gull', [0xf4f6fa]], ['butterfly', [0xffb04a]]],
     swamp: [['dragonfly', [0x4ad0c8, 0x8ae04a]], ['dragonfly', [0xf0704a]], ['bat', [0x4a4038]]],
-    forest: [['fairy', [0x9af8ff, 0xe0a8ff, 0xb8ffc0]], ['butterfly', [0x8a7af0, 0x5ad0e0]], ['bat', [0x3a3450]]],
+    forest: [['bat', [0x7a4ab8, 0x5a3a8a]], ['fairy', [0xe0a8ff, 0x9af8ff, 0xffd87a]], ['bat', [0x8a5ad0]]],
     city: [['bat', [0x4a3850]], ['swallow', [0x8a94a8]]],
     desert: [['vulture', [0x4a3830]], ['butterfly', [0xffd04a, 0xff6a4a]]],
     ice: [['gull', [0xffffff]], ['fairy', [0xb8f0ff]]],

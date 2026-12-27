@@ -408,11 +408,20 @@ window.CS = window.CS || {};
     deliver: true
   };
 
+  /* Last call: too late to start cooking anything that is not already out of
+     the crate. What is in the oil or in their arms still gets finished. */
+  function lastCall() {
+    var S = CS.game.state;
+    return S.phase === 'play' && S.time < CS.LAST_CALL;
+  }
+
   function fryJob(raw) {
     return [
       { at: function (h, s) {
           return nearest(h, s, function (st) { return st.type === 'crate' && st.def.gives === raw; });
         },
+        pinned: true,
+        ok: function () { return !lastCall(); },
         act: function (h) { h.carry = { k: raw }; CS.audio.pick(); } },
       { at: function (h, s) { return nearest(h, s, isFreeFryer); },
         ok: function (h, st) { return isFreeFryer(st); },
@@ -717,6 +726,7 @@ window.CS = window.CS || {};
     var best = null, bestGap = 0;
     h.jobs.forEach(function (job) {
       if (job === 'serve' || job.indexOf('dress:') === 0) return;
+      if ((job === 'fries' || job === 'chicken') && lastCall()) return;
       var gap = demand(job) - supply(job, stations);
       if (gap <= bestGap) return;
       // somewhere for it to go: a plate that wants it, or a spare counter.
