@@ -8,15 +8,31 @@ window.CS = window.CS || {};
   CS.newPlate = function () { return { k: 'plate', sandwich: null, fries: false, cups: [] }; };
   CS.newCup = function () { return { k: 'cup', sauce: null }; };
 
+  /* What is stacked on a plate. `noBun` is a piece of chicken scooped straight
+     out of the fryer onto a bare plate, still waiting for its bun; `bun2` and
+     `chicken2` are the second storey of a double. */
+  CS.newSandwich = function () { return { chicken: false, toppings: [], sauces: [] }; };
+  CS.hasBun = function (plate) { return !!(plate && plate.sandwich && !plate.sandwich.noBun); };
+
+  /* Doubles are the Mayor of Chicken Sandwich City's idea, and nobody else
+     has ever asked for one: the second bun and the second piece of chicken
+     only go on at his feast. */
+  CS.doubles = function () {
+    var lv = CS.orders && CS.orders.level;
+    return !!(lv && lv.boss && lv.boss.double);
+  };
+
   CS.isRaw = function (item) { return !!(item && CS.COOK[item.k]); };
   CS.isBurnt = function (item) { return !!(item && (item.k === 'burntChicken' || item.k === 'burntFries')); };
+
+  CS.isDouble = function (s) { return !!(s.bun2 && s.chicken2); };
 
   CS.itemLabel = function (item) {
     if (!item) return 'Nothing';
     if (item.k === 'cup') return item.sauce ? CS.WORDS.cupFilled(item.sauce) : CS.WORDS.cupEmpty;
     if (item.k === 'plate') {
       var bits = [];
-      if (item.sandwich) bits.push(item.sandwich.chicken ? CS.WORDS.mainShort : CS.WORDS.base);
+      if (item.sandwich) bits.push(item.sandwich.noBun ? CS.ITEMS.friedChicken.short : (CS.isDouble(item.sandwich) ? 'Double ' : '') + (item.sandwich.chicken ? CS.WORDS.mainShort : CS.WORDS.base));
       if (item.fries) bits.push(CS.WORDS.sideShort);
       if (item.cups.length) bits.push(item.cups.length + ' ' + CS.WORDS.cupShort + (item.cups.length > 1 ? 's' : ''));
       return bits.length ? 'Plate: ' + bits.join(' + ') : 'Empty Plate';
@@ -38,9 +54,11 @@ window.CS = window.CS || {};
   CS.plateAcceptsWhy = function (plate, item) {
     if (!plate || plate.k !== 'plate' || !item) return { ok: false, why: '' };
     if (item.k === 'friedChicken') {
-      if (!plate.sandwich) return { ok: false, why: 'Needs a ' + CS.WORDS.base.toLowerCase() + ' first' };
-      if (plate.sandwich.chicken) return { ok: false, why: 'Already has ' + CS.WORDS.protein };
-      return { ok: true, what: 'chicken' };
+      var s = plate.sandwich;
+      if (!s || !s.chicken) return { ok: true, what: 'chicken' };      // bun or no bun: that can go on after
+      if (!CS.doubles()) return { ok: false, why: 'Already has ' + CS.WORDS.protein };
+      if (s.chicken2) return { ok: false, why: 'Already has double ' + CS.WORDS.protein };
+      return { ok: true, what: 'chicken2' };
     }
     if (item.k === 'cookedFries') {
       if (plate.fries) return { ok: false, why: 'Already has ' + CS.WORDS.sideShort.toLowerCase() };
@@ -59,7 +77,10 @@ window.CS = window.CS || {};
   CS.addToPlate = function (plate, item) {
     var r = CS.plateAcceptsWhy(plate, item);
     if (!r.ok) return false;
-    if (r.what === 'chicken') plate.sandwich.chicken = true;
+    if (r.what === 'chicken') {
+      if (!plate.sandwich) { plate.sandwich = CS.newSandwich(); plate.sandwich.noBun = true; }
+      plate.sandwich.chicken = true;
+    } else if (r.what === 'chicken2') plate.sandwich.chicken2 = true;
     else if (r.what === 'fries') plate.fries = true;
     else plate.cups.push(item.sauce);
     // the plate keeps steaming for as long as the hot thing on it would
@@ -97,9 +118,16 @@ window.CS = window.CS || {};
 
       case 'buns': {
         if (!held || held.k !== 'plate') return blocked('Grab a plate first');
-        if (held.sandwich) return blocked(CS.WORDS.base + ' is already on');
+        var sw = held.sandwich;
+        if (CS.hasBun(held)) {
+          if (!CS.doubles()) return blocked(CS.WORDS.base + ' is already on');
+          return action(sw.bun2 ? 'Take the 2nd ' + CS.WORDS.base + ' off' : 'Add a 2nd ' + CS.WORDS.base, function () {
+            sw.bun2 = !sw.bun2;
+            G.refreshHeld(); CS.audio.place();
+          });
+        }
         return action('Add a ' + CS.WORDS.base, function () {
-          held.sandwich = { chicken: false, toppings: [], sauces: [] };
+          if (sw) sw.noBun = false; else held.sandwich = CS.newSandwich();
           G.refreshHeld(); CS.audio.place();
         });
       }
@@ -108,7 +136,7 @@ window.CS = window.CS || {};
       case 'topping': {
         var ing = st.def.ing;
         if (!held || held.k !== 'plate') return blocked('Needs a plate with a ' + CS.WORDS.base.toLowerCase());
-        if (!held.sandwich) return blocked('Add a ' + CS.WORDS.base.toLowerCase() + ' first');
+        if (!CS.hasBun(held)) return blocked('Add a ' + CS.WORDS.base.toLowerCase() + ' first');
         if (held.sandwich.toppings.indexOf(ing) >= 0) return blocked(CS.ING[ing].label + ' already on');
         return action('Add ' + CS.ING[ing].label, function () {
           held.sandwich.toppings.push(ing);
@@ -128,7 +156,7 @@ window.CS = window.CS || {};
           });
         }
         if (held && held.k === 'plate') {
-          if (!held.sandwich) return blocked('Add a ' + CS.WORDS.base.toLowerCase() + ' first');
+          if (!CS.hasBun(held)) return blocked('Add a ' + CS.WORDS.base.toLowerCase() + ' first');
           if (CS.SANDWICH_SAUCES.indexOf(s) < 0) return blocked(CS.ING[s].label + ' only goes in a ' + CS.WORDS.cupNoun);
           if (held.sandwich.sauces.indexOf(s) >= 0) return blocked(CS.ING[s].label + ' already on');
           return action(CS.WORDS.pour + CS.ING[s].label, function () {
@@ -148,8 +176,21 @@ window.CS = window.CS || {};
       /* --------------------------------------------------------- fryer */
       case 'fryer': {
         if (st.item) {
-          if (held) return blocked(CS.WORDS.fryer + ' is busy');
           var name = CS.ITEMS[st.item.k].label;
+          // straight out of the oil and onto the plate you are holding
+          if (held && held.k === 'plate') {
+            if (CS.isRaw(st.item)) return blocked('Still cooking');
+            var fits = CS.plateAcceptsWhy(held, st.item);
+            if (!fits.ok) return blocked(fits.why || CS.WORDS.fryer + ' is busy');
+            return action('Lift ' + name + ' onto the Plate', function () {
+              CS.addToPlate(held, st.item);
+              G.setStationItem(st, null);
+              st.cook = null;
+              G.refreshHeld();
+              CS.audio.pick(); CS.audio.place();
+            });
+          }
+          if (held) return blocked(CS.WORDS.fryer + ' is busy');
           return action('Lift out ' + name, function () {
             G.setHeld(st.item);
             G.setStationItem(st, null);

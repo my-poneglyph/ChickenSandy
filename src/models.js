@@ -706,7 +706,7 @@ window.CS = window.CS || {};
      floor, with a white band round the rim and a gold crest on the front,
      and the fries standing up out of it. No two faces share a plane, so
      nothing can flicker. */
-  function friesCarton(burnt) {
+  function friesCarton(burnt, left) {
     var g = new THREE.Group();
     var RED = { color: 0xd8382e, rough: 0.5 };
     var BAND = { color: 0xf4efe4, rough: 0.6 };
@@ -722,7 +722,7 @@ window.CS = window.CS || {};
       0, 0.11, D / 2 + 0.006, 16));
     crest.rotation.x = Math.PI / 2;
     var f = burnt ? friesBundle(0x3a2f26, 0x2a221c, 16, null, true)
-      : friesBundle(0xffc63f, 0xffe18a, 16, WARM, true);
+      : friesBundle(0xffc63f, 0xffe18a, left === undefined ? 16 : left, WARM, true);
     f.position.y = 0.03;
     g.add(f);
     return g;
@@ -748,8 +748,10 @@ window.CS = window.CS || {};
     if (CS.isThanksgiving) return buildDinner(g, s, y);
     var top = y;
     var BUN = { color: 0xffffff, tex: 'bun', emissive: 0x1a0c00, rough: 0.45 };
-    add(g, CS.cyl(0.25, 0.24, 0.09, BUN, 0, top + 0.045, 0, 24));
-    top += 0.09;
+    if (!s.noBun) {
+      add(g, CS.cyl(0.25, 0.24, 0.09, BUN, 0, top + 0.045, 0, 24));
+      top += 0.09;
+    }
 
     s.sauces.forEach(function (id, i) {
       var c = { color: CS.ING[id].color, rough: 0.12 };
@@ -806,6 +808,19 @@ window.CS = window.CS || {};
       }
     });
 
+    // the second storey of a double: another bun, and another piece of chicken
+    if (s.bun2) {
+      add(g, CS.cyl(0.255, 0.255, 0.075, BUN, 0, top + 0.037, 0, 24));
+      top += 0.075;
+    }
+    if (s.chicken2) {
+      var p2 = chickenPatty('fried');
+      p2.position.y = top - 0.02; p2.rotation.y = 1.9; p2.scale.set(1.1, 1, 1.15);
+      g.add(p2);
+      top += 0.17;
+    }
+    if (s.noBun) return top;
+
     // crown bun: a dome with a sheen and sesame seeds
     add(g, CS.cyl(0.26, 0.26, 0.04, BUN, 0, top + 0.02, 0, 24));
     add(g, CS.shell(0.265, 0.17, 0.265, BUN, 0, Math.PI * 2, 0, Math.PI / 2)).position.y = top + 0.035;
@@ -824,8 +839,10 @@ window.CS = window.CS || {};
      heaped beside. Same data as a sandwich, laid out as a dinner. */
   function buildDinner(g, s, y) {
     var BUN = { color: 0xffffff, tex: 'bun', emissive: 0x1a0c00, rough: 0.45 };
-    add(g, CS.shell(0.14, 0.11, 0.13, BUN, 0, Math.PI * 2, 0, Math.PI / 2)).position.set(-0.17, y, -0.14);
-    add(g, CS.cyl(0.14, 0.14, 0.02, BUN, -0.17, y + 0.01, -0.14, 16)).scale.set(1, 1, 0.93);
+    (s.noBun ? [] : s.bun2 ? [-0.17, 0.12] : [-0.17]).forEach(function (rx) {
+      add(g, CS.shell(0.14, 0.11, 0.13, BUN, 0, Math.PI * 2, 0, Math.PI / 2)).position.set(rx, y, -0.14);
+      add(g, CS.cyl(0.14, 0.14, 0.02, BUN, rx, y + 0.01, -0.14, 16)).scale.set(1, 1, 0.93);
+    });
     var top = y + 0.02;
     if (s.chicken) {
       var p = turkeyLeg('fried');
@@ -833,6 +850,13 @@ window.CS = window.CS || {};
       p.rotation.y = -0.5;
       g.add(p);
       top = y + 0.2;
+    }
+    if (s.chicken2) {
+      var p2 = turkeyLeg('fried');
+      p2.position.set(0.02, y + 0.12, 0.02);
+      p2.rotation.y = 0.7;
+      g.add(p2);
+      top = y + 0.34;
     }
     s.sauces.forEach(function (id, i) {
       var c = { color: CS.ING[id].color, rough: 0.15 };
@@ -922,6 +946,102 @@ window.CS = window.CS || {};
     g.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
     CS.bake(g);                 // same look, a fraction of the draw calls
     return g;
+  };
+
+  /* ----------------------------------------------------- a meal being eaten
+     A full plate that goes down a mouthful at a time. eat(k) shows it k of
+     the way through (0 untouched, 1 only crumbs) and returns true whenever
+     that took another bite. The eater sits on the -z side of it.
+
+     A bite is made by pushing everything nearer than the tooth line back onto
+     it, so the bun, the chicken and the lettuce all end in the same scalloped
+     edge and you can see what is inside. */
+  function biteInto(g, front) {
+    CS.batchStatic(g);
+    g.updateMatrixWorld(true);
+    var out = new THREE.Group(), list = [], v = new THREE.Vector3();
+    g.traverse(function (o) { if (o.isMesh) list.push(o); });
+    list.forEach(function (m, n) {
+      var geo = m.geometry.clone().applyMatrix4(m.matrixWorld), P = geo.attributes.position, any = false;
+      for (var i = 0; i < P.count; i++) {
+        v.fromBufferAttribute(P, i);
+        var line = front + Math.abs(Math.cos(v.x * 17)) * 0.05 + n * 0.0015;
+        if (v.z >= line) any = true; else P.setZ(i, line);
+      }
+      if (m.geometry.userData.baked) m.geometry.dispose();
+      if (!any) return;
+      geo.computeVertexNormals();
+      geo.computeBoundingSphere();
+      geo.userData = { baked: true };
+      var b = new THREE.Mesh(geo, m.material);
+      b.castShadow = true;
+      out.add(b);
+    });
+    return out;
+  }
+
+  CS.models.meal = function (plate) {
+    var TG = CS.isThanksgiving, g = new THREE.Group(), y = 0.056, parts = [], order = [], had = -1;
+    dish(g);
+    if (plate.sandwich) parts.push({
+      bites: plate.sandwich.chicken2 ? 7 : 5,
+      make: function (n, of) {
+        var s = new THREE.Group();
+        if (n < of) {
+          buildSandwich(s, plate.sandwich, 0);
+          if (n) s = biteInto(s, -0.29 + 0.5 * n / of);
+        } else {
+          [[-0.1, 0.04], [0.07, -0.08], [0.12, 0.1], [-0.02, -0.14], [-0.15, -0.09]].forEach(function (p) {
+            s.add(CS.ball(0.018, 0.01, 0.015, { color: 0xc8863a, rough: 0.8 }, p[0], 0.006, p[1]));
+          });
+        }
+        s.position.set(plate.fries ? -0.10 : 0, y, 0);
+        s.scale.setScalar(plate.fries ? 0.86 : 1);
+        return s;
+      }
+    });
+    if (plate.fries) parts.push({
+      bites: 4,
+      make: function (n, of) {
+        var f = TG ? mashBowl(false) : friesCarton(false, Math.round(16 * (1 - n / of)));
+        if (TG) f.scale.set(0.82, 0.82 * (1 - 0.6 * n / of), 0.82);
+        f.position.set(plate.sandwich ? 0.24 : 0, y, plate.sandwich ? 0.16 : 0);
+        return f;
+      }
+    });
+    plate.cups.forEach(function (id, i) {
+      parts.push({
+        bites: 1,
+        make: function (n) {
+          var c = TG ? (n ? new THREE.Group() : pumpkinPie(id)) : sauceCup(n ? null : id), a = -0.9 + i * 0.9;
+          c.position.set(Math.sin(a) * 0.30, y, -0.26 + Math.cos(a) * 0.06);
+          c.scale.setScalar(0.85);
+          return c;
+        }
+      });
+    });
+    // whose turn each mouthful is: evenly through the meal, a bit of everything
+    parts.forEach(function (p, i) {
+      p.n = 0;
+      for (var b = 0; b < p.bites; b++) order.push({ p: p, at: (b + 1 - (i ? 0.45 : 0)) / p.bites });
+    });
+    order.sort(function (a, b) { return a.at - b.at; });
+    function show(p) {
+      if (p.obj) { g.remove(p.obj); CS.dispose(p.obj); }
+      p.obj = p.make(p.n, p.bites);
+      p.obj.traverse(function (o) { if (o.isMesh) o.castShadow = true; });
+      CS.bake(p.obj);
+      g.add(p.obj);
+    }
+    parts.forEach(show);
+    return {
+      group: g,
+      eat: function (k) {
+        var n = Math.min(order.length, Math.floor(k * order.length + 1e-6)), bit = false;
+        for (had = Math.max(0, had); had < n; had++) { order[had].p.n++; show(order[had].p); bit = true; }
+        return bit;
+      }
+    };
   };
 
   /* ------------------------------------------------------------ steam

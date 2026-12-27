@@ -81,6 +81,45 @@ window.CS = window.CS || {};
     }
   }
 
+  /* ------------------------------------------------------- eating in
+     Somebody with a seat carries their plate over to the table, sets it down
+     and eats it: the sandwich goes bite by bite, the fries and the dips along
+     with it, and a little bar over their head fills up as they get through
+     it. The plate rides in the customer's own group, so it leaves when they do. */
+  var IN_ARMS = { y: 0.52, z: 0.46 }, ON_TABLE = { y: 0.66, z: 0.56 };
+
+  function serveMeal(c, o) {
+    var s = o.sandwich;
+    var m = CS.models.meal({
+      k: 'plate', fries: o.fries, cups: o.cups,
+      sandwich: s ? { chicken: true, bun2: s.double, chicken2: s.double, toppings: s.toppings, sauces: s.sauces } : null
+    });
+    m.group.scale.setScalar(0.68);
+    m.group.position.set(0, IN_ARMS.y, IN_ARMS.z);
+    c.group.add(m.group);
+    m.bar = CS.models.bar(0.8);
+    m.bar.position.y = 1.95;
+    m.bar.visible = false;
+    c.group.add(m.bar);
+    return m;
+  }
+
+  function eatMeal(c, dt) {
+    var m = c.meal, k = 1 - Math.max(0, c.sitting) / c.sitTotal, g = m.group, q = Math.min(1, dt * 7);
+    g.position.y += (ON_TABLE.y - g.position.y) * q;
+    g.position.z += (ON_TABLE.z - g.position.z) * q;
+    // the first moment is for sitting down, the last for a happy sigh
+    k = CS.clamp((k - 0.08) / 0.84, 0, 1);
+    if (m.eat(k)) {                      // another mouthful gone: crumbs fly
+      g.getWorldPosition(crumbAt);
+      CS.fx.burst(crumbAt.x, crumbAt.y + 0.15, crumbAt.z, 4, { color: 0xe8b060, life: 0.4, vy: 0.8, size: 0.045, g: -3 });
+    }
+    m.bar.visible = true;
+    m.bar.userData.set(k, k >= 1 ? 0x6fbf3a : 0xf0a63c);
+    m.bar.quaternion.copy(c.group.quaternion).invert().multiply(CS.game.debug().camera.quaternion);
+  }
+  var crumbAt = new THREE.Vector3();
+
   var O = CS.orders = {
     list: [],
     leaving: [],
@@ -200,6 +239,13 @@ window.CS = window.CS || {};
       var b = this.level.boss;
       if (CS.bosses.remaining() - this.list.length <= 0) return null;
       var t = this.makeTicket(progress);
+      // the Mayor's doubles: the first course always is one, so you meet it early
+      if (b.double && (!this.courses || (t.sandwich && Math.random() < b.double))) {
+        t.sandwich = t.sandwich || { toppings: [], sauces: [] };
+        t.sandwich.double = true;
+        t.limit += 16; t.left = t.limit;            // twice the frying takes a little longer
+        t.price = CS.econ.priceOf(t);
+      }
       if (b.force) {
         if (!t.sandwich) t.sandwich = { toppings: [], sauces: [] };
         if (t.sandwich.sauces.indexOf(b.force) < 0) t.sandwich.sauces.push(b.force);
@@ -252,7 +298,9 @@ window.CS = window.CS || {};
     matches: function (plate, order) {
       if (!!plate.sandwich !== !!order.sandwich) return false;
       if (order.sandwich) {
-        if (!plate.sandwich.chicken) return false;
+        var two = !!order.sandwich.double;
+        if (!plate.sandwich.chicken || plate.sandwich.noBun) return false;
+        if (!!plate.sandwich.bun2 !== two || !!plate.sandwich.chicken2 !== two) return false;
         if (!setEq(plate.sandwich.toppings, order.sandwich.toppings)) return false;
         if (!setEq(plate.sandwich.sauces, order.sandwich.sauces)) return false;
       }
@@ -293,9 +341,10 @@ window.CS = window.CS || {};
       // first: along the aisle to a free chair, a few bites, and back
       var seat = happy && CS.dining && Math.random() < 0.75 ? CS.dining.claimSeat() : null;
       if (seat) {
+        c.meal = serveMeal(c, order);
         var aisle = CS.OZ - 4.0;
         c.path.push({ x: EXIT_X, z: aisle }, { x: seat.x, z: aisle },
-          { x: seat.x, z: seat.z, sit: 5 + Math.random() * 4, seat: seat },
+          { x: seat.x, z: seat.z, sit: 11 + Math.random() * 5, seat: seat },
           { x: seat.x, z: aisle }, { x: EXIT_X, z: aisle });
       }
       c.path.push(
@@ -437,23 +486,31 @@ window.CS = window.CS || {};
           var sd = ((sp.face - lg.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
           lg.rotation.y += sd * Math.min(1, dt * 8);
           lg.position.y = 0.2;
+          if (lc.meal) eatMeal(lc, dt);
           lc.parts.legL.rotation.x = lc.parts.legR.rotation.x = -1.3;
           lc.parts.armR.rotation.x = -0.9 - Math.abs(Math.sin(lc.t * 5)) * 0.6;   // a bite
           lc.parts.armL.rotation.x = -0.5;
-          if (lc.sitting <= 0) { sp.busy = false; lg.position.y = 0; }
+          if (lc.sitting <= 0) {
+            sp.busy = false; lg.position.y = 0;
+            if (lc.meal) { [lc.meal.group, lc.meal.bar].forEach(function (x) { lg.remove(x); CS.dispose(x); }); lc.meal = null; }
+          }
         } else {
           var wp2 = lc.path[0];
           var m2 = wp2 ? stepToward(lg, wp2.x, wp2.z, lc.speed, dt) : 0;
-          if (wp2 && m2 === 0) {
+          // near enough will do at a corner: several people aiming for the very
+          // same spot would shove each other off it for ever. A chair is exact.
+          var near = wp2 && !wp2.sit && Math.hypot(wp2.x - lg.position.x, wp2.z - lg.position.z) < 0.4;
+          if (wp2 && (m2 === 0 || near)) {
             lc.path.shift();
             if (wp2.sit) { lc.sitting = wp2.sit; lc.sitAt = wp2.seat; lc.sitTotal = wp2.sit; }
           }
           animateCust(lc, dt, m2);
+          if (lc.meal) lc.parts.armL.rotation.x = lc.parts.armR.rotation.x = -1.2;     // both hands for the plate
           if (!lc.happy) lc.parts.head.rotation.y = Math.sin(lc.t * 7) * 0.22;
         }
 
         // gone through the door, or stuck long enough that something is wrong
-        if (!lc.path.length || lc.t > 22 + (lc.sitTotal || 0)) {
+        if (!lc.path.length || lc.t > 22 + (lc.sitAt || lc.meal ? 30 + (lc.sitTotal || 0) : 0)) {
           if (lc.sitAt) lc.sitAt.busy = false;
           scene.remove(lg);
           CS.dispose(lg);

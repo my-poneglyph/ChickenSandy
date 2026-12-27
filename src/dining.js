@@ -102,11 +102,11 @@ window.CS = window.CS || {};
       g.add(CS.box(1.66, 0.22, 0.02, CLOTH, 0, 0.73, 0.63));
       g.add(CS.box(1.66, 0.22, 0.02, CLOTH, 0, 0.73, -0.63));
     }
-    // a candle, and a little vase of flowers
-    g.add(CS.cyl(0.05, 0.05, 0.18, { color: 0xfbf4e2, rough: 0.6 }, 0.3, 0.94, 0, 10));
-    g.add(CS.ball(0.035, 0.05, 0.035, CS.mat({ color: 0xffc46a, basic: true }), 0.3, 1.07, 0));
-    g.add(CS.cyl(0.07, 0.05, 0.16, { color: 0x3a5aa6, rough: 0.3 }, -0.25, 0.92, 0.05, 10));
-    g.add(CS.ball(0.06, 0.06, 0.06, { color: 0xe8546a, rough: 0.6 }, -0.25, 1.04, 0.05));
+    // a candle, and a little vase of flowers, at the back out of the way of the plates
+    g.add(CS.cyl(0.05, 0.05, 0.18, { color: 0xfbf4e2, rough: 0.6 }, 0.1, 0.94, -0.42, 10));
+    g.add(CS.ball(0.035, 0.05, 0.035, CS.mat({ color: 0xffc46a, basic: true }), 0.1, 1.07, -0.42));
+    g.add(CS.cyl(0.07, 0.05, 0.16, { color: 0x3a5aa6, rough: 0.3 }, -0.1, 0.92, -0.42, 10));
+    g.add(CS.ball(0.06, 0.06, 0.06, { color: 0xe8546a, rough: 0.6 }, -0.1, 1.04, -0.42));
     [-1, 1].forEach(function (s) {
       chair(g, s * 1.0, 0, s > 0 ? -Math.PI / 2 : Math.PI / 2);
       D.seats.push({ x: x + s * 1.0, z: z, face: s > 0 ? -Math.PI / 2 : Math.PI / 2, busy: false });
