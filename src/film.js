@@ -101,6 +101,7 @@ window.CS = window.CS || {};
     if (id === 'chef') { c[id] = CS.models.chef(); c[id].cape = cloak(c[id]); makeUp(c[id]); }
     else if (id === 'princess') { c[id] = CS.models.princess(); starryEyes(c[id]); }
     else if (id === 'ufo') c[id] = T.ship();
+    else if (id === 'frogship') { c[id] = CS.models.frogship(); c[id].hand = true; }       // hand: struck with the set when the story is over
     else if (id.indexOf('hand:') === 0) { var a = CS.models.assistant(id.slice(5)); a.group.scale.setScalar(0.8); c[id] = { group: new THREE.Group(), parts: a.parts, hand: true }; c[id].group.add(a.group); }      // a new helper, come to join
     else {
       var m = CS.bossLooks[id]();          // a boss, at story-book size
@@ -370,13 +371,44 @@ window.CS = window.CS || {};
       glide([[1.6, 1.3, 4.6], [0, 1.3, 0], 30], [[-0.7 + Math.sin(t * 0.2) * 0.3, 0.62, 5.6], [0.05, 1.72, 0], 33], E(t, 0.3, 4));
     },
 
+    /* The Big Frog of the Bog gets his ship back, and it is him. */
+    frogship: function (t, dt) {
+      begin('clouds', t > 1.2 ? 'dusk' : undefined);
+      var spin = E(t, 1.0, 4.2), pop = 4.4, after = t - pop, k = E(t, 1.4, 4.2), f, i, z = -0.3;
+      // she conducts it all from the side
+      var m = actor('fairy'), M = m.parts, up = E(t, 0.3, 1.1) * (1 - E(t, 6, 7)); m.group.visible = true; m.group.position.set(-1.75, 0.1 + Math.sin(t * 1.8) * 0.07, -0.1); m.group.rotation.set(0, 0.55, 0);
+      M.armR.rotation.x = -0.4 - up * 1.7 + Math.sin(t * 7) * 0.25 * up; M.armL.rotation.x = -0.2 - up * 0.9; M.jaw.rotation.x = t < 1.2 ? 0.3 : 0.05; M.head.rotation.z = Math.sin(t * 1.2) * 0.06;
+      if (m.boss.anim) m.boss.anim({ state: 'idle', t: t, g: { position: NOWHERE } }, t, 0, STILL);
+      if (after < 0) {
+        f = actor('swamp'); f.group.visible = true; f.group.position.set(0.85, Math.max(0, k * 0.75), z); f.group.rotation.set(0, spin * spin * 25.13, Math.sin(t * 20) * 0.05 * k); f.parts.jaw.rotation.x = k > 0.1 ? 0.5 : 0.05; f.group.scale.set(1 + Math.sin(t * 17) * 0.07 * k, 1 - Math.sin(t * 17) * 0.07 * k, 1);
+      } else {
+        f = actor('frogship'); f.group.visible = true; var s = 0.62 * (1 + Math.exp(-after * 4) * Math.sin(after * 16) * 0.3) * E(after, 0, 0.18);
+        f.group.position.set(0.85, 0.15 + E(after, 0.8, 2) * 0.35 + Math.sin(t * 2) * 0.05, z); f.group.rotation.set(0, -0.5 + Math.sin(t * 0.7) * 0.18, Math.sin(t * 1.4) * 0.05); f.group.scale.setScalar(Math.max(0.01, s)); f.tick(t, E(after, 0.8, 1.4) * 0.6);
+      }
+      for (i = 0; i < 14; i++) { var q = (t * 0.55 + i / 14) % 1, a = i * 0.9 + t * (3 + k * 5), r = after < 0 ? 1.7 - k * 0.6 : 1.3 + q; spark(i, 0.85 + Math.sin(a) * r, q * 2.6, z + Math.cos(a) * r * 0.7, (after < 0 ? k : 1 - E(after, 1, 3) * 0.7) * 0.34 * Math.sin(q * 3.14), [0xfff2c0, 0xffb0f0, 0xb8ffd0][i % 3]); }
+      spark(15, 0.85, 1.2, z + 1, hump(t, pop - 0.45, pop + 0.7) * 6, 0xfff8e0);
+      cue(t, 1.0, function () { CS.audio.spell(); }); cue(t, 2.8, function () { CS.audio.spell(); }); cue(t, pop, function () { CS.audio.reveal(); }); cue(t, pop + 0.9, function () { CS.audio.fanfare(); });
+      glide([[-0.6, 1.7, 7.0], [-0.4, 1.15, 0], 28], [[0.3, 1.35, 6.0], [0.05, 1.05, 0], 28], E(t, 0.4, 6));
+    },
+    /* And away he goes, with a chef on his back. */
+    voyage: function (t) {
+      begin('space');
+      var f = actor('frogship'), g = f.group, k = E(t, 0, 3.4), roll = Math.sin(t * 0.9) * 0.14, out = E(t, 6, 10), i;
+      g.visible = true; g.rotation.order = 'YXZ'; g.position.set(L(-7, 0, k) + Math.sin(t * 0.7) * 0.25 + out * 1.2, L(-2.4, -0.55, k) + Math.sin(t * 1.3) * 0.12, L(-9, -1.2, k) - out * 2.5); g.rotation.set(0.1 + Math.sin(t * 1.1) * 0.04, L(1.4, 0.75, k), roll); g.scale.setScalar(0.9); f.tick(t, 1);
+      var c = chef({ face: t > 3.6 ? 'open' : 'happy', brow: 0.03, jaw: t > 1 && t < 6 ? Math.abs(Math.sin(t * 6)) * 0.3 : 0.1, cape: true, gust: 0.5 + 0.1 * Math.sin(t * 8), wl: [0, 0, -1.6 - Math.sin(t * 7) * 0.3], wr: [0, 0, 1.6 + Math.sin(t * 7 + 1) * 0.3], blush: 0.6 });
+      V.copy(f.seat).multiplyScalar(0.9).applyEuler(g.rotation); c.group.position.copy(g.position).add(V); c.group.rotation.set(g.rotation.x, g.rotation.y - 0.2, g.rotation.z); c.group.scale.setScalar(0.5);
+      for (i = 0; i < 18; i++) { var u = (t * (0.5 + hash(i) * 0.4) + hash(i * 3)) % 1; spark(i, L(9, -10, u) + hash(i * 5) * 2, (hash(i * 7) - 0.5) * 8, L(-3, -15, hash(i * 11)), 0.2 + hash(i * 13) * 0.4 * Math.sin(u * 3.14), i % 3 ? 0xffffff : 0xffc0f0); }      // the stars going by
+      cue(t, 0.2, function () { CS.audio.dash(); }); cue(t, 1.2, function () { CS.audio.fanfare(); });
+      glide([[1.8, 0.7, 6.5], [-1.6, -0.3, -2], 38], [[0.7, 0.75, 5.6], [0.05, 0.35, -1.2], 33], k);
+    },
+
     /* Everywhere else: stand them up, and let them talk. */
     plain: function (t, dt, pg) {
       var o = pg.o, who = pg.who, where = o.world || pg.def.world || 'farm', hour = o.night ? 'night' : o.dusk ? 'dusk' : undefined, cast = pg.cast, two = cast.length > 1, lovely = o.swoon || o.hearts || pg.moony;
       function scene() {
         begin(where, hour);
         cast.forEach(function (id, i) {
-          var x = pg.dream ? -1.0 : two ? (i ? 0.85 : -0.85) : 0, talking = who === id || (who && who !== 'chef' && who !== 'princess' && id !== 'chef' && id !== 'princess'), jaw = talking && t < 4.5 ? Math.abs(Math.sin(t * 8)) * 0.28 : 0;
+          var x = pg.dream ? -1.0 : two ? (i ? 0.85 : -0.85) : 0, talking = o.says ? o.says === id : who === id || (who && who !== 'chef' && who !== 'princess' && id !== 'chef' && id !== 'princess'), jaw = talking && t < 4.5 ? Math.abs(Math.sin(t * 8)) * 0.28 : 0;
           if (id === 'chef') {
             var a = { x: x, ry: two ? 0.5 : pg.dream ? 0.4 : 0.1, jaw: jaw, cape: true, y: Math.abs(Math.sin(t * 2.6)) * 0.03, wr: [talking ? -0.9 + Math.sin(t * 4) * 0.35 : -0.1, 0, 0.1], head: [0, 0, Math.sin(t * 1.4) * 0.05], face: 'open', blush: 0.5 };
             if (pg.drop && t > 2.2) { var f = E(t, 2.2, 2.9); a.rz = 1.38 * f; a.rx = -0.35 * f; a.y = 0.5 * f; a.x = x + 0.5 * f; a.face = 'love'; a.blush = 1.8; a.wl = [-1.6, 0, -1.2]; a.wr = [-0.8, 0, 0.9]; cue(t, 2.85, function () { CS.audio.bossStomp(); }); }

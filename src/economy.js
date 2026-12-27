@@ -46,6 +46,7 @@ window.CS = window.CS || {};
       stock: {},        // partId -> how many bought but not yet placed
       staff: [],        // [{ kind, training: [id, ...] }]
       layout: null,     // CS.layout.serialize()
+      route: 2,         // which order the lands came in when this was saved
       career: { days: 0, served: 0, earned: 0, tips: 0, best: 0 },
       bosses: [],       // ids of the bosses fed, first time round
       decor: { floor: null, wall: null },   // which owned floor and wallpaper are on show
@@ -62,6 +63,19 @@ window.CS = window.CS || {};
   function fromDays(s, day) {
     s.reached = s.at = day <= 4 ? Math.max(1, day) : day <= 8 ? day + 1 : 11;
     for (var n = 1; n < s.reached; n++) if (!CS.isBossLevel(n)) s.done[n] = 1;
+  }
+
+  /* Stella Maris and King Gobstopper changed places on the road. A shop from
+     before that keeps the eggs it found in each land, is told both tales in
+     the right place, and, if it had got past the fourth boss, is credited
+     with Stella: her helpers are wanted from there on. */
+  function reroute(s) {
+    s.seen = s.seen.filter(function (x) { return s.reached > 25 || !/^[am][34]$/.test(x); }).map(function (x) {
+      return x.replace(/^(egg|chest)([34])(?=-|$)/, function (m, k, i) { return k + (7 - i); });
+    });
+    if (s.reached <= 20 || s.bosses.indexOf('starfish') >= 0) return;
+    s.bosses.push('starfish');
+    if (s.owned.indexOf('trophy-starfish') < 0) s.owned.push('trophy-starfish');
   }
 
   function skillDef(id) {
@@ -112,6 +126,7 @@ window.CS = window.CS || {};
       s.owned = (d.owned || []).filter(upgrade);
       s.bosses = (d.bosses || []).filter(function (id) { return typeof id === 'string'; });
       s.stock = d.stock && typeof d.stock === 'object' ? d.stock : {};
+      if (d.route !== 2) reroute(s);
       if (d.decor && typeof d.decor === 'object') {
         ['floor', 'wall'].forEach(function (k) {
           if (s.owned.indexOf(d.decor[k]) >= 0) s.decor[k] = d.decor[k];

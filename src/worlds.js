@@ -131,8 +131,8 @@ window.CS = window.CS || {};
         id: 'swamp', look: 'swamp', css: '#8ab04a', pron: 'him',
         name: 'The Big Frog of the Bog', title: 'Old Mirebelly, Baron of the Bulrushes',
         story: [
-          'Old Mirebelly, the Big Frog of the Bog, is the biggest frog in the valley, and nine tenths of him is tummy. He has been sitting on the only road out of the valley since before there was a road.',
-          'He will move when he is full. Nobody has ever found out when that is.'
+          'Old Mirebelly, the Big Frog of the Bog, is the biggest frog in the valley, and nine tenths of him is tummy. He says he was not always a frog. He says there was a fairy, and a wand, and a misunderstanding about some roses.',
+          'Nobody believes him. He sits by the only jetty in the valley, and he will move when he is full.'
         ],
         quirk: { name: 'Mudslinger', text: 'He flings mud when he is excited, and buries a station for a few seconds. Big, saucy plates.' },
         seconds: 210, courses: 9, atOnce: 3, limit: [100, 86],
@@ -336,7 +336,7 @@ window.CS = window.CS || {};
         name: 'Madame Gossamer', title: 'The Fairy Godmother of Second Helpings',
         story: [
           'Madame Gossamer has granted nine thousand wishes and not one person has ever wished HER a nice dinner.',
-          'She can lift you to the stars, dear. Of course she can. But she is not flapping all that way on an empty stomach.'
+          'And now she has heard the news: ' + PRINCESS + ', her own little girl, has been stolen away across the galaxy. She has a plan. It is a big plan, it is a green plan, and she cannot magic it on an empty stomach.'
         ],
         quirk: { name: 'Three Wishes', text: 'She wants everything: toppings, sauces, sides and cups. Her wand turns the odd station into sparkles.' },
         seconds: 230, courses: 14, atOnce: 4, limit: [96, 82],
@@ -352,7 +352,7 @@ window.CS = window.CS || {};
     /* ----------------------------------------------------------- 12 */
     {
       id: 'galaxy', name: 'The Gravy Way', kind: 'Galaxy', css: '#9a6aff',
-      tag: 'The last island, out past the sky. She is here.',
+      tag: 'Another world, all the way across the galaxy. She is here.',
       look: { ground: 0x8a7ac0, path: 0xb8b0e0, sea: 0x0a0820, seaGlow: 0,
         sky: 0xc0a8ff, key: 0xd0c0ff, clear: 0x080618, tint: 0.55, space: true,
         wood: 0xd0c8f0, top: 0xf0ecff, accent: 0x6a2ad8, cream: 0x9affe8, floor: 0xdcd4ff,
@@ -377,6 +377,7 @@ window.CS = window.CS || {};
         trophy: { id: 'trophy-alien', name: 'The Best Chef in the Universe', blurb: 'Customers wait 8% longer, tips are 10% bigger and fryers cook 5% faster.', mod: { patience: 1.08, tips: 1.10, fryCook: 0.95 } }
       },
       arrive: [['princess', 'Biscuit? Biscuit, is that your fryer I can smell? I KNEW you would come!'],
+        ['', 'Down through the strange stars came a big green spaceship. It landed on Zorp\'s own world with a splat, and said "Glorp".', { cast: ['swamp'], night: true }],
         ['chef', 'Princess! Do not move! Well, you are in a bubble. But do not worry! I have hot oil and a dream!']]
     }
   ];
@@ -387,7 +388,7 @@ window.CS = window.CS || {};
      *place in the journey*, not to the boss, so when the order changes the
      feasts are handed along with it: the second boss is always the second
      hardest, whoever it is.                                                */
-  var ROUTE = ['farm', 'city', 'swamp', 'candy', 'beach', 'forest', 'desert', 'ice', 'thunder', 'fire', 'clouds', 'galaxy'];
+  var ROUTE = ['farm', 'city', 'swamp', 'beach', 'candy', 'forest', 'desert', 'ice', 'thunder', 'fire', 'clouds', 'galaxy'];
   var FEAST = ['seconds', 'courses', 'atOnce', 'limit', 'friesChance', 'cupChance', 'twoCupChance', 'maxTop', 'maxSauce', 'tops', 'sauces', 'cups', 'bounty', 'xp'];
   var feasts = CS.WORLDS.map(function (w) { var f = {}; FEAST.forEach(function (k) { f[k] = w.boss[k]; }); return f; });
   CS.WORLDS = ROUTE.map(function (id) { return CS.WORLDS.filter(function (w) { return w.id === id; })[0]; });
@@ -435,7 +436,7 @@ window.CS = window.CS || {};
     if (LEARN[n] !== undefined) {
       l = clone(CS.LEVELS[LEARN[n]]);
     } else {
-      var k = ((w.index - 2) * 4 + spot) / 39;            // 0 on the beach .. 1 at the edge of everything
+      var k = ((w.index - 2) * 4 + spot) / 39;            // 0 in the swamp .. 1 at the edge of everything
       var late = w.index >= 4;
       l = {
         tag: w.tag,
@@ -524,7 +525,7 @@ window.CS = window.CS || {};
   CS.FINALE = [
     ['Emperor Zorp', 'Zorp is... full. Zorp has never been full. It is warm. Zorp is sorry about the princess. Please take back princess. P-please.', { world: 'galaxy', cast: ['alien'] }],
     ['', 'The bubble went pop. And down she floated, rosy and round and radiant, with starlight in her feathers.', { world: 'galaxy', cast: ['princess'], sparkle: true }],
-    ['princess', 'You crossed twelve lands. You fed a dragon. You are the bravest chef I ever met, Biscuit. And the best.', { world: 'galaxy', cast: ['chef', 'princess'], hearts: true }],
+    ['princess', 'You crossed three great lands, an ocean and a galaxy. You flew here in a FROG. You are the bravest chef I ever met, Biscuit. And the best.', { world: 'galaxy', cast: ['chef', 'princess'], hearts: true }],
     ['chef', 'Princess, I... I only... you are so... *deep breath* ...Are you hungry? I made you a sandwich. I made it at the farm. I have been keeping it warm.', { world: 'galaxy', cast: ['chef', 'princess'], hearts: true }],
     ['princess', 'I have been thinking about that sandwich for twelve whole worlds. *takes a bite* ...Share it with me?', { world: 'galaxy', cast: ['chef', 'princess'], hearts: true }],
     ['', 'So they did. And if you listen on a quiet night, you can still hear Biscuit\'s fryer singing somewhere over the isles, and two chickens laughing. THE END. (Every island is still open for lunch.)', { world: 'farm', cast: ['chef', 'princess'], hearts: true, sparkle: true }]

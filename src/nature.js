@@ -474,23 +474,39 @@ window.CS = window.CS || {};
   }
 
   /* ----------------------------------------------------------------- water */
+  /* The ocean's own waves: three sets of swell rolling the same way across
+     the world, long ones for the whole map and short ones for close to. x is
+     how high the water stands, y the white along the top. Both the open sea
+     and the shallows ask this, so a wave runs from one into the other. */
+  var SWELL = [
+    'vec2 csSwell(vec2 p, float near) {',
+    '  vec4 a = texture2D(csNoise, p * 0.0052), b = texture2D(csNoise, p * 0.023 - csTime * vec2(0.006, 0.002)), c = texture2D(csNoise, p * 0.17 - csTime * vec2(0.03, 0.01));',
+    '  float w = a.r * 9.0 + b.r * 2.6 + a.g * 1.6, s1 = sin(dot(p, vec2(0.95, 0.31)) * 0.62 - csTime * 1.15 + w) * 0.5 + 0.5, s2 = sin(dot(p, vec2(0.84, -0.54)) * 1.15 - csTime * 1.7 + w * 1.4) * 0.5 + 0.5, s3 = sin(dot(p, vec2(0.78, 0.62)) * 2.7 - csTime * 2.7 + w * 2.0) * 0.5 + 0.5;',
+    '  float k = smoothstep(0.28, 0.66, b.a); s1 = s1 * s1 * mix(0.35, 1.0, k); s2 = s2 * s2 * (1.15 - k); s3 *= s3 * near;',
+    '  float top = smoothstep(0.6, 0.95, s1) + smoothstep(0.72, 1.0, s2) * 0.7 + smoothstep(0.8, 1.0, s3 * (0.6 + c.r * 0.6)) * 0.45;',
+    '  return vec2(s1 * 0.55 + s2 * 0.32 + s3 * 0.2, top * smoothstep(0.4, 0.66, c.r * 0.6 + c.g * 0.4) * (0.42 + 0.58 * near));',
+    '}', ''].join('\n');
   var SEA = [
     'vec2 wq = vW.xz; vec4 w1 = texture2D(csNoise, wq * 0.021 + csTime * vec2(0.006, 0.004)), w2 = texture2D(csNoise, wq * 0.067 - csTime * vec2(0.011, -0.006)), w3 = texture2D(csNoise, wq * 0.19 + csTime * vec2(-0.02, 0.016));',
     'csH = w1.r * 0.5 + w2.r * 0.32 + w3.g * 0.18; float crest = smoothstep(0.56, 0.74, w2.a * 0.55 + w3.r * 0.45) * smoothstep(0.35, 0.75, w1.r);',
     'diffuseColor.rgb *= 0.62 + csH * 0.75; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.5 + vec3(0.22), crest * csFoam * smoothstep(170.0, 60.0, length(vViewPosition)));', ''].join('\n');
+  var ROLL = [
+    'float far = length(vViewPosition), nearK = smoothstep(70.0, 18.0, far); vec2 sw = csSwell(vW.xz, nearK); vec4 w1 = texture2D(csNoise, vW.xz * 0.012 + csTime * vec2(0.003, 0.002)), w3 = texture2D(csNoise, vW.xz * 0.19 + csTime * vec2(-0.02, 0.016));',
+    'csH = sw.x * 0.85 + w3.g * 0.15 * nearK; diffuseColor.rgb *= 0.5 + sw.x * 0.85 + (w1.r - 0.5) * 0.5; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.8, 1.35, 1.25) + vec3(0.01, 0.05, 0.05), smoothstep(0.25, 0.8, sw.x));',
+    'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.93, 0.96), clamp(sw.y * (0.35 + smoothstep(0.42, 0.7, w3.r * 0.5 + w3.g * 0.5) * 0.9), 0.0, 1.0) * csFoam);', ''].join('\n');
   function sea(o) {
     o = o || {};
     var m = new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0 });
     m.envMapIntensity = 0.5;
     var foam = { value: o.foam == null ? 0.6 : o.foam };
     m.userData.foam = foam;
-    m.customProgramCacheKey = function () { return 'cssea'; };
+    m.customProgramCacheKey = function () { return 'cssea' + (o.swell ? 'w' : ''); };
     m.onBeforeCompile = function (s) {
       s.uniforms.csNoise = noise(); s.uniforms.csTime = U.time; s.uniforms.csFoam = foam;
       s.vertexShader = 'varying vec3 vW;\n' + splice(s.vertexShader, 'begin_vertex', WORLD_V);
-      var f = 'uniform float csFoam; varying vec3 vW;\n' + HEAD.replace('varying vec4 vL;', '') + s.fragmentShader;
-      f = splice(f, 'color_fragment', SEA);
-      s.fragmentShader = splice(f, 'normal_fragment_maps', 'normal = csBump(normal, -vViewPosition, csH, 1.5 * smoothstep(130.0, 25.0, length(vViewPosition)));');
+      var f = 'uniform float csFoam; varying vec3 vW;\n' + HEAD.replace('varying vec4 vL;', '') + (o.swell ? SWELL : '') + s.fragmentShader;
+      f = splice(f, 'color_fragment', o.swell ? ROLL : SEA);
+      s.fragmentShader = splice(f, 'normal_fragment_maps', 'normal = csBump(normal, -vViewPosition, csH, ' + (o.swell ? '1.3 * smoothstep(60.0, 10.0, length(vViewPosition))' : '1.5 * smoothstep(130.0, 25.0, length(vViewPosition))') + ');');
     };
     return m;
   }
@@ -550,13 +566,20 @@ window.CS = window.CS || {};
     };
     return m;
   }
-  /* Clear water over sand, and the surf running up it: uv.y is the depth. */
+  /* Clear water: sand, weed and dancing light on the bottom, all of it going
+     turquoise and then blue as the bed drops away, and the surf running in.
+     uv.x is how far offshore it is, uv.y how deep. */
   function shallows() {
     return shader({}, FLAT_V, [
-      'varying vec2 vU; varying vec3 vW; void main() { float n = texture2D(csNoise, vW.xz * 0.09 + csTime * 0.01).r, g = texture2D(csNoise, vW.xz * 0.33 - csTime * 0.02).g, d = vU.y;',
-      'if (d < -0.12) discard; float e = d + (n - 0.5) * 0.4, w = fract(e * 2.0 + csTime * 0.11); float line = smoothstep(0.0, 0.12, w) * smoothstep(0.5, 0.12, w) * smoothstep(0.3, 0.62, g) * smoothstep(0.95, 0.35, e);',
-      'float lip = smoothstep(0.17, 0.02, d + (g - 0.5) * 0.16), f = clamp(line * 0.8 + lip, 0.0, 1.0); float sh = smoothstep(1.05, 0.1, d) * 0.62;',
-      'gl_FragColor = vec4(mix(vec3(0.1, 0.55, 0.56) * (0.8 + n * 0.5), vec3(1.12), f), max(sh, f * 0.9)); OUT; }'].join('\n'));
+      SWELL,
+      'varying vec2 vU; varying vec3 vW; void main() { float d = vU.y; if (d < -0.1) discard; vec2 p = vW.xz; vec4 n = texture2D(csNoise, p * 0.09 + csTime * 0.008), g = texture2D(csNoise, p * 0.33 - csTime * 0.02), f = texture2D(csNoise, p * 0.071), q = texture2D(csNoise, p * 0.62);',
+      'float far = length(vW - cameraPosition), nearK = smoothstep(70.0, 18.0, far), dd = max(d, 0.0); vec2 sw = csSwell(p, nearK), bend = (n.rg - 0.5) * 0.1;',
+      'float rip = sin((p.x * 0.7 + p.y * 1.5 + f.r * 7.0) * 4.6) * 0.5 + 0.5; vec3 bed = vec3(0.80, 0.66, 0.40) * (0.78 + q.r * 0.34 + rip * 0.12 * nearK);',
+      'bed = mix(bed, vec3(0.07, 0.22, 0.13) * (0.6 + q.g * 0.8), smoothstep(0.55, 0.68, f.a + (q.r - 0.5) * 0.16) * smoothstep(0.35, 0.9, dd) * 0.8);',
+      'float l1 = texture2D(csNoise, p * 0.115 + bend + csTime * vec2(0.012, 0.007)).b, l2 = texture2D(csNoise, p * 0.142 - bend - csTime * vec2(0.009, 0.013)).b; bed += vec3(0.5, 0.52, 0.36) * smoothstep(0.2, 0.0, min(l1, l2) + 0.03) * exp(-dd * 0.55) * smoothstep(0.05, 0.4, dd) * (0.25 + 0.75 * nearK);',
+      'vec3 see = exp(-dd * vec3(1.9, 0.5, 0.42)), wat = mix(vec3(0.05, 0.56, 0.56), vec3(0.012, 0.15, 0.30), smoothstep(0.9, 3.6, dd)); vec3 c = bed * see + wat * (1.0 - see); c *= 0.84 + sw.x * 0.42;',
+      'float s = vU.x + 0.45, w = fract(s * 0.5 + csTime * 0.15 + n.r * 0.9), line = smoothstep(0.0, 0.07, w) * smoothstep(0.34, 0.07, w) * smoothstep(3.8, 1.2, s) * smoothstep(0.36, 0.6, g.g * 0.6 + g.r * 0.4), lip = smoothstep(0.12, 0.0, d + (g.g - 0.5) * 0.12);',
+      'float foam = clamp(line * 0.75 + lip + sw.y * smoothstep(0.7, 2.4, dd) * 0.5, 0.0, 1.0); gl_FragColor = vec4(mix(c, vec3(1.05), foam), 1.0 - smoothstep(2.3, 4.9, d)); OUT; }'].join('\n'));
   }
   /* space() with a soft edge, to hang in an ordinary sky. */
   function nebula(deep, glow) {

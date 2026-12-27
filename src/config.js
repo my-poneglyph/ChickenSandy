@@ -175,7 +175,7 @@ window.CS = window.CS || {};
      Hot sauce waits for the dragon: it is hers, and she only parts with it
      once she has been fed (level 50), so it turns up on the island after.
      And nobody asks for a sauce on the side until the helper who fills that
-     cup can be hired: Squish and Barnaby come from Stella Maris (level 25),
+     cup can be hired: Squish and Barnaby come from Stella Maris (level 20),
      Cinder from the dragon.
      `how` is the line that teaches it. season.js has its own for November. */
   CS.UNLOCKS = [
@@ -186,8 +186,8 @@ window.CS = window.CS || {};
     { id: 'mayo',     at: 8,  st: ['M'],      name: 'Mayo',          how: 'Squeeze the bottle onto a sandwich, just like adding a topping.' },
     { id: 'tomato',   at: 11, st: ['O'],      name: 'Tomato',        how: 'One more topping for the pile. Read the ticket twice.' },
     { id: 'bbq',      at: 12, st: ['Q'],      name: 'BBQ sauce',     how: 'A second bottle on the back wall. Some sandwiches want two sauces now.' },
-    { id: 'ketchup',  at: 26, st: ['U', 'Y'], name: 'Ketchup cups',  how: 'Take a cup, fill it at the ketchup bottle, then add it to the plate. Squish can do this for you: hire him in the shop.' },
-    { id: 'cup:bbq',  at: 27, st: ['Q'],      name: 'BBQ cups',      how: 'Fill a cup at the BBQ bottle too. Two cups on a ticket means two cups on the plate. Barnaby fills these.' },
+    { id: 'ketchup',  at: 21, st: ['U', 'Y'], name: 'Ketchup cups',  how: 'Take a cup, fill it at the ketchup bottle, then add it to the plate. Squish can do this for you: hire him in the shop.' },
+    { id: 'cup:bbq',  at: 22, st: ['Q'],      name: 'BBQ cups',      how: 'Fill a cup at the BBQ bottle too. Two cups on a ticket means two cups on the plate. Barnaby fills these.' },
     { id: 'hot',      at: 51, st: ['H'],      name: 'Hot sauce',     how: 'Ignatia\'s own recipe, straight from the dragon. Squeeze it on like the others.' },
     { id: 'cup:hot',  at: 53, st: ['H'],      name: 'Hot sauce cups', how: 'Hot sauce comes in cups now as well.' }
   ];
