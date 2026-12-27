@@ -8,8 +8,8 @@
    in the HUD; the glares, splats and beams that put a station out of action;
    and the camera work for the reveal and the victory.
 
-   Two of the models live here, the dragon and the Shadow Rooster; the other
-   ten are in bossmodels.js and register themselves in CS.bossLooks. Like
+   One of the models lives here, the dragon; the other
+   eleven are in bossmodels.js and register themselves in CS.bossLooks. Like
    everything else they are built in code from smooth primitives, then baked
    so a boss costs a few dozen draw calls rather than a few hundred. Each is
    about five and a half units tall -- around five times a customer -- so it
@@ -215,87 +215,8 @@ window.CS = window.CS || {};
     return { group: g, parts: P, scale: 1.08, arrive: 'fly', lightColor: 0xff8a3a, lightY: 3.0 };
   }
 
-  /* ============================================================= ROOSTER */
-  function rooster() {
-    var g = new THREE.Group(), P = {};
-    var PLUME = { color: 0x2b2340, rough: 0.4, metal: 0.35 }, PLUME_L = { color: 0x46386a, rough: 0.45, metal: 0.25 };
-    var IRID = { color: 0x2f8a5e, rough: 0.3, metal: 0.55 }, COMB = { color: 0xd8283a, rough: 0.5 };
-    var BEAK = { color: 0xf0b030, rough: 0.35 }, LEG = { color: 0xc9b26a, rough: 0.6 };
-    var CAPE_OUT = { color: 0x1a1422, rough: 0.7, side: true }, CAPE_IN = { color: 0x8a1424, rough: 0.7, side: true };
-    var GOLD = { color: 0xf2bf3e, rough: 0.3, metal: 0.85 };
-    P.eyeMat = glow(0x7dff6a);
-
-    [-1, 1].forEach(function (s) {
-      strut(g, [s * 0.45, 1.2, 0], [s * 0.5, 0.15, 0.1], 0.12, 0.1, LEG);
-      [-0.45, 0, 0.45].forEach(function (a) {
-        strut(g, [s * 0.5, 0.1, 0.1], [s * 0.5 + Math.sin(a) * 0.5, 0.05, 0.1 + Math.cos(a) * 0.5], 0.06, 0.04, LEG);
-      });
-      strut(g, [s * 0.5, 0.35, 0.05], [s * 0.5, 0.3, -0.3], 0.05, 0.02, LEG);
-    });
-
-    var body = P.body = pivot(g, 0, 1.1, 0);
-    add(body, CS.ball(1.15, 1.2, 1.05, PLUME, 0, 1.05, -0.1));
-    add(body, CS.ball(0.9, 0.95, 0.72, PLUME_L, 0, 1.2, 0.45));
-    var tail = P.tail = pivot(body, 0, 1.3, -0.95);
-    var H = CS.plumage, C = new CS.nature.Cards(), NIGHT = 0x4a3c74, i;
-    for (i = 0; i < 15; i++) {                                    // sickle feathers, arching over and down
-      var fa = (i - 7) * 0.17, hi = i % 2;
-      H.feather(C, [Math.sin(fa) * 0.15, 0, hi * 0.06], [Math.sin(fa) * 1.1, 1, -0.75 + Math.abs(fa) * 0.3], [Math.sin(fa) * 0.4, 0.6, 1], 0.26, 2.7 - Math.abs(fa) * 0.5 - hi * 0.4, 0, H.lin([0x3fae7a, 0x5a4a94, 0x2f8a8e][i % 3]), -0.32, 6);
-    }
-    add(tail, H.mesh(C.geometry(), CS.nature.plume()));
-    H.coat(body, [0, 1.05, -0.1], [1.16, 1.21, 1.06], NIGHT, { rows: 11, a0: 0.5, a1: 2.8, w: 0.14, len: 0.36 });
-    H.coat(body, [0, 1.2, 0.45], [0.91, 0.96, 0.73], 0x6a58a4, { rows: 9, a0: 0.4, a1: 2.6, w: 0.12, len: 0.3, skip: function (a) { return Math.abs(a) > 1.5; } });
-    H.coat(body, [0, 2.3, 0.25], [0.57, 0.64, 0.52], 0x3f9a78, { rows: 7, a0: 0.5, a1: 2.9, w: 0.085, len: 0.3 });
-    var cape = add(body, CS.shell(1.32, 1.5, 1.2, CAPE_OUT, Math.PI, Math.PI, 0.25, 1.35));
-    cape.position.set(0, 1.25, -0.05);
-    var lining = add(body, CS.shell(1.26, 1.44, 1.14, CAPE_IN, Math.PI, Math.PI, 0.25, 1.35));
-    lining.position.set(0, 1.25, -0.05);
-    [-1, 1].forEach(function (s) {
-      var c = add(body, CS.cone(0.3, 1.0, CAPE_IN, s * 0.62, 2.4, -0.3, 4));
-      c.rotation.z = -s * 0.35; c.rotation.x = -0.2; c.scale.z = 0.25;
-    });
-    napkin(body, 0.85, 0.65, 0, 2.05, 0.92, -0.4);
-
-    ['armL', 'armR'].forEach(function (id, i) {
-      var s = i ? 1 : -1;
-      var w = P[id] = pivot(body, s * 1.02, 1.6, -0.05);
-      add(w, CS.ball(0.32, 0.85, 0.85, PLUME, 0, -0.38, -0.1));
-      var wc = new CS.nature.Cards();
-      for (var k = 0; k < 8; k++) H.feather(wc, [s * 0.12, -0.85 + k * 0.02, 0.5 - k * 0.15], [s * 0.05, -1, -0.1 - k * 0.1], [s, 0.2, 0], 0.15, 0.75, 0, H.lin(k % 2 ? 0x3fae7a : 0x2f8a6e), 0.06, 3);
-      add(w, H.mesh(wc.geometry(), CS.nature.plume()));
-      H.coat(w, [0, -0.38, -0.1], [0.33, 0.86, 0.86], NIGHT, { rows: 9, a0: 0.3, a1: 2.7, w: 0.12, len: 0.32 });
-    });
-
-    add(body, CS.ball(0.55, 0.62, 0.5, PLUME_L, 0, 2.3, 0.25));
-    var head = P.head = pivot(body, 0, 2.95, 0.42);
-    add(head, CS.ball(0.52, 0.5, 0.5, PLUME, 0, 0, 0));
-    H.coat(head, [0, 0, 0], [0.53, 0.51, 0.51], NIGHT, { rows: 8, a0: 0.3, a1: 2.7, w: 0.06, len: 0.17, skip: function (a, t) { return Math.abs(a) < 0.75 && t > 0.9; } });
-    [[-0.28, 0.42, 0.16], [-0.1, 0.55, 0.2], [0.08, 0.62, 0.22], [0.25, 0.55, 0.2], [0.4, 0.4, 0.15]].forEach(function (c) {
-      add(head, CS.ball(c[2], c[2] * 1.15, 0.1, COMB, 0, c[1], c[0]));
-    });
-    var crown = add(head, CS.torus(0.32, 0.05, 0, GOLD, 0, 0.38, -0.28)); crown.rotation.x = Math.PI / 2 - 0.3;
-    for (var cpt = 0; cpt < 5; cpt++) {
-      var ca = cpt / 5 * Math.PI * 2;
-      add(head, CS.cone(0.05, 0.16, GOLD, Math.sin(ca) * 0.3, 0.5, -0.28 + Math.cos(ca) * 0.3, 4));
-    }
-    [-1, 1].forEach(function (s) {
-      var e = add(head, new THREE.Mesh(CS.ball(1, 1, 1).geometry, P.eyeMat));
-      e.position.set(s * 0.28, 0.12, 0.36); e.scale.set(0.1, 0.09, 0.06);
-      var lid = add(head, CS.box(0.22, 0.06, 0.12, PLUME, s * 0.28, 0.22, 0.38)); lid.rotation.z = s * 0.4;
-    });
-    add(head, CS.torus(0.13, 0.025, 0, GOLD, 0.28, 0.12, 0.43));        // a monocle
-    strut(head, [0.4, 0.05, 0.42], [0.55, -0.6, 0.35], 0.01, 0.01, GOLD);
-    var beak = add(head, CS.cone(0.17, 0.52, BEAK, 0, -0.02, 0.66, 10)); beak.rotation.x = Math.PI / 2;
-    var jaw = P.jaw = pivot(head, 0, -0.1, 0.36);
-    var low = add(jaw, CS.cone(0.12, 0.38, BEAK, 0, -0.02, 0.2, 10)); low.rotation.x = Math.PI / 2; low.scale.y = 0.6;
-    [-1, 1].forEach(function (s) { add(head, CS.ball(0.1, 0.18, 0.08, COMB, s * 0.08, -0.38, 0.42)); });
-    P.mouth = pivot(head, 0, -0.06, 0.8);
-    P.eyes = pivot(head, 0, 0.12, 0.42);
-    return { group: g, parts: P, scale: 1.14, arrive: 'drop', lightColor: 0x9dff8a, lightY: 3.8, eyeHex: 0x7dff6a };
-  }
-
-  /* Shared with bossmodels.js, which adds its ten to LOOKS. */
-  var LOOKS = CS.bossLooks = { dragon: dragon, rooster: rooster };
+  /* Shared with bossmodels.js, which adds the others to LOOKS. */
+  var LOOKS = CS.bossLooks = { dragon: dragon };
   CS.bossKit = { add: add, glow: glow, strut: strut, membrane: membrane, fork: fork, knife: knife, napkin: napkin, pivot: pivot, SILVER: SILVER };
 
   /* ----------------------------------------------------------- the HUD */
@@ -630,9 +551,6 @@ window.CS = window.CS || {};
           var n = worldOf(P.nose);
           cloud(n.x, n.y, n.z, 1, { color: 0x4a4048, size: 0.35, spread: 0.2, rise: 1.0, life: 1.6, opacity: 0.5 });
         }
-      } else if (def.look === 'rooster') {
-        P.tail.rotation.y = Math.sin(B.t * 0.7) * 0.1;
-        if (B.state === 'glare') eyeK = 2.2;
       }
       if (m.anim) m.anim(B, B.t, dt, { cloud: cloud, worldOf: worldOf });
       if (P.eyeMat) P.eyeMat.color.copy(CS.linear(m.eyeHex || (def.look === 'dragon' ? 0xffb21e : 0xffe27a))).multiplyScalar(eyeK);
@@ -721,12 +639,29 @@ window.CS = window.CS || {};
     var h = Math.max(0.6, st.topY + 0.12);
     var rock = CS.box(CS.TILE * 0.98, h, CS.TILE * 0.98, { color: G.block || 0x8f8a85, rough: G.block ? 0.4 : 1.0, opacity: G.block ? 0.8 : 0.88 }, st.x, h / 2, st.z);
     rock.castShadow = false;
+    if (G.ghost) rock.add(littleGhost(h / 2));
     scene.add(rock);
     st.stoned = G.dur;
     stones.push({ st: st, m: rock, hex: G.block || 0x9a948c });
     CS.fx.burst(st.x, st.topY + 0.4, st.z, 18, { color: hue, life: 0.6, vy: 2.2 });
     var nm = st.def && st.def.name ? st.def.name : st.type;
     CS.ui.toast(B.def.name.toUpperCase() + ' ' + (G.verb || 'TURNED THE') + ' ' + nm.toUpperCase() + ' ' + (G.tail || 'TO STONE!'), 'bad');
+  }
+
+  /* The Count's friend, who has come to sit on whatever you needed. */
+  function littleGhost(y) {
+    var g = new THREE.Group(), W = { color: 0xf8f4ff, rough: 0.6, emissive: 0x4a4460 }, INK = { color: 0x35264e, rough: 0.2 }, ROSE = { color: 0xffa8cc, rough: 0.8 };
+    add(g, CS.ball(0.42, 0.52, 0.38, W, 0, 0.62, 0)); add(g, CS.ball(0.46, 0.36, 0.42, W, 0, 0.34, 0));
+    for (var k = 0; k < 7; k++) { var a = k / 7 * 6.283; add(g, CS.ball(0.17, 0.15, 0.17, W, Math.sin(a) * 0.32, 0.12, Math.cos(a) * 0.29)); }
+    [-1, 1].forEach(function (s) {
+      add(g, CS.ball(0.13, 0.09, 0.1, W, s * 0.45, 0.52, 0.12)).rotation.z = s * 0.5;
+      add(g, CS.ball(0.055, 0.085, 0.03, INK, s * 0.14, 0.74, 0.35)); add(g, CS.ball(0.07, 0.04, 0.025, ROSE, s * 0.25, 0.62, 0.335));
+    });
+    add(g, CS.ball(0.04, 0.035, 0.02, INK, 0, 0.62, 0.385));
+    CS.melt(g); CS.bake(g);
+    g.traverse(function (o) { o.castShadow = false; });
+    g.position.y = y; g.scale.setScalar(1.25);
+    return g;
   }
 
   function updateBeams(dt) {

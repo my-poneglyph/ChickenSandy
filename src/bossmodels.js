@@ -1,5 +1,5 @@
-/* Ten of the twelve bosses, built in code (the dragon and the Shadow Rooster
-   are in bosses.js with the machinery that moves them all).
+/* Eleven of the twelve bosses, built in code (the dragon is in bosses.js 
+   with the machinery that moves them all).
 
    Every builder fills in the same few pivots -- body, head, jaw, armL, armR,
    mouth -- so one set of reactions drives a flock of hens, a starfish and an
@@ -310,6 +310,72 @@ window.CS = window.CS || {};
       anim: function (B, t, dt, k) {
         talk(P.jaw.rotation.x); twinkle[0](t); twinkle[1](t + 1.3);
         if (Math.random() < dt * 1.2) { var p = B.g.position; k.cloud(p.x + (Math.random() - 0.5) * 3, 0.4, p.z + 1.2, 1, { color: 0xd8ecb0, size: 0.3, spread: 0.3, rise: 0.8, life: 1.2, opacity: 0.35 }); }
+      } };
+  };
+
+  /* ------------------------------------------------ COUNT PLUMWING
+     A fruit bat, and mostly fluff: a head as big as the rest of him, ears
+     bigger still, and two very small fangs he is very proud of. */
+  LOOKS.bat = function () {
+    var R = rig(), g = R.g, P = R.P;
+    var FUR = { color: 0x9a5ce6, tex: 'fluff', rough: 0.92 }, FUR_L = { color: 0xe2c8ff, tex: 'fluff', rough: 0.92 }, DARK = { color: 0x6a38b4, rough: 0.75 };
+    var SKIN = { color: 0x8248d2, rough: 0.6, side: true }, PINK = { color: 0xffa6cc, rough: 0.75 }, CAPE = { color: 0x35205c, rough: 0.7, side: true }, LINING = { color: 0xe0457e, rough: 0.7, side: true };
+    var body = P.body = pivot(g, 0, 0.55, 0);
+    add(body, CS.ball(1.12, 1.15, 1.0, FUR, 0, 1.05, 0)); add(body, CS.ball(0.95, 0.75, 0.85, FUR, 0, 0.6, 0.02)); add(body, CS.ball(0.8, 0.86, 0.5, FUR_L, 0, 0.92, 0.62));
+    P.feet = [-1, 1].map(function (s) {
+      var f = pivot(body, s * 0.42, 0.05, 0.25); add(f, CS.ball(0.27, 0.2, 0.36, DARK, 0, -0.05, 0.12)); [-0.13, 0, 0.13].forEach(function (x) { add(f, CS.ball(0.085, 0.085, 0.12, DARK, x, -0.1, 0.42)); });
+      return f;
+    });
+    // the wings: a long arm, three fingers and a skin that sags between them
+    P.wings = [-1, 1].map(function (s) {
+      var w = pivot(body, s * 0.62, 1.75, -0.6), tips = [[s * 1.35, 1.35, 0], [s * 2.75, 0.75, -0.05], [s * 2.55, -0.55, 0], [s * 1.5, -1.25, 0.05], [s * 0.15, -1.15, 0.05]];
+      K.membrane(w, [[0, 0, 0]].concat(tips), SKIN);
+      strut(w, [0, 0, 0], tips[0], 0.13, 0.1, FUR); strut(w, tips[0], tips[1], 0.1, 0.035, FUR);
+      [2, 3].forEach(function (k) { strut(w, [0, 0, 0.02], tips[k], 0.07, 0.03, DARK); });
+      add(w, CS.ball(0.13, 0.13, 0.13, FUR, tips[0][0], tips[0][1], 0)); add(w, CS.ball(0.05, 0.05, 0.05, DARK, tips[1][0], tips[1][1], tips[1][2]));
+      return w;
+    });
+    // the cape, with a collar he has ironed specially
+    add(body, CS.shell(1.3, 1.6, 1.2, CAPE, Math.PI, Math.PI, 0.35, 1.3)).position.set(0, 0.75, -0.02);
+    [-1, 1].forEach(function (s) {
+      var c = add(body, CS.ball(0.42, 0.62, 0.07, CAPE, s * 0.82, 2.1, 0.02)); c.rotation.set(0.1, s * 0.75, -s * 0.5);
+      var l = add(body, CS.ball(0.35, 0.54, 0.05, LINING, s * 0.79, 2.1, 0.07)); l.rotation.set(0.1, s * 0.75, -s * 0.5);
+    });
+    ['armL', 'armR'].forEach(function (id, k) {
+      var s = k ? 1 : -1, a = arm(P, id, body, s, 0.98, 1.5, 0.35, FUR, 0.85, 0.2, FUR);
+      if (k) cutlery(a, 'fork', -0.85);
+      else {                                              // and a golden fruit, always
+        var f = P.fruit = pivot(a, 0, -0.98, 0.48), GF = { color: 0xffc62e, rough: 0.2, metal: 0.35, emissive: 0x5a3a00 };
+        add(f, CS.ball(0.33, 0.31, 0.33, GF, 0, 0, 0)); add(f, CS.ball(0.21, 0.25, 0.21, GF, 0, 0.26, 0));
+        strut(f, [0, 0.46, 0], [0.05, 0.66, 0], 0.035, 0.025, { color: 0x6a4428, rough: 0.8 }); add(f, CS.ball(0.17, 0.03, 0.09, { color: 0x6ac04a, rough: 0.5 }, 0.2, 0.64, 0)).rotation.z = 0.3;
+      }
+    });
+    var head = P.head = pivot(body, 0, 2.75, 0.12), E = [[0, 0.1, 0], [1.42, 1.18, 1.15]];
+    add(head, CS.ball(1.42, 1.18, 1.15, FUR, 0, 0.1, 0));
+    [[-0.2, 1.24, 0.3], [0.14, 1.32, 0.34], [0.4, 1.2, 0.24]].forEach(function (t) { add(head, CS.ball(0.17, t[2], 0.15, FUR, t[0], t[1], 0.3)).rotation.z = -t[0] * 0.9; });
+    P.ears = [-1, 1].map(function (s) {
+      var e = pivot(head, s * 0.82, 0.86, -0.1); e.rotation.z = -s * 0.42;
+      add(e, CS.ball(0.52, 0.98, 0.22, FUR, 0, 0.62, 0)); add(e, CS.ball(0.36, 0.76, 0.1, PINK, 0, 0.6, 0.16));
+      return e;
+    });
+    var twinkle = sparkleEyes(head, E, 0.55, 0.12, 0.27, 0.34, { dark: 0x24123c, iris: 0xc07aff, lash: false });
+    [-1, 1].forEach(function (s) {
+      onHead(add(head, new THREE.Group()), E, CS.ball(0.22, 0.13, 0.03, { color: 0xff8fc0, rough: 0.8 }, 0, 0, 0), s * 0.92, -0.24, 0.0);
+      stroke(head, E, [[s * 0.38, 0.66, 0.03], [s * 0.55, 0.73, 0.045], [s * 0.72, 0.66, 0.03]], DARK, 0.02);
+    });
+    onHead(add(head, new THREE.Group()), E, CS.ball(0.12, 0.08, 0.07, { color: 0xff7fae, rough: 0.35 }, 0, 0, 0), 0, -0.1, 0.03);
+    var talk = softMouth(P, head, E, -0.34, { w: 0.3, line: 0x4a1f6a, smile: 0.09 });
+    [-1, 1].forEach(function (s) { var f = onHead(add(head, new THREE.Group()), E, CS.cone(0.055, 0.17, { color: 0xffffff, rough: 0.3 }, 0, 0, 0, 10), s * 0.17, -0.5, 0.03); f.rotateX(Math.PI); });
+    napkin(body, 0.8, 0.6, 0, 1.72, 0.98, -0.2);
+    P.eyes = pivot(head, 0, -0.35, 1.25);
+    return { group: g, parts: P, scale: 1.0, arrive: 'fly', float: true, lightColor: 0xd0a0ff, lightY: 3.6, puff: 0xe0c8ff,
+      anim: function (B, t, dt, k) {
+        talk(P.jaw.rotation.x); twinkle(t);
+        var fast = B.state === 'arrive' || B.state === 'happy' || B.state === 'roar', f = Math.sin(t * (fast ? 13 : 4.2)) * (fast ? 0.55 : 0.3);
+        P.wings.forEach(function (w, i) { var s = i ? 1 : -1; w.rotation.y = s * (0.25 + f); w.rotation.z = s * (0.08 + f * 0.25); });
+        P.ears.forEach(function (e, i) { var s = i ? 1 : -1, tw = Math.max(0, Math.sin(t * 1.3 + i * 2.1) - 0.86) * 5; e.rotation.z = -s * (0.42 + (B.state === 'sulk' ? 0.55 : 0) + Math.sin(t * 24) * 0.1 * tw); });
+        P.feet.forEach(function (o, i) { o.rotation.x = 0.25 + Math.sin(t * 2.4 + i * 2.6) * 0.3; });
+        if (B.state !== 'sulk' && Math.random() < dt * 3) { var w = k.worldOf(P.fruit); if (w) CS.fx.spawn(w.x + (Math.random() - 0.5) * 0.7, w.y + Math.random() * 0.4, w.z + 0.3, { color: 0xffe08a, life: 0.9, vy: 0.5, size: 0.09, g: -0.3 }); }
       } };
   };
 

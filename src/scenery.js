@@ -511,28 +511,95 @@ window.CS = window.CS || {};
     }
   };
 
+  /* The graveyard is a friendly one: every stone is a little crooked, every
+     pumpkin is pleased to see you, and the ghosts are only there for lunch. */
+  var STONE = [0x9a96ae, 0x8a88a2, 0xaaa4ba], GOLDEN = 0xffc93a;
+  function grave(c, i, s) {
+    s = s || 1;
+    var hex = of(STONE, i), w = (0.42 + hash(i) * 0.08) * s, h = (0.8 + hash(i * 3) * 0.35) * s, rz = (hash(i * 5) - 0.5) * 0.22;
+    c.box(w * 2.7, 0.18 * s, 0.6 * s, CS.shade(hex, -16), 0, 0.09 * s, 0, { stone: true });
+    c.box(w * 2, h, 0.26 * s, hex, 0, h / 2, 0, { stone: true, rz: rz });
+    c.cyl(w, w, 0.26 * s, hex, -Math.sin(rz) * h * 0.5, h, 0, { rx: 1.5708, stone: true, seg: 20 });
+    // a carved heart: these were well loved
+    [-1, 1].forEach(function (k) { c.ball(0.1 * s, 0.15 * s, 0.03 * s, 0x5c5674, -Math.sin(rz) * h * 0.4 + k * 0.065 * s, h * 0.92, 0.13 * s, { rz: -k * 0.6 }); });
+    c.plant('tuft', 0x5a9a78, w * 1.1, 0, 0.3 * s, [0.6 * s, 0.5 * s, 0.6 * s], { v: i });
+    if (i % 2) { c.cyl(0.05 * s, 0.06 * s, 0.2 * s, 0xfff4e0, -w * 1.1, 0.26 * s, 0.25 * s, { seg: 8 }); c.ball(0.045 * s, 0.09 * s, 0.045 * s, 0xffc860, -w * 1.1, 0.43 * s, 0.25 * s, { glow: true }); }
+    else c.at(w * 1.35, 0.35 * s, 0.32 * s, 0.3, function () { pumpkin(c, i); });
+  }
+  function pumpkin(c, i) {
+    var hex = of([0xff9030, 0xffa33e, 0xf27e28], i);
+    for (var k = 0; k < 7; k++) { var a = k / 7 * 6.283; c.ball(0.36, 0.5, 0.36, k % 2 ? hex : CS.shade(hex, -10), Math.sin(a) * 0.34, 0.46, Math.cos(a) * 0.34, { k: 'gloss' }); }
+    c.cyl(0.05, 0.1, 0.28, 0x5a8a3a, 0.03, 1.02, 0, { seg: 7, rz: -0.25 });
+    [-1, 1].forEach(function (s) { c.ball(0.09, 0.12, 0.05, 0xffe88a, s * 0.22, 0.58, 0.66, { glow: true, ry: s * 0.3 }); });
+    c.ring(0.2, 0.045, Math.PI, 0xffe88a, 0, 0.42, 0.68, { glow: true, rz: Math.PI });
+  }
+  function ghost(c, s) {
+    c.ball(0.5 * s, 0.62 * s, 0.46 * s, 0xf4f0ff, 0, 1.0 * s, 0, { k: 'plain' }); c.cyl(0.49 * s, 0.56 * s, 0.55 * s, 0xf4f0ff, 0, 0.72 * s, 0, { seg: 22, k: 'plain' });
+    for (var k = 0; k < 7; k++) { var a = k / 7 * 6.283; c.ball(0.2 * s, 0.17 * s, 0.2 * s, 0xf4f0ff, Math.sin(a) * 0.38 * s, 0.45 * s, Math.cos(a) * 0.38 * s, { k: 'plain' }); }
+    [-1, 1].forEach(function (e) {
+      c.ball(0.065 * s, 0.1 * s, 0.04 * s, 0x3a2a58, e * 0.17 * s, 1.12 * s, 0.43 * s, { k: 'plain' }); c.ball(0.08 * s, 0.045 * s, 0.03 * s, 0xffa8cc, e * 0.29 * s, 0.98 * s, 0.4 * s, { k: 'plain' });
+      c.ball(0.15 * s, 0.1 * s, 0.11 * s, 0xf4f0ff, e * 0.54 * s, 0.92 * s, 0.1 * s, { k: 'plain', rz: e * 0.5 });
+    });
+    c.ball(0.05 * s, 0.045 * s, 0.03 * s, 0x3a2a58, 0, 0.98 * s, 0.455 * s, { k: 'plain' });
+  }
+  /* A crooked old tree with nothing on it, or with golden fruit. */
+  function crooked(c, i, h, fruit) {
+    var BARK = 0x4e3e62, l = (hash(i) - 0.5) * 0.3;
+    c.cyl(0.05 * h, 0.12 * h, h * 0.5, BARK, 0, h * 0.24, 0, { seg: 9, k: 'bark', rz: l }); c.cyl(0.03 * h, 0.05 * h, h * 0.42, BARK, -l * h * 0.04, h * 0.66, 0, { seg: 8, k: 'bark', rz: -l });
+    [0, 2.1, 4.2].forEach(function (a) { c.cone(0.06 * h, 0.32 * h, BARK, Math.sin(a) * 0.13 * h, 0.05 * h, Math.cos(a) * 0.13 * h, { rx: Math.cos(a) * 1.25, rz: -Math.sin(a) * 1.25, k: 'bark' }); });
+    [[1, 0.52, 0.95, 0.34], [-1, 0.6, 1.0, 0.36], [1, 0.74, 0.7, 0.28], [-1, 0.82, 0.6, 0.24]].forEach(function (b, k) {
+      var L = b[3] * h, x = b[0] * Math.sin(b[2]) * L / 2, y = b[1] * h + Math.cos(b[2]) * L / 2, z = (hash(i + k) - 0.5) * 0.12 * h;
+      c.cyl(0.014 * h, 0.032 * h, L, BARK, x, y, z, { seg: 7, k: 'bark', rz: -b[0] * b[2] });
+      var ex = x * 2, ey = b[1] * h + Math.cos(b[2]) * L;                                       // the twig at the end turns up
+      c.cyl(0.006 * h, 0.014 * h, L * 0.6, BARK, ex + b[0] * L * 0.08, ey + L * 0.28, z, { seg: 6, k: 'bark', rz: -b[0] * 0.25 });
+      if (fruit) { crown(c, 0.17 * h, of([0x7a5ac0, 0x5a4a9e, 0x9468cc], k + i), ex, ey + 0.05 * h, z, i + k); c.ball(0.045 * h, 0.05 * h, 0.045 * h, GOLDEN, ex, ey - 0.06 * h, z + 0.13 * h, { glow: true }); c.ball(0.045 * h, 0.05 * h, 0.045 * h, GOLDEN, ex * 0.7, ey + 0.03 * h, z + 0.165 * h, { glow: true }); }
+    });
+    if (fruit) crown(c, 0.22 * h, 0x8460cc, 0, h * 0.98, 0, i);
+  }
+  /* Iron railings with a spike on every bar. */
+  function railings(c, len) {
+    var n = Math.max(2, Math.round(len / 0.36)), k;
+    for (k = 0; k <= n; k++) { var x = -len / 2 + len * k / n; c.cyl(0.03, 0.03, 1.0, 0x3c3454, x, 0.5, 0, { seg: 6 }); c.cone(0.065, 0.18, 0x3c3454, x, 1.08, 0, { seg: 6 }); }
+    [0.28, 0.82].forEach(function (y) { c.box(len + 0.1, 0.05, 0.05, 0x3c3454, 0, y, 0, { round: 0 }); });
+  }
+
   K.forest = {
-    tree: function (c, i) { if (i % 3 === 0) mushroom(c, 2.2, 1.2, of([0x6ad8e8, 0xb88af8, 0x7af0b8], i), 0xffffff, true); else leafy(c, i, [0x3a6a6a, 0x4a5a9a, 0x3a7a5a], 0x4a3a54); },
-    tall: function (c, i) { firs(c, of([0x2e5a5a, 0x3a4a86, 0x2e6a4c], i)); },
-    bush: function (c, i) { if (i % 2) c.at(0, 0, 0.8, 0, function () { mushroom(c, 0.5, 0.5, of([0x7af0e8, 0xd09aff], i / 2), 0xffffff, true); c.at(0.6, 0.2, 0.6, 0, function () { mushroom(c, 0.5, 0.5, 0x7af0e8, 0xffffff, true); }); }); else clump(c, [0x3a7068, 0x465a94], i); },
-    bed: function (c, i) { bedOf(c, i, 0x5a6470, 0x2e4040, function (c, x, z, k) { c.cyl(0.02, 0.03, 0.5, 0x4a8a6a, x, 0.5, z, { seg: 5 }); c.ball(0.09, 0.11, 0.09, of([0x8af8ff, 0xe0a8ff, 0xfff0a0], k + i), x, 0.8, z, { glow: true }); }); },
-    lamp: function (c) { c.cyl(0.08, 0.13, 2.5, 0x4a3a54, 0, 1.25, 0, { seg: 7 }); c.ring(0.35, 0.05, Math.PI, 0x4a3a54, 0.35, 2.5, 0); c.ball(0.22, 0.26, 0.22, 0x9af0ff, 0.7, 2.3, 0, { glow: true }); },
-    stall: function (c, i) {          // a toadstool cottage
-      c.cyl(0.9, 1.1, 1.7, 0xf0e4d0, 0, 0.85, 0, { seg: 14 }); c.ball(1.7, 1.1, 1.7, of([0xb04a7a, 0x5a6ad0], i), 0, 1.8, 0, { k: 'cloth' }); c.smoke(0.7, 2.8, -0.3, 0.35, 2.6, { alpha: 0.5 });
-      [0, 1, 2, 3, 4].forEach(function (k) { c.ball(0.24, 0.1, 0.24, 0xfff4f8, Math.sin(k * 1.26) * 1.1, 2.55, Math.cos(k * 1.26) * 1.1); });
-      c.box(0.6, 1.0, 0.15, 0x5a3a2a, 0, 0.5, 1.05); c.ball(0.2, 0.2, 0.1, 0xffe890, 0.62, 1.1, 0.85, { glow: true });
+    tree: function (c, i) { if (i % 4 === 0) mushroom(c, 2.2, 1.2, of([0x6ad8e8, 0xb88af8], i / 4), 0xffffff, true); else if (i % 4 === 2) leafy(c, i, [0x5a4a9a, 0x7a5ab4, 0x4a5a9a], 0x4a3a54); else crooked(c, i, 4, i % 4 === 3); },
+    tall: function (c, i) { firs(c, of([0x35506a, 0x4a4488, 0x2e5a5a], i)); },
+    bush: function (c, i) { if (i % 3 === 0) clump(c, [0x5a4a94, 0x3a6a70], i); else if (i % 3 === 1) grave(c, i, 1.15); else { c.at(-0.2, 0, 0.9, 0.2, function () { pumpkin(c, i); }); c.at(0.7, 0.35, 0.55, -0.4, function () { pumpkin(c, i + 1); }); } },
+    bed: function (c, i) { bedOf(c, i, 0x6a6480, 0x342e44, function (c, x, z, k) { c.cyl(0.02, 0.03, 0.5, 0x4a8a6a, x, 0.5, z, { seg: 5 }); c.ball(0.09, 0.11, 0.09, of([0xc89aff, 0xff9ad0, 0xffe08a], k + i), x, 0.8, z, { glow: true }); }); },
+    lamp: function (c) {
+      c.cyl(0.07, 0.13, 2.5, 0x3c3454, 0, 1.25, 0, { seg: 8 }); c.ring(0.35, 0.05, Math.PI, 0x3c3454, 0.35, 2.5, 0); c.cyl(0.2, 0.16, 0.06, 0x3c3454, 0.7, 2.44, 0, { seg: 8 });
+      c.ball(0.2, 0.24, 0.2, 0xffb84a, 0.7, 2.24, 0, { glow: true }); c.cyl(0.14, 0.18, 0.06, 0x3c3454, 0.7, 2.0, 0, { seg: 8 });
     },
-    centre: function (c) {            // the moon pool in its standing stones
-      c.cyl(1.9, 2.1, 0.3, 0x5a6470, 0, 0.15, 0, { seg: 22, stone: true }); c.cyl(1.7, 1.7, 0.05, 0x9ae8ff, 0, 0.31, 0, { seg: 22, glow: true }); c.move(0, 0.4, 0, function (b) { for (var k = 0; k < 9; k++) b.ball(0.06, 0.06, 0.06, 0xd8fbff, Math.sin(k * 2.4) * (0.4 + k * 0.13), 0.2 + (k % 4) * 0.35, Math.cos(k * 2.4) * (0.4 + k * 0.13), { glow: true }); }, bob(0.2, 1.1, 0.4)); c.mist(0, 0.4, 0.4, 1.8, 0.3);
-      for (var k = 0; k < 7; k++) { var a = k / 7 * 6.28 + 0.3; c.box(0.55, 1.6 + hash(k) * 0.7, 0.4, 0x8a96a0, Math.sin(a) * 2.6, 0.9, Math.cos(a) * 2.6, { ry: a, stone: true, round: 0.12 }); c.box(0.1, 0.5, 0.03, 0x9af8ff, Math.sin(a) * 2.4, 1.0, Math.cos(a) * 2.4, { ry: a, glow: true }); }
+    stall: function (c, i) {          // a tiny crypt, with somebody at home
+      c.box(2.3, 0.2, 1.9, 0x8a86a0, 0, 0.1, 0, { stone: true }); c.box(1.9, 1.7, 1.5, 0xa49eb8, 0, 1.0, 0, { stone: true });
+      [-1, 1].forEach(function (s) { c.cyl(0.13, 0.15, 1.7, 0xc0bad0, s * 0.85, 1.0, 0.85, { stone: true, seg: 12 }); c.box(1.4, 0.16, 2.1, of([0x6a4aa8, 0x4a5aa0], i), s * 0.56, 2.22, 0.05, { rz: -s * 0.6, k: 'shingle' }); });
+      c.box(0.8, 1.2, 0.12, 0x4a3458, 0, 0.75, 0.76); c.cyl(0.4, 0.4, 0.12, 0x4a3458, 0, 1.35, 0.76, { rx: 1.5708, seg: 18 }); [-1, 1].forEach(function (s) { c.ball(0.07, 0.09, 0.05, 0xffe88a, s * 0.13, 1.2, 0.83, { glow: true }); });
+      c.at(1.45, 0.7, 0.55, -0.3, function () { pumpkin(c, i); }); c.at(-1.45, 0.75, 0.42, 0.3, function () { pumpkin(c, i + 1); });
     },
-    prop: function (c, i) { if (i % 3 === 0) c.at(0, 0, 1, 0, function () { mushroom(c, 1.0, 0.7, 0xd09aff, 0xffffff, true); }); else if (i % 3 === 1) rock(c, 0x6a7a84, i, 1); else [0, 1, 2, 3].forEach(function (k) { c.ball(0.07, 0.07, 0.07, 0xc8fff0, (hash(i + k) - 0.5) * 2, 0.8 + hash(k * 3 + i) * 1.4, (hash(i * 2 + k) - 0.5) * 2, { glow: true }); }); },
-    landmark: function (c) {          // the old heart-tree, with the moon caught in it
-      c.cyl(1.3, 1.8, 7, 0x5a4868, 0, 7.5, 0, { seg: 16, k: 'bark' }); c.cyl(1.8, 3.4, 4.2, 0x52425e, 0, 2.0, 0, { seg: 16, k: 'bark' }); for (var rt = 0; rt < 8; rt++) c.cone(0.8, 4, 0x52425e, Math.sin(rt * 0.785) * 3.1, 0.4, Math.cos(rt * 0.785) * 3.1, { rx: Math.cos(rt * 0.785) * 1.3, rz: -Math.sin(rt * 0.785) * 1.3, k: 'bark' });
-      [[0, 13, 4.4], [4, 11.4, 3.2], [-4.2, 11.6, 3.4], [2, 15.6, 3], [-2, 15.4, 2.8]].forEach(function (b, i) { crown(c, b[2], of([0x5a6cb8, 0x4a928e, 0x6e5cb0], i), b[0], b[1], 0, i, null, 2.5); });
-      c.ball(1.5, 1.5, 1.5, 0xfff6d0, 0, 9.4, 2.4, { glow: true });
-      c.move(0, 12, 0, function (b) { for (var k = 0; k < 18; k++) b.ball(0.16, 0.16, 0.16, of([0x9af8ff, 0xf0b8ff], k), Math.sin(k * 2.4) * 6.4, (k % 6) - 2.5, Math.cos(k * 2.4) * 5.2, { glow: true }); }, bob(0.5, 0.8, 0.12)); for (var d = 0; d < 9; d++) c.plant('drape', 0x6ab0b0, Math.sin(d * 0.7) * 4.6, 10.8, Math.cos(d * 0.7) * 3.2, [1.6, 3.4, 1.6], { v: d });
-      c.at(-9, 1, 2.6, 0, function () { mushroom(c, 2.4, 1.5, 0x7af0e8, 0xffffff, true); }); c.at(9, 1, 2.2, 0, function () { mushroom(c, 2.8, 1.4, 0xd09aff, 0xffffff, true); });
+    centre: function (c) {            // the Count's golden fruit tree, and his guests
+      c.cyl(1.7, 1.9, 0.3, 0x7a7490, 0, 0.15, 0, { seg: 22, stone: true }); c.ball(1.5, 0.22, 1.5, 0x4a7a68, 0, 0.3, 0, { k: 'plain' }); c.at(0, 0, 1, 0, function () { crooked(c, 3, 4.4, true); }, 0.35); c.mist(0, 0.4, 0.4, 1.8, 0.3);
+      for (var k = 0; k < 5; k++) { var a = (k - 2) * 0.62 + 3.14; c.at(Math.sin(a) * 2.7, Math.cos(a) * 2.7, 0.8, a + 3.14, (function (n) { return function () { grave(c, n * 2 + 1); }; })(k)); }
+      c.move(1.9, 0.5, 1.2, function (b) { ghost(b, 0.75); }, bob(0.14, 1.3)); c.move(-2.1, 0.7, 0.8, function (b) { ghost(b, 0.6); }, bob(0.18, 1.1));
+    },
+    prop: function (c, i) { if (i % 4 === 0) grave(c, i + 1); else if (i % 4 === 1) pumpkin(c, i); else if (i % 4 === 2) railings(c, 2.2); else c.at(0, 0, 1, 0, function () { mushroom(c, 1.0, 0.7, 0xd09aff, 0xffffff, true); }); },
+    landmark: function (c) {          // Plumwing Hall on its hill, with the moon behind it
+      c.ball(9.5, 2.6, 6.5, 0x4a6e66, 0, 0, 0, { k: 'plain' }); c.cyl(3.6, 3.6, 0.3, 0xfff2c4, 3.4, 14.2, -3.4, { glow: true, rx: 1.5708, seg: 64 });
+      var W = 0x857aa6, ROOF = 0x553a92;
+      c.box(5.4, 5, 4, W, 0, 4.6, 0, { stone: true }); c.box(3.6, 0.35, 5, ROOF, -1.35, 7.95, 0, { rz: 0.72, k: 'shingle' }); c.box(3.6, 0.35, 5, ROOF, 1.35, 7.95, 0, { rz: -0.72, k: 'shingle' }); c.cone(2.2, 1.8, W, 0, 7.6, 1.75, { seg: 4, ry: 0.785, sz: 0.2 });
+      [[-3.5, 8.6, 1.35, 0.04], [3.5, 6.8, 1.15, -0.05]].forEach(function (t, k) {
+        c.cyl(t[2], t[2] * 1.08, t[1], W, t[0], 1.4 + t[1] / 2, 0.4, { seg: 18, stone: true, rz: t[3] }); c.cone(t[2] * 1.45, 3.4, ROOF, t[0] - t[3] * t[1] * 0.5, t[1] + 3.0, 0.4, { seg: 18, k: 'shingle', rz: t[3] * 2 });
+        c.ball(0.2, 0.2, 0.2, GOLDEN, t[0] - t[3] * t[1] * 0.5 - t[3] * 3.4, t[1] + 4.75, 0.4, { glow: true }); [0.35, 0.68].forEach(function (y) { c.ball(0.34, 0.6, 0.14, 0xffd66a, t[0], 1.4 + t[1] * y, 0.4 + t[2] * 1.0, { glow: true }); });
+      });
+      // the front looks like a face, if you squint: two round windows and a door
+      [-1, 1].forEach(function (s) { c.ball(0.62, 0.78, 0.14, 0xffd66a, s * 1.35, 5.5, 2.1, { glow: true }); c.box(0.09, 1.5, 0.12, 0x4a3a6a, s * 1.35, 5.5, 2.28); c.box(1.2, 0.09, 0.12, 0x4a3a6a, s * 1.35, 5.5, 2.28); });
+      c.box(1.5, 1.9, 0.2, 0x4a2e52, 0, 3.0, 2.02); c.cyl(0.75, 0.75, 0.2, 0x4a2e52, 0, 3.95, 2.02, { rx: 1.5708, seg: 20 }); c.ball(0.1, 0.1, 0.1, GOLDEN, 0.5, 3.1, 2.18, { glow: true });
+      c.at(-7.4, 1.6, 1.5, 0, function () { crooked(c, 5, 5, true); }, 1.1); c.at(7.6, 1.2, 1.4, 0, function () { crooked(c, 8, 5, false); }, 1.1);
+      c.at(-3.4, 5.6, 1.5, 0.1, function () { grave(c, 1); }, 1.0); c.at(3.4, 5.6, 1.4, -0.15, function () { grave(c, 3); }, 1.0); c.at(-1.7, 6.2, 1.1, 0.2, function () { pumpkin(c, 0); }, 0.6); c.at(1.7, 6.2, 1.3, -0.2, function () { pumpkin(c, 1); }, 0.6);
+      [[-5.6, 0.25], [5.6, -0.25]].forEach(function (f) { c.at(f[0], 5.0, 1.5, f[1], function () { railings(c, 2.6); }, 0.9); });
+      c.move(-5.6, 6.6, 3.2, function (b) { ghost(b, 1.5); }, bob(0.5, 0.9)); c.move(5.9, 7.6, 2.6, function (b) { ghost(b, 1.2); }, bob(0.6, 0.8));
+      c.mist(0, 1.4, 5, 5, 0.3); c.mist(-7, 1, 3.5, 4.5, 0.3); c.mist(7, 1, 3.5, 4.5, 0.3);
     }
   };
 
@@ -753,7 +820,7 @@ window.CS = window.CS || {};
      either through a small window or behind someone more important. */
   var SKY = {
     farm: ['#7fc0ee', '#cfeaf7', '#f7f0d4'], candy: ['#ff9ccc', '#ffd0e6', '#fff2d8'], beach: ['#3ab8e0', '#a8e8f4', '#fff4d4'],
-    swamp: ['#6a8a5a', '#a8b878', '#d8d898'], forest: ['#2a3068', '#5a5aa0', '#9a90c8'], city: ['#1a1020', '#4a2838', '#a85a3a'],
+    swamp: ['#6a8a5a', '#a8b878', '#d8d898'], forest: ['#2c2468', '#6a50a8', '#c08ac8'], city: ['#1a1020', '#4a2838', '#a85a3a'],
     desert: ['#f8a85a', '#ffd08a', '#fff0c0'], ice: ['#5aa0d8', '#b0dcf4', '#f0faff'], thunder: ['#2a2a48', '#5a5a80', '#9a94b0'],
     fire: ['#2a0e12', '#8a2a1a', '#ff8a3a'], clouds: ['#8ab8f8', '#d8c8ff', '#ffe4f4'], galaxy: ['#05030f', '#1e1048', '#5a2a8a']
   };
@@ -814,11 +881,16 @@ window.CS = window.CS || {};
       for (var f = 0; f < 10; f++) dot(x, W * hash(f * 11), b - u * 8 * hash(f * 2), u * 0.5, '#e8ff9a');
     },
     forest: function (x, W, H, u, b, q) {
-      dot(x, W * 0.72, H * 0.24, u * 5.5, '#fff6d8');
-      for (var r = 0; r < 3; r++) for (var i = 0; i < 9; i++) { var tx = W * (i + r * 0.33) / 8.5; tri(x, tx, b + u * (4 + r * 3), u * (5 - r * 0.4), u * (22 - r * 5 + hash(i + r) * 4), q(['#3a4478', '#2e4a66', '#244a4c'][r])); }
-      rect(x, 0, b + u * 8, W, H, q('#24463e'));
-      for (var k = 0; k < 7; k++) { var mx = W * (k + 0.4) / 7; rect(x, mx - u * 0.6, b + u * 6, u * 1.2, u * 5, '#e8e0f0'); x.fillStyle = of(['#7af0e8', '#d09aff'], k); x.beginPath(); x.arc(mx, b + u * 6.4, u * 2.6, Math.PI, 0); x.fill(); }
-      for (var f = 0; f < 16; f++) dot(x, W * hash(f * 7), b - u * 10 * hash(f * 3), u * 0.45, '#c8fff0');
+      dot(x, W * 0.72, H * 0.26, u * 8, '#fff2c4');
+      for (var r = 0; r < 2; r++) for (var i = 0; i < 9; i++) { var tx = W * (i + r * 0.4) / 8.5; tri(x, tx, b + u * (4 + r * 3), u * (4.6 - r * 0.4), u * (18 - r * 5 + hash(i + r) * 4), q(['#3e3a78', '#33406a'][r])); }
+      hills(x, W, H, b + u * 4, u * 2, q('#35505a'), 3);
+      // Plumwing Hall
+      var hx = W * 0.7, hy = b + u * 5; x.fillStyle = q('#5a4a86'); x.fillRect(hx - u * 5, hy - u * 11, u * 10, u * 11); x.fillRect(hx - u * 8, hy - u * 15, u * 4, u * 15);
+      tri(x, hx, hy - u * 10.8, u * 6.4, u * 6, q('#3c2a6a')); tri(x, hx - u * 6, hy - u * 14.8, u * 3.2, u * 6.5, q('#3c2a6a'));
+      [[-2.2, -7], [2.2, -7], [-6, -11]].forEach(function (w) { x.fillStyle = '#ffd66a'; x.beginPath(); x.ellipse(hx + u * w[0], hy + u * w[1], u * 0.9, u * 1.3, 0, 0, 6.28); x.fill(); });
+      rect(x, 0, b + u * 8, W, H, q('#2c4646'));
+      for (var k = 0; k < 6; k++) { var mx = W * (k + 0.45) / 6, gy = b + u * (11 + (k % 2) * 1.5); if (k % 3 === 2) { x.fillStyle = q('#ff9030'); x.beginPath(); x.ellipse(mx, gy - u * 1.6, u * 2.6, u * 2.1, 0, 0, 6.28); x.fill(); [-1, 1].forEach(function (s) { dot(x, mx + s * u * 0.9, gy - u * 2, u * 0.4, '#ffe88a'); }); x.strokeStyle = '#ffe88a'; x.lineWidth = u * 0.4; x.beginPath(); x.arc(mx, gy - u * 1.6, u * 1.1, 0.4, 2.7); x.stroke(); continue; } x.fillStyle = q(of(['#a49eb8', '#8a86a4'], k)); x.beginPath(); x.moveTo(mx - u * 1.9, gy); x.lineTo(mx - u * 1.9, gy - u * 3.4); x.arc(mx, gy - u * 3.4, u * 1.9, Math.PI, 0); x.lineTo(mx + u * 1.9, gy); x.fill(); }
+      for (var f = 0; f < 12; f++) dot(x, W * hash(f * 7), b - u * 10 * hash(f * 3), u * 0.4, '#e8c8ff');
     },
     city: function (x, W, H, u, b, q) {
       for (var s = 0; s < 11; s++) { x.fillStyle = '#2a1a28'; x.beginPath(); x.moveTo(W * s / 10 - u * 5, 0); x.lineTo(W * s / 10, u * (7 + hash(s) * 9)); x.lineTo(W * s / 10 + u * 5, 0); x.fill(); }
@@ -866,12 +938,12 @@ window.CS = window.CS || {};
   };
 
   var DIM = { day: 0, dusk: 0.28, night: 0.62 };
-  var TURF = { farm: 0x8cc458, candy: 0xff9cc6, beach: 0xffd98c, swamp: 0x6f8a44, forest: 0x4c9464, city: 0x66525e,
+  var TURF = { farm: 0x8cc458, candy: 0xff9cc6, beach: 0xffd98c, swamp: 0x6f8a44, forest: 0x5a8478, city: 0x66525e,
     desert: 0xf0b862, ice: 0xd4ecfc, thunder: 0x767a96, fire: 0x64342e, clouds: 0xffdcf2, galaxy: 0x7450cc };
 
   /* What grows between everything else, as tufts: [colours, how thickly, size, cell]. */
   var GRASS = {
-    farm: [[0x7cb844, 0x92cc54, 0x68a43a], 1, 0.5], swamp: [[0x7a9240, 0x8ea24c, 0x667e36], 1, 0.75], forest: [[0x4c9470, 0x5aa884, 0x6a78b0], 0.9, 0.55],
+    farm: [[0x7cb844, 0x92cc54, 0x68a43a], 1, 0.5], swamp: [[0x7a9240, 0x8ea24c, 0x667e36], 1, 0.75], forest: [[0x4c8474, 0x5a987e, 0x7a68b0], 0.9, 0.55],
     beach: [[0xb8c468, 0xd0c878], 0.22, 0.6], desert: [[0xd8bc68, 0xc8a850], 0.14, 0.55], candy: [[0xff9ecb, 0xffc4e0, 0xc8b0ff], 0.6, 0.45], ice: [[0xe4f4fc, 0xc0dcec], 0.22, 0.45],
     thunder: [[0x8a92a0, 0xa09a80], 0.35, 0.5], clouds: [[0xffd0ee, 0xd8d0ff, 0xfff0c8], 0.5, 0.45], galaxy: [[0x5ae0b8, 0xb088ff, 0xff8ad8], 0.4, 0.5], fire: [[0x7a4a3a, 0xc0562a], 0.18, 0.5], city: [[0x7ab04a], 0.05, 0.4]
   };

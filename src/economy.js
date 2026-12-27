@@ -288,12 +288,15 @@ window.CS = window.CS || {};
     },
     skillRank: function (id) { return E.state.chef.skills[id] || 0; },
     /* How many ranks a skill has: a knight trains one further. */
+    /* Is it there to be trained? A boss's power has to be won first. */
+    skillOpen: function (id) { var def = skillDef(id); return !!def && (!def.trophy || E.has(def.trophy)); },
     skillMax: function (id) { var def = skillDef(id); return def ? def.max + E.mod('skillCap') : 0; },
 
     learn: function (id) {
       var def = skillDef(id), c = E.state.chef;
       if (!def) return { ok: false, why: '' };
       var r = c.skills[id] || 0;
+      if (!E.skillOpen(id)) return { ok: false, why: 'Feed ' + CS.POWERS[id].from + ' first' };
       if (r >= E.skillMax(id)) return { ok: false, why: 'Mastered' };
       if (c.points < 1) return { ok: false, why: 'Needs a skill point' };
       c.points--;

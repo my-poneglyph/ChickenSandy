@@ -551,12 +551,12 @@ window.CS = window.CS || {};
        A roar is a sawtooth growl through a lowpass that opens and closes,
        with a rough tremolo and a bed of noise under it. Each boss pitches
        and colours it differently: the dragon shrieks, the goat
-       crackles, the fairy trills, and the hens and Cockatrix crow. */
+       crackles, the fairy trills, the Count squeaks and the hens crow. */
     bossRoar: function (look) {
       if (muted || !ensure()) return;
       var R = {
         dragon:   { f0: 260, f1: 120, dur: 1.3, cut: 2400, nz: 1800, nv: 0.26, type: 'sawtooth' },
-        rooster:  { f0: 520, f1: 820, dur: 0.9, cut: 3000, nz: 2200, nv: 0.12, type: 'sawtooth' },
+        bat:      { f0: 760, f1: 1320, dur: 0.7, cut: 4200, nz: 3800, nv: 0.05, type: 'triangle' },
         herd:     { f0: 480, f1: 700,  dur: 0.8, cut: 2800, nz: 2600, nv: 0.14, type: 'sawtooth' },
         candy:    { f0: 220, f1: 330,  dur: 1.0, cut: 1800, nz: 900,  nv: 0.12, type: 'square' },
         starfish: { f0: 440, f1: 880,  dur: 1.5, cut: 2600, nz: 700,  nv: 0.06, type: 'triangle' },
@@ -584,7 +584,7 @@ window.CS = window.CS || {};
       o.connect(lp); lp.connect(g); g.connect(master);
       o.start(t); o.stop(t + R.dur + 0.1); trem.start(t); trem.stop(t + R.dur + 0.1);
       noise(R.dur, R.nz, R.nv, 0.6);
-      if (look === 'rooster' || look === 'herd') {     // cock-a-doodle: two more rising whoops
+      if (look === 'herd') {     // cock-a-doodle: two more rising whoops
         setTimeout(function () { tone(620, 0.22, 'sawtooth', 0.09, 940); }, 260);
         setTimeout(function () { tone(700, 0.45, 'sawtooth', 0.09, 520); }, 520);
       }
@@ -617,6 +617,16 @@ window.CS = window.CS || {};
     reveal: function () {
       noise(1.2, 700, 0.16, 0.5);
       [523, 659, 784, 1046, 1319, 1568].forEach(function (f, i) { setTimeout(function () { tone(f, 0.6, 'triangle', 0.1); }, 250 + i * 90); });
+    },
+    /* Time freezing: icy bells falling, then a crisp little crack. */
+    freeze: function () {
+      [2637, 2093, 1760, 1319, 1047].forEach(function (f, i) { setTimeout(function () { tone(f, 0.55, 'sine', 0.08); }, i * 75); });
+      setTimeout(function () { noise(0.3, 6200, 0.14, 2.0); }, 330);
+    },
+    /* A bite of the golden fruit: a crunch, then a little fanfare. */
+    bite: function () {
+      noise(0.09, 1500, 0.3, 1.0);
+      [784, 988, 1175, 1568].forEach(function (f, i) { setTimeout(function () { tone(f, 0.4, 'triangle', 0.1); }, 120 + i * 80); });
     },
     page: function () { noise(0.12, 2600, 0.12, 0.8); },
     stoneCrack: function () {

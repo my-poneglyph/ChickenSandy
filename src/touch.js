@@ -160,6 +160,8 @@ window.CS = window.CS || {};
       });
       bindButton(document.getElementById('tPause'), function () { CS.game.press('pause'); });
       bindButton(document.getElementById('tPower'), function () { CS.game.press('power'); });
+      bindButton(document.getElementById('tFruit'), function () { CS.game.press('fruit'); });
+      bindButton(document.getElementById('tFreeze'), function () { CS.game.press('freeze'); });
     },
 
     /* Let go of everything when the game is paused or a screen opens. */

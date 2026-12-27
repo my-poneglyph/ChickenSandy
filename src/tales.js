@@ -140,35 +140,36 @@ window.CS = window.CS || {};
         ['B', 'On every opening night, darling, my dear old friend the Pearl Chef made five little dishes, one for each of my arms. Then he went down to the deep to rest.'],
         ['B', 'Five empty arms. One simply cannot sing with empty arms. The curtain has been down all season.'],
         ['C', 'Madam Stella, I cannot sing. But I can fill five arms. Six, if you have a spare.'],
-        ['B', 'Charming! Dips, darling. I adore a dip. And never keep a star waiting.']
+        ['B', 'Charming! Five plates, darling, one for every arm. And never keep a star waiting.']
       ],
       clue: [
         ['', 'With a sandwich in every arm, Stella Maris rose up on the tips of her points, and opened her mouth...', { sparkle: true }],
         ['B', 'LAAAAA! *the whole beach holds its breath* ...It is back. My voice is BACK! Biscuit, darling, you have saved the season!', { hearts: true }],
         ['B', 'Let me teach you my trick. One big breath, from the tips of your toes, and the whole house goes quiet and waits for you. It works on a queue as well as a theatre.'],
-        ['B', 'Your princess sang on my beach, you know. A sweet little voice. The ship carried her inland, to the old wood where the moon sleeps in the moss.'],
+        ['B', 'Your princess sang on my beach, you know. A sweet little voice. The ship carried her inland, to the old graveyard wood where the moon sleeps in the moss. Do not be frightened, darling. I hear the Count is a softie.'],
         ['C', 'She SANG? On this beach? *sits down in the sand very suddenly*'],
         ['', 'GIFT: Stella\'s Encore. Feather Frenzy recharges 30% faster, and Biscuit has a new skill point to spend.', { cast: ['chef', 'starfish'], sparkle: true }]
       ]
     },
 
-    /* ------------------------------------------- 6. Moonmoss Forest */
+    /* ----------------------------------------- 6. Moonmoss Graveyard */
     forest: {
       gift: { name: 'Button Joins the Kitchen', staff: 'mushroom',
         blurb: 'Button can now be hired in the shop. He carries any finished plate that matches a ticket out through the window.' },
       meet: [
-        ['', 'Deep in Moonmoss Forest lives Count Cockatrix, the Shadow Rooster, alone in a castle with ninety-nine rooms and one very long table.', { night: true }],
-        ['B', 'Once, I crowed every dawn, and the whole forest came to breakfast at my table. Then I quarrelled with my nephew over the last crumpet. He left. Nobody came after that.'],
-        ['B', 'So I stopped crowing. What is the use of a dawn with nobody to share breakfast with?'],
-        ['C', 'Count, I left home to find somebody too. I know about empty tables. Let me fill yours.'],
-        ['B', 'Hmph. Do not look me in the eye, little chef. Things have a habit of turning to stone.']
+        ['', 'In the middle of Moonmoss Graveyard, where the pumpkins grin and the ghosts hum lullabies, lives Count Plumwing. He is a bat. He is very purple, and very, very soft.', { night: true }],
+        ['B', 'Halt! Beware! I am the terror of the... oh. You are still here. They have usually run away by now.'],
+        ['B', 'I grow the sweetest golden fruit in all the isles, you know. I set out a table every midnight, with a chair for everyone. But who comes to supper in a graveyard?'],
+        ['C', 'I do. I like it here. It is quiet, and your pumpkins are smiling at me. What time is supper, Count?'],
+        ['B', 'You would STAY? *flaps in a small, happy circle* Then cook, little chef! And if I squeak and a ghost sits on your stove, do forgive us. We get excited.']
       ],
       clue: [
-        ['', 'As the plates came and went, the Count\'s glare softened, and somewhere up in the castle a shutter opened for the first time in years.', { dusk: true }],
-        ['B', 'It tastes like the breakfasts we used to have. Before the crumpet. *clears his throat* I shall write to my nephew. I shall offer him the crumpet.'],
-        ['B', 'And tomorrow at dawn... *puffs out his chest* ...COCK-A-DOODLE-DOOOO! Ahem. Out of practice.', { hearts: true }],
-        ['B', 'Take Button, my footman. He has carried empty trays up and down these halls for years. He would much rather carry full ones.'],
-        ['B', 'The star-ship went south, to the dunes, where a queen who loves riddles sits waiting for an answer. Go. And... call your uncle more often.'],
+        ['', 'By the last plate every chair was full. The ghosts had come, and the owls, and the moth he once frightened. The Count hung upside down from his own fruit tree and beamed.', { dusk: true, sparkle: true }],
+        ['B', 'They came for the smell of your cooking. They STAYED for the company. *sniffs* I am not crying. Bats have very shiny eyes.', { hearts: true }],
+        ['B', 'Take this: a golden fruit, from the top of the tree. One bite, and the whole kitchen will glow. It grows back, so do not be shy.'],
+        ['B', 'And take Button, my footman. He has carried empty trays between these headstones for years. He would much rather carry full ones.'],
+        ['B', 'Your princess waved to me from her ship! It was flying south, to the dunes, where a queen who loves riddles waits for an answer. She was not frightened of me at all. What a splendid hen.'],
+        ['', 'NEW POWER: the Golden Fruit! One bite and food cooks three times as fast, nothing burns, and tips are doubled. Spend skill points in the shop to make it last longer.', { cast: ['chef', 'bat'], sparkle: true }],
         joins('mushroom', 'NEW HELPER: Button the mushroom comes to carry your plates to the window. Hire him in the shop.')
       ]
     },
@@ -211,6 +212,8 @@ window.CS = window.CS || {};
         ['B', 'A letter came in the spring, you know. The Snow Queen is not coming back. She is happy, far away. I could not bear to open it until today.'],
         ['B', 'Kneel, Biscuit. *taps each shoulder with a wafer* By the frozen bridge, I dub thee SIR Biscuit, Knight of the Fryer. Train as no chef has trained before.'],
         ['B', 'The lady most fair went on toward the thunder, up the mountain. Go, Sir Biscuit. I shall hold the bridge. For fun, now.'],
+        ['B', 'And take my cherry. It has never melted, not once. One lick, and the whole world holds still for a moment. A chef can do a great deal in a moment.'],
+        ['', 'NEW POWER: the Never-Melt Cherry! One lick and your customers\' patience freezes solid until it thaws. Spend skill points in the shop to make it last longer.', { cast: ['chef', 'cone'], sparkle: true }],
         ['', 'GIFT: Knighthood. Every one of Biscuit\'s skills can go one rank higher, and he has two new skill points to spend.', { cast: ['chef', 'cone'], sparkle: true }]
       ]
     },

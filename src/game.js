@@ -32,6 +32,10 @@ window.CS = window.CS || {};
      is running, `cd` while it recharges. */
   var FR = { t: 0, cd: 0 };
 
+  /* The powers won from bosses (CS.POWERS): the same two clocks each. */
+  var PW = { fruit: { t: 0, cd: 0 }, freeze: { t: 0, cd: 0 } };
+  function powerLength(id) { return CS.econ.has(CS.POWERS[id].trophy) ? CS.POWERS[id].base + CS.econ.skill(id) : 0; }
+
   /* Re-read Biscuit's skills into the movement constants. Called whenever a
      day starts, since the shop between days is where ranks are bought. */
   function applySkills() {
@@ -452,7 +456,8 @@ window.CS = window.CS || {};
     if (left > T.minLeft && (CS.tutorial.active() || Math.random() < (left - T.minLeft) / (1 - T.minLeft) * T.chance)) {
       // happy dining rooms and complimentary slushies both sweeten the tip
       var tip = Math.round(o.price * T.share * left * S.combo * (1 + CS.econ.skill('tips')) *
-        CS.econ.mod('tips') * CS.perk('tips') * (o.slushie ? CS.SLUSHIE.tip : 1) * 100) / 100;
+        CS.econ.mod('tips') * CS.perk('tips') * (o.slushie ? CS.SLUSHIE.tip : 1) *
+        (PW.fruit.t > 0 ? CS.POWERS.fruit.tips : 1) * 100) / 100;
       if (tip < 0.05) tip = 0.05;
       earnXP(CS.XP.perTip);
       var nCoins = tip >= T.bigTip ? 3 : (tip >= T.bigTip / 2 ? 2 : 1);
@@ -515,7 +520,9 @@ window.CS = window.CS || {};
       if (!cooking) { if (st.bar) st.bar.visible = false; continue; }
 
       var c = st.cook, d = c.def;
-      c.t += dt;
+      // under the golden fruit it all cooks faster, and nothing burns
+      var gold = PW.fruit.t > 0;
+      c.t += !gold ? dt : c.stage === 'cooking' ? dt * CS.POWERS.fruit.cook : 0;
 
       // the pan sits proud of the wall, and its slot follows it out
       var px = st.slot.position.x, pz = st.slot.position.z;
@@ -757,6 +764,36 @@ window.CS = window.CS || {};
     }
   }
 
+  /* The golden fruit and the never-melt cherry. */
+  function tryPower(id) {
+    var D = CS.POWERS[id], p = PW[id], len = powerLength(id);
+    if (!len) { CS.ui.toast('Feed ' + D.from + ' to win this power', 'info'); CS.audio.error(); return; }
+    if (p.t > 0 || p.cd > 0) { CS.audio.error(); return; }
+    p.t = len; p.cd = D.cooldown;
+    CS.audio[id === 'fruit' ? 'bite' : 'freeze']();
+    CS.ui.toast(D.on, 'tip');
+    CS.fx.burst(P.x, P.y + 1.4, P.z, 26, { color: D.spark, life: 1.0, vy: 2.6 });
+  }
+  function updatePowers(dt) {
+    for (var id in PW) {
+      var p = PW[id], D = CS.POWERS[id], len = powerLength(id);
+      if (p.t > 0) {
+        p.t -= dt;
+        if (Math.random() < dt * 16) {
+          // gold dust off the fryers, or snow over the counter where the queue stands
+          var at = null;
+          if (id === 'fruit') { var f = stations.filter(function (s) { return s.type === 'fryer'; }); at = f.length ? CS.pick(f) : null; }
+          else at = stations.filter(function (s) { return s.type === 'serve'; })[0];
+          if (at) CS.fx.spawn(at.x + (Math.random() - 0.5) * (id === 'fruit' ? 1.3 : 6), at.topY + (id === 'fruit' ? 0.4 : 1.6), at.z + (Math.random() - 0.5) * 1.2,
+            { color: D.spark, life: 1.0, vy: id === 'fruit' ? 1.3 : -0.3, size: 0.09, g: -0.5 });
+        }
+        if (p.t <= 0) CS.ui.toast(D.off, 'info');
+      } else if (p.cd > 0) p.cd -= dt;
+      CS.ui.setPower(id, len > 0, p.t > 0 ? p.t / len : 1 - p.cd / D.cooldown, p.t > 0);
+    }
+    CS.ui.setGlow(PW.fruit.t > 0, PW.freeze.t > 0);
+  }
+
   /* -------------------------------------------------------- collisions
      Biscuit and his helpers are solid to each other. Every overlapping pair is
      pushed apart, half each, plus a little sideways slip so two of them
@@ -865,6 +902,8 @@ window.CS = window.CS || {};
         if (k === ' ') tryJump();
         if (k === 'shift') tryDash();
         if (k === 'q') tryFrenzy();
+        if (k === 'r') tryPower('fruit');
+        if (k === 't') tryPower('freeze');
       }
     });
     window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
@@ -961,6 +1000,8 @@ window.CS = window.CS || {};
     CS.orders.reset(S.level);      // first: the island's perks are read off the level
     applySkills();
     FR.t = 0; FR.cd = 0;
+    for (var pw in PW) PW[pw].t = PW[pw].cd = 0;
+    S.lastCall = false;
     CS.ui.setChef(CS.econ.state.chef);
     S.combo = 1; S.bestCombo = 1;
     S.target = null;
@@ -1133,6 +1174,8 @@ window.CS = window.CS || {};
       if (st.bar) st.bar.visible = false;
     });
     FR.t = 0; CS.orders.frozen = false;
+    for (var pw in PW) PW[pw].t = 0;
+    CS.ui.setGlow(false, false);
 
     // a day that paid its way is worth a chunk of experience on top
     if (CS.econ.takings() >= CS.econ.ledger.rent + CS.econ.wages()) earnXP(CS.XP.perDay);
@@ -1320,7 +1363,8 @@ window.CS = window.CS || {};
         FR.cd -= dt;
       }
       var lesson = CS.tutorial.active();     // the first lesson holds every clock
-      CS.orders.frozen = FR.t > 0 || lesson;
+      updatePowers(dt);
+      CS.orders.frozen = FR.t > 0 || PW.freeze.t > 0 || lesson;
 
       var progress = 1 - S.time / S.level.seconds;
       CS.orders.update(dt, progress, onExpire);
@@ -1330,6 +1374,10 @@ window.CS = window.CS || {};
       CS.ui.renderTickets(CS.orders.list);
 
       if (!lesson) S.time -= dt;
+      if (S.time < CS.LAST_CALL && !S.lastCall && !S.victoryT) {
+        S.lastCall = true;
+        if (CS.staff.hands.some(function (h) { return h.jobs.indexOf('chicken') >= 0 || h.jobs.indexOf('fries') >= 0; })) CS.ui.toast('Last call! Your helpers will not start cooking anything new', 'info');
+      }
       // wages are a share of the takings, so what the day owes moves with it
       var took = CS.econ.takings();
       CS.ui.setClock(S.time);
@@ -1338,7 +1386,7 @@ window.CS = window.CS || {};
       CS.ui.setTarget(took, CS.econ.ledger.rent + CS.econ.wagesFor(took));
       CS.ui.setFryers(fryerRows());
       CS.ui.setMoves(1 - P.dashCd / DASH_CD, P.grounded ? MAX_FLAPS : P.flaps, MAX_FLAPS, !P.grounded);
-      CS.ui.setPower(frenzyLength() > 0,
+      CS.ui.setPower('frenzy', frenzyLength() > 0,
         FR.t > 0 ? FR.t / frenzyLength() : 1 - FR.cd / (CS.FRENZY.cooldown * CS.econ.mod('frenzyCool')), FR.t > 0);
 
       /* The boss is full: no more courses, the rail clears, the camera
@@ -1658,6 +1706,7 @@ window.CS = window.CS || {};
       else if (what === 'jump') tryJump();
       else if (what === 'dash') tryDash();
       else if (what === 'power') tryFrenzy();
+      else if (PW[what]) tryPower(what);
     },
     /* debug helpers: CS.game.teleport(col, row) drops the chef on a tile,
        CS.game.debug exposes the three.js objects for poking from the console */

@@ -86,9 +86,20 @@
   .tgt.xp i{background:#b58cff;}
   #moves .mv.hidden, .tbtn.hidden{display:none;}
   #moves .m.live i{background:#ff9a3c;}
-  .tbtn.power{grid-column:1 / span 2;grid-row:3;justify-self:center;width:72px;height:44px;border-radius:22px;
-    font-size:10px;background:#7a4fb8;border-color:#3f2668;box-shadow:inset 0 3px 0 #a07ade,0 4px 0 rgba(0,0,0,.45);}
+  #powers{grid-column:1 / span 2;grid-row:3;justify-self:end;display:flex;gap:6px;}
+  .tbtn.power{width:58px;height:42px;border-radius:21px;padding:0;letter-spacing:0;
+    font-size:9px;background:#7a4fb8;border-color:#3f2668;box-shadow:inset 0 3px 0 #a07ade,0 4px 0 rgba(0,0,0,.45);}
   .tbtn.power.live{background:#e8892a;border-color:#8a4a12;}
+  .tbtn.power.fruit{background:#c98a12;border-color:#6e4806;box-shadow:inset 0 3px 0 #ffd76a,0 4px 0 rgba(0,0,0,.45);}
+  .tbtn.power.freeze{background:#3a94c8;border-color:#1c4f74;box-shadow:inset 0 3px 0 #a8e4ff,0 4px 0 rgba(0,0,0,.45);}
+  .tbtn.power.fruit.live{background:#ffc02e;} .tbtn.power.freeze.live{background:#8fdcff;color:#123a58;}
+  #moves #fruitWrap .m.live i{background:#ffc02e;} #moves #freezeWrap .m.live i{background:#a8e8ff;}
+  /* a power at work: gold or frost creeping in from the edges of the screen */
+  body::after{content:'';position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .5s;}
+  body.goldtime::after{opacity:1;box-shadow:inset 0 0 110px 18px rgba(255,196,46,.6);}
+  body.icetime::after{opacity:1;box-shadow:inset 0 0 110px 22px rgba(176,232,255,.85);}
+  body.goldtime.icetime::after{box-shadow:inset 0 0 70px 14px rgba(255,196,46,.6),inset 0 0 170px 40px rgba(176,232,255,.7);}
+  body.icetime .ticket{border-color:#8fd4f4;box-shadow:0 4px 0 rgba(0,0,0,.4),0 0 14px 3px rgba(160,226,255,.8);}
   .skillpts{color:#b58cff;}
   #tgtLabel{font-size:8px;color:#d9c9a2;margin-top:3px;}
 
@@ -787,7 +798,9 @@
     <div class="panel" id="moves">
       <div class="mv"><div class="k">Dash &#183; Shift</div><div class="m ready" id="dashBar"><i></i></div></div>
       <div class="mv"><div class="k">Flap &#183; Space</div><div class="pips" id="flapPips"></div></div>
-      <div class="mv hidden" id="powerWrap"><div class="k">Frenzy &#183; Q</div><div class="m" id="powerBar"><i></i></div></div>
+      <div class="mv hidden" id="frenzyWrap"><div class="k">Frenzy &#183; Q</div><div class="m"><i></i></div></div>
+      <div class="mv hidden" id="fruitWrap"><div class="k">Fruit &#183; R</div><div class="m"><i></i></div></div>
+      <div class="mv hidden" id="freezeWrap"><div class="k">Freeze &#183; T</div><div class="m"><i></i></div></div>
     </div>
   </div>
 
@@ -809,7 +822,11 @@
       <button class="tbtn jump" id="tJump">JUMP</button>
       <button class="tbtn dash" id="tDash">DASH</button>
       <button class="tbtn use" id="tUse">USE</button>
-      <button class="tbtn power hidden" id="tPower">POWER</button>
+      <div id="powers">
+        <button class="tbtn power hidden" id="tPower">FRENZY</button>
+        <button class="tbtn power fruit hidden" id="tFruit">FRUIT</button>
+        <button class="tbtn power freeze hidden" id="tFreeze">FREEZE</button>
+      </div>
     </div>
   </div>
 </div>

@@ -176,7 +176,8 @@ window.CS = window.CS || {};
       var pips = '';
       var max = CS.econ.skillMax(s.id);
       for (var i = 0; i < max; i++) pips += i < r ? '&#9670;' : '&#9671;';
-      var state = r >= max ? { ok: false, why: 'MASTERED' }
+      var state = !CS.econ.skillOpen(s.id) ? { ok: false, why: 'Feed ' + CS.POWERS[s.id].from + ' to win this power' }
+        : r >= max ? { ok: false, why: 'MASTERED' }
         : (c.points > 0 ? { ok: true } : { ok: false, why: 'Level up to earn a skill point' });
       out += skillRow(s, pips, state);
     });

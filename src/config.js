@@ -174,6 +174,9 @@ window.CS = window.CS || {};
      plain wall where they will go) and what each level announces as new.
      Hot sauce waits for the dragon: it is hers, and she only parts with it
      once she has been fed (level 50), so it turns up on the island after.
+     And nobody asks for a sauce on the side until the helper who fills that
+     cup can be hired: Squish and Barnaby come from Stella Maris (level 25),
+     Cinder from the dragon.
      `how` is the line that teaches it. season.js has its own for November. */
   CS.UNLOCKS = [
     { id: 'fries',    at: 3,  st: ['T'],      name: 'French fries',  how: 'Potatoes from the bin fry just like chicken. Add the golden fries to the plate.' },
@@ -181,10 +184,10 @@ window.CS = window.CS || {};
     { id: 'cheese',   at: 6,  st: ['E'],      name: 'Cheese',        how: 'Take a plate with a bun on it to the cheese board. The slice melts over the chicken.' },
     { id: 'pickle',   at: 7,  st: ['I'],      name: 'Pickles',       how: 'Pickles go on like any topping, in any order. Just match the ticket.' },
     { id: 'mayo',     at: 8,  st: ['M'],      name: 'Mayo',          how: 'Squeeze the bottle onto a sandwich, just like adding a topping.' },
-    { id: 'ketchup',  at: 9,  st: ['U', 'Y'], name: 'Ketchup cups',  how: 'Take a cup, fill it at the ketchup bottle, then add it to the plate.' },
     { id: 'tomato',   at: 11, st: ['O'],      name: 'Tomato',        how: 'One more topping for the pile. Read the ticket twice.' },
     { id: 'bbq',      at: 12, st: ['Q'],      name: 'BBQ sauce',     how: 'A second bottle on the back wall. Some sandwiches want two sauces now.' },
-    { id: 'cup:bbq',  at: 13, st: ['Q'],      name: 'BBQ cups',      how: 'Fill a cup at the BBQ bottle too. Two cups on a ticket means two cups on the plate.' },
+    { id: 'ketchup',  at: 26, st: ['U', 'Y'], name: 'Ketchup cups',  how: 'Take a cup, fill it at the ketchup bottle, then add it to the plate. Squish can do this for you: hire him in the shop.' },
+    { id: 'cup:bbq',  at: 27, st: ['Q'],      name: 'BBQ cups',      how: 'Fill a cup at the BBQ bottle too. Two cups on a ticket means two cups on the plate. Barnaby fills these.' },
     { id: 'hot',      at: 51, st: ['H'],      name: 'Hot sauce',     how: 'Ignatia\'s own recipe, straight from the dragon. Squeeze it on like the others.' },
     { id: 'cup:hot',  at: 53, st: ['H'],      name: 'Hot sauce cups', how: 'Hot sauce comes in cups now as well.' }
   ];
@@ -262,11 +265,12 @@ window.CS = window.CS || {};
       friesChance: 0.45, cupChance: 0, twoCupChance: 0, maxTop: 2, maxSauce: 1,
       unlocks: [] },
 
-    { tag: 'Ketchup cups to go.',
+    { tag: 'The whole city has heard about the sauce.',
       seconds: 175, rent: 18, maxOrders: 3, grace: 1.1,
       spawn: [9.0, 7.8], limit: [88, 78],
       friesChance: 0.5, cupChance: 0.4, twoCupChance: 0, maxTop: 2, maxSauce: 1,
-      unlocks: [] },
+      howto: 'Nothing new to learn today. Keep the fryers busy and serve quickly for bigger tips.',
+      unlocks: ['A faster queue'] },
 
     { tag: 'Red, ripe and a little bit swampy.',
       seconds: 180, rent: 21, maxOrders: 3, grace: 1.0,
@@ -464,9 +468,29 @@ window.CS = window.CS || {};
     { id: 'tips',   name: 'Golden Feathers', max: 3, per: 0.15,
       blurb: '+15% on every tip per rank.' },
     { id: 'frenzy', name: 'Feather Frenzy', max: 3, per: 2.5,
-      blurb: 'Active power (Q): a burst of speed and the queue stops getting impatient. Each rank lasts longer.' }
+      blurb: 'Active power (Q): a burst of speed and the queue stops getting impatient. Each rank lasts longer.' },
+    { id: 'fruit',  name: 'Golden Fruit',   max: 3, per: 3, trophy: 'trophy-rooster',
+      blurb: 'Power up the Count\'s golden fruit (R): each rank keeps the kitchen golden for 3 more seconds.' },
+    { id: 'freeze', name: 'Never-Melt Cherry', max: 3, per: 4, trophy: 'trophy-cone',
+      blurb: 'Power up Sir Scoops\' cherry (T): each rank keeps your customers\' patience frozen for 4 more seconds.' }
   ];
   CS.FRENZY = { base: 4.5, speed: 1.45, cooldown: 50 };
+
+  /* Two more powers, each won from a boss: owning the trophy is what makes
+     them work, and ranks in the skill of the same name add seconds.
+     fruit   everything on the fryers cooks `cook` times as fast, nothing
+             burns, and tips are multiplied by `tips`
+     freeze  nobody in the queue loses any patience at all                  */
+  CS.POWERS = {
+    fruit:  { trophy: 'trophy-rooster', base: 10, cooldown: 60, cook: 3, tips: 2, spark: 0xffd24a,
+      on: 'GOLDEN FRUIT! Fast fryers, double tips', off: 'The golden glow fades', from: 'Count Plumwing' },
+    freeze: { trophy: 'trophy-cone', base: 8, cooldown: 60, spark: 0xbfeaff,
+      on: 'TIME FREEZE! Everyone will wait', off: 'The cherry thaws', from: 'Sir Scoops-a-Lot' }
+  };
+
+  /* With this many seconds left in the shift the helpers take nothing new
+     out of the crates: it would only be thrown away when the doors close.  */
+  CS.LAST_CALL = 20;
 
   /* ------------------------------------------------------------ upgrades
      Three kinds, and the kind decides what buying one actually does:

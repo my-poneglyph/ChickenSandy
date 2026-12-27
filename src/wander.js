@@ -29,8 +29,8 @@ window.CS = window.CS || {};
       ['I buried something golden, and then I forgot where. It was near something big.']],
     forest: [
       ['Shh. The trees are listening. They like you, I think.'],
-      ['The Count can turn a station to stone with one look. Whooo would do such a thing?', 'It wears off. Everything does, if you are patient.'],
-      ['When the mushrooms glow, look behind them. That is where shiny things hide.']],
+      ['When the Count squeaks, a ghost comes and sits on a station. Whooo would do such a thing?', 'It only wants company. Give it a few seconds and it drifts off.'],
+      ['When the pumpkins grin, look behind them. That is where shiny things hide.']],
     desert: [
       ['Phew! Hold your jump and you will glide. It is much cooler up there.'],
       ['The Queen reads every sandwich twice. Match the ticket exactly.'],

@@ -87,9 +87,20 @@
   .tgt.xp i{background:#b58cff;}
   #moves .mv.hidden, .tbtn.hidden{display:none;}
   #moves .m.live i{background:#ff9a3c;}
-  .tbtn.power{grid-column:1 / span 2;grid-row:3;justify-self:center;width:72px;height:44px;border-radius:22px;
-    font-size:10px;background:#7a4fb8;border-color:#3f2668;box-shadow:inset 0 3px 0 #a07ade,0 4px 0 rgba(0,0,0,.45);}
+  #powers{grid-column:1 / span 2;grid-row:3;justify-self:end;display:flex;gap:6px;}
+  .tbtn.power{width:58px;height:42px;border-radius:21px;padding:0;letter-spacing:0;
+    font-size:9px;background:#7a4fb8;border-color:#3f2668;box-shadow:inset 0 3px 0 #a07ade,0 4px 0 rgba(0,0,0,.45);}
   .tbtn.power.live{background:#e8892a;border-color:#8a4a12;}
+  .tbtn.power.fruit{background:#c98a12;border-color:#6e4806;box-shadow:inset 0 3px 0 #ffd76a,0 4px 0 rgba(0,0,0,.45);}
+  .tbtn.power.freeze{background:#3a94c8;border-color:#1c4f74;box-shadow:inset 0 3px 0 #a8e4ff,0 4px 0 rgba(0,0,0,.45);}
+  .tbtn.power.fruit.live{background:#ffc02e;} .tbtn.power.freeze.live{background:#8fdcff;color:#123a58;}
+  #moves #fruitWrap .m.live i{background:#ffc02e;} #moves #freezeWrap .m.live i{background:#a8e8ff;}
+  /* a power at work: gold or frost creeping in from the edges of the screen */
+  body::after{content:'';position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .5s;}
+  body.goldtime::after{opacity:1;box-shadow:inset 0 0 110px 18px rgba(255,196,46,.6);}
+  body.icetime::after{opacity:1;box-shadow:inset 0 0 110px 22px rgba(176,232,255,.85);}
+  body.goldtime.icetime::after{box-shadow:inset 0 0 70px 14px rgba(255,196,46,.6),inset 0 0 170px 40px rgba(176,232,255,.7);}
+  body.icetime .ticket{border-color:#8fd4f4;box-shadow:0 4px 0 rgba(0,0,0,.4),0 0 14px 3px rgba(160,226,255,.8);}
   .skillpts{color:#b58cff;}
   #tgtLabel{font-size:8px;color:#d9c9a2;margin-top:3px;}
 
@@ -788,7 +799,9 @@
     <div class="panel" id="moves">
       <div class="mv"><div class="k">Dash &#183; Shift</div><div class="m ready" id="dashBar"><i></i></div></div>
       <div class="mv"><div class="k">Flap &#183; Space</div><div class="pips" id="flapPips"></div></div>
-      <div class="mv hidden" id="powerWrap"><div class="k">Frenzy &#183; Q</div><div class="m" id="powerBar"><i></i></div></div>
+      <div class="mv hidden" id="frenzyWrap"><div class="k">Frenzy &#183; Q</div><div class="m"><i></i></div></div>
+      <div class="mv hidden" id="fruitWrap"><div class="k">Fruit &#183; R</div><div class="m"><i></i></div></div>
+      <div class="mv hidden" id="freezeWrap"><div class="k">Freeze &#183; T</div><div class="m"><i></i></div></div>
     </div>
   </div>
 
@@ -810,7 +823,11 @@
       <button class="tbtn jump" id="tJump">JUMP</button>
       <button class="tbtn dash" id="tDash">DASH</button>
       <button class="tbtn use" id="tUse">USE</button>
-      <button class="tbtn power hidden" id="tPower">POWER</button>
+      <div id="powers">
+        <button class="tbtn power hidden" id="tPower">FRENZY</button>
+        <button class="tbtn power fruit hidden" id="tFruit">FRUIT</button>
+        <button class="tbtn power freeze hidden" id="tFreeze">FREEZE</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1202,6 +1219,9 @@ window.CS = window.CS || {};
      plain wall where they will go) and what each level announces as new.
      Hot sauce waits for the dragon: it is hers, and she only parts with it
      once she has been fed (level 50), so it turns up on the island after.
+     And nobody asks for a sauce on the side until the helper who fills that
+     cup can be hired: Squish and Barnaby come from Stella Maris (level 25),
+     Cinder from the dragon.
      `how` is the line that teaches it. season.js has its own for November. */
   CS.UNLOCKS = [
     { id: 'fries',    at: 3,  st: ['T'],      name: 'French fries',  how: 'Potatoes from the bin fry just like chicken. Add the golden fries to the plate.' },
@@ -1209,10 +1229,10 @@ window.CS = window.CS || {};
     { id: 'cheese',   at: 6,  st: ['E'],      name: 'Cheese',        how: 'Take a plate with a bun on it to the cheese board. The slice melts over the chicken.' },
     { id: 'pickle',   at: 7,  st: ['I'],      name: 'Pickles',       how: 'Pickles go on like any topping, in any order. Just match the ticket.' },
     { id: 'mayo',     at: 8,  st: ['M'],      name: 'Mayo',          how: 'Squeeze the bottle onto a sandwich, just like adding a topping.' },
-    { id: 'ketchup',  at: 9,  st: ['U', 'Y'], name: 'Ketchup cups',  how: 'Take a cup, fill it at the ketchup bottle, then add it to the plate.' },
     { id: 'tomato',   at: 11, st: ['O'],      name: 'Tomato',        how: 'One more topping for the pile. Read the ticket twice.' },
     { id: 'bbq',      at: 12, st: ['Q'],      name: 'BBQ sauce',     how: 'A second bottle on the back wall. Some sandwiches want two sauces now.' },
-    { id: 'cup:bbq',  at: 13, st: ['Q'],      name: 'BBQ cups',      how: 'Fill a cup at the BBQ bottle too. Two cups on a ticket means two cups on the plate.' },
+    { id: 'ketchup',  at: 26, st: ['U', 'Y'], name: 'Ketchup cups',  how: 'Take a cup, fill it at the ketchup bottle, then add it to the plate. Squish can do this for you: hire him in the shop.' },
+    { id: 'cup:bbq',  at: 27, st: ['Q'],      name: 'BBQ cups',      how: 'Fill a cup at the BBQ bottle too. Two cups on a ticket means two cups on the plate. Barnaby fills these.' },
     { id: 'hot',      at: 51, st: ['H'],      name: 'Hot sauce',     how: 'Ignatia\'s own recipe, straight from the dragon. Squeeze it on like the others.' },
     { id: 'cup:hot',  at: 53, st: ['H'],      name: 'Hot sauce cups', how: 'Hot sauce comes in cups now as well.' }
   ];
@@ -1290,11 +1310,12 @@ window.CS = window.CS || {};
       friesChance: 0.45, cupChance: 0, twoCupChance: 0, maxTop: 2, maxSauce: 1,
       unlocks: [] },
 
-    { tag: 'Ketchup cups to go.',
+    { tag: 'The whole city has heard about the sauce.',
       seconds: 175, rent: 18, maxOrders: 3, grace: 1.1,
       spawn: [9.0, 7.8], limit: [88, 78],
       friesChance: 0.5, cupChance: 0.4, twoCupChance: 0, maxTop: 2, maxSauce: 1,
-      unlocks: [] },
+      howto: 'Nothing new to learn today. Keep the fryers busy and serve quickly for bigger tips.',
+      unlocks: ['A faster queue'] },
 
     { tag: 'Red, ripe and a little bit swampy.',
       seconds: 180, rent: 21, maxOrders: 3, grace: 1.0,
@@ -1492,9 +1513,29 @@ window.CS = window.CS || {};
     { id: 'tips',   name: 'Golden Feathers', max: 3, per: 0.15,
       blurb: '+15% on every tip per rank.' },
     { id: 'frenzy', name: 'Feather Frenzy', max: 3, per: 2.5,
-      blurb: 'Active power (Q): a burst of speed and the queue stops getting impatient. Each rank lasts longer.' }
+      blurb: 'Active power (Q): a burst of speed and the queue stops getting impatient. Each rank lasts longer.' },
+    { id: 'fruit',  name: 'Golden Fruit',   max: 3, per: 3, trophy: 'trophy-rooster',
+      blurb: 'Power up the Count\'s golden fruit (R): each rank keeps the kitchen golden for 3 more seconds.' },
+    { id: 'freeze', name: 'Never-Melt Cherry', max: 3, per: 4, trophy: 'trophy-cone',
+      blurb: 'Power up Sir Scoops\' cherry (T): each rank keeps your customers\' patience frozen for 4 more seconds.' }
   ];
   CS.FRENZY = { base: 4.5, speed: 1.45, cooldown: 50 };
+
+  /* Two more powers, each won from a boss: owning the trophy is what makes
+     them work, and ranks in the skill of the same name add seconds.
+     fruit   everything on the fryers cooks `cook` times as fast, nothing
+             burns, and tips are multiplied by `tips`
+     freeze  nobody in the queue loses any patience at all                  */
+  CS.POWERS = {
+    fruit:  { trophy: 'trophy-rooster', base: 10, cooldown: 60, cook: 3, tips: 2, spark: 0xffd24a,
+      on: 'GOLDEN FRUIT! Fast fryers, double tips', off: 'The golden glow fades', from: 'Count Plumwing' },
+    freeze: { trophy: 'trophy-cone', base: 8, cooldown: 60, spark: 0xbfeaff,
+      on: 'TIME FREEZE! Everyone will wait', off: 'The cherry thaws', from: 'Sir Scoops-a-Lot' }
+  };
+
+  /* With this many seconds left in the shift the helpers take nothing new
+     out of the crates: it would only be thrown away when the doors close.  */
+  CS.LAST_CALL = 20;
 
   /* ------------------------------------------------------------ upgrades
      Three kinds, and the kind decides what buying one actually does:
@@ -1893,7 +1934,7 @@ window.CS = window.CS || {};
           'Stella Maris was the star of the Coral Opera until the cook swam off with the conductor. She has not eaten, or sung, since.',
           'She has five arms, and she expects something in each of them.'
         ],
-        quirk: { name: 'Five Arms', text: 'Four courses on the rail at once, but she is gracious about waiting. She adores a dip.' },
+        quirk: { name: 'Five Arms', text: 'Four courses on the rail at once, but she is gracious about waiting.' },
         seconds: 205, courses: 9, atOnce: 4, limit: [116, 98],
         friesChance: 0.55, cupChance: 0.6, twoCupChance: 0.1, maxTop: 2, maxSauce: 1, tops: TOPS, sauces: SAUCES, cups: CUPS,
         bounty: 120, xp: 180,
@@ -1934,30 +1975,31 @@ window.CS = window.CS || {};
     },
     /* ------------------------------------------------------------ 5 */
     {
-      id: 'forest', name: 'Moonmoss Forest', kind: 'Mystical forest', css: '#6a7ad8',
-      tag: 'Trees that whisper, mushrooms that glow, paths that change their minds.',
-      look: { ground: 0x6a9a7a, path: 0x8a7a9a, sea: 0x2a4a5a, seaGlow: 0,
-        sky: 0xa8b8f0, key: 0xc8c8ff, clear: 0x34406c, tint: 0.5,
-        wood: 0xd8d4e8, top: 0xe8f4f0, accent: 0x5a4aa8, cream: 0xe6e4f6, floor: 0xd8e6e8,
+      id: 'forest', name: 'Moonmoss Graveyard', kind: 'Haunted graveyard forest', css: '#8a6ad8',
+      tag: 'Crooked trees, grinning pumpkins, and ghosts who only want a sandwich.',
+      look: { ground: 0x6e8a80, path: 0x8a7a9a, sea: 0x2a3e5a, seaGlow: 0,
+        sky: 0xb0a8f0, key: 0xccc4ff, clear: 0x3a3468, tint: 0.5,
+        wood: 0xd8d0ec, top: 0xf0ecfa, accent: 0x6a3aa8, cream: 0xffd98a, floor: 0xdcd8ec,
         stones: [0x7a8a94, 0x6c7e86, 0x8a96a0, 0x6a8a78, 0x84789a], mortar: 0x323e48, plinth: 0x44525a, coping: 0xa8bcb8 },
-      folk: ['Fox', 'Owl', 'Hedgehog', 'Toadstool', 'Fawn', 'Squirrel', 'Moth'],
+      folk: ['Little Ghost', 'Owl', 'Bat', 'Pumpkin Kid', 'Fox', 'Toadstool', 'Moth'],
       perk: { text: 'Moonmoss makes your feathers light: you fall more gently.', gravity: 0.85 },
-      levels: ['Whispering Path', 'Glowcap Ring', 'The Owl\'s Table', 'Moonlit Clearing'],
+      levels: ['Whispering Gate', 'Pumpkin Lane', 'The Owl\'s Table', 'Midnight Clearing'],
       boss: {
-        id: 'rooster', look: 'rooster', css: '#7dff6a', pron: 'him',
-        name: 'Count Cockatrix', title: 'The Shadow Rooster',
+        // the id is from before he was a bat: saved games know him by it
+        id: 'rooster', look: 'bat', css: '#b07aff', pron: 'him',
+        name: 'Count Plumwing', title: 'The Midnight Fruit Bat',
         story: [
-          'Every family has one. Biscuit\'s is Uncle Cockatrix, who left the farm young, learnt a little dark magic in the wood, and turned a whole bakery to stone with one look because the croissants were dry.',
-          'He thinks chasing a princess is foolish. He also thinks chefs never cook for their uncles. He would like to be wrong about one of those.'
+          'Count Plumwing is round, purple and extremely fluffy, and he keeps the only golden fruit tree in the world. It grows in the middle of a graveyard, which is why nobody ever visits.',
+          'He has practised being frightening for three hundred years. So far he has frightened one moth, and he said sorry to it afterwards.'
         ],
-        quirk: { name: 'Stone Glare', text: 'Every so often his glare turns one of your stations to stone for a few seconds.' },
+        quirk: { name: 'Spooky Squeak', text: 'Every so often his squeak sends a friendly ghost to sit on one of your stations for a few seconds.' },
         seconds: 215, courses: 10, atOnce: 3, limit: [96, 82],
         friesChance: 0.55, cupChance: 0.5, twoCupChance: 0.2, maxTop: 3, maxSauce: 2, tops: TOPS, sauces: SAUCES, cups: CUPS,
-        glare: { every: 18, dur: 5 },
+        glare: { every: 18, dur: 5, beam: 0xc89aff, block: 0xe4d8ff, verb: 'SPOOKED THE', tail: 'WITH A GHOST!', ghost: true },
         bounty: 180, xp: 250,
-        roars: ['DRY! LIKE THE CROISSANTS!', 'YOU CALL THIS COOKING?', 'LOOK AT ME WHEN I GLARE AT YOU!'],
-        cheers: ['Hm. Not dry.', 'The old family recipe...', 'Perhaps you ARE the best.'],
-        trophy: { id: 'trophy-rooster', name: 'The Golden Comb', blurb: 'Customers wait 10% longer and food sits 10% longer before it burns.', mod: { patience: 1.10, fryGrace: 1.10 } }
+        roars: ['EEEEK! I MEAN, BOO!', 'THE NIGHT IS LONG AND SO IS THIS WAIT!', 'MY TUMMY IS HAUNTED!'],
+        cheers: ['Fang-tastic!', 'Nobody has ever stayed for supper before.', 'I could hang upside down with joy!'],
+        trophy: { id: 'trophy-rooster', name: 'The Golden Fruit', blurb: 'NEW POWER! Take a bite and everything turns golden: food cooks three times as fast, nothing burns, and tips are doubled. Make it last longer in the shop. Customers also wait 10% longer and food sits 10% longer, always.', mod: { patience: 1.10, fryGrace: 1.10 } }
       },
       arrive: [['chef', 'The trees keep whispering her name. Or that is me. It might be me.']]
     },
@@ -2044,7 +2086,7 @@ window.CS = window.CS || {};
         bounty: 300, xp: 380,
         roars: ['BRRRRAAAIN FREEZE!', 'HAVE AT THEE! AND AT LUNCH!', 'I AM GETTING SOFT!'],
         cheers: ['So WARM!', 'A drip of joy. Or of me.', 'By my cherry, that is good.'],
-        trophy: { id: 'trophy-cone', name: 'The Never-Melt Cherry', blurb: 'Customers wait 6% longer.', mod: { patience: 1.06 } }
+        trophy: { id: 'trophy-cone', name: 'The Never-Melt Cherry', blurb: 'NEW POWER! Take a lick and time freezes for your customers: nobody loses any patience until it thaws. Make it last longer in the shop. Customers also wait 6% longer, always.', mod: { patience: 1.06 } }
       },
       arrive: [['chef', 'My beak has frozen shut mid-sigh. I hope she is somewhere warm. I hope she has a blanket. I could BE a blanket.']]
     },
@@ -2238,6 +2280,7 @@ window.CS = window.CS || {};
       if (n === 41) l.unlocks = ['A fifth ticket'];
     }
     l.tops = CS.openAt(CS.MENU.tops, n); l.sauces = CS.openAt(CS.MENU.sauces, n); l.cups = CS.openAt(CS.MENU.cups, n, true);
+    if (!l.cups.length) l.cupChance = 0;             // nothing on the side until somebody can fill it
     l.maxTop = Math.min(l.maxTop, l.tops.length);
     l.fresh = CS.freshAt(n);
     if (l.fresh) { l.unlocks = [l.fresh.name].concat(l.unlocks); l.howto = l.fresh.how; }
@@ -2258,7 +2301,7 @@ window.CS = window.CS || {};
     b.fullName = b.name;
     // a boss only ever asks for what the road so far has taught
     var tops = CS.openAt(CS.MENU.tops, n), sauces = CS.openAt(CS.MENU.sauces, n), cups = CS.openAt(CS.MENU.cups, n, true);
-    var cup = b.cups.length ? b.cupChance : 0;
+    var cup = b.cups.length && cups.length ? b.cupChance : 0;
     if (b.force && sauces.indexOf(b.force) < 0) b.force = sauces[0];
     return {
       n: n, world: w, spot: CS.SPOTS - 1, code: CS.levelTag(n), boss: b, perk: w.perk,
@@ -2461,35 +2504,36 @@ window.CS = window.CS || {};
         ['B', 'On every opening night, darling, my dear old friend the Pearl Chef made five little dishes, one for each of my arms. Then he went down to the deep to rest.'],
         ['B', 'Five empty arms. One simply cannot sing with empty arms. The curtain has been down all season.'],
         ['C', 'Madam Stella, I cannot sing. But I can fill five arms. Six, if you have a spare.'],
-        ['B', 'Charming! Dips, darling. I adore a dip. And never keep a star waiting.']
+        ['B', 'Charming! Five plates, darling, one for every arm. And never keep a star waiting.']
       ],
       clue: [
         ['', 'With a sandwich in every arm, Stella Maris rose up on the tips of her points, and opened her mouth...', { sparkle: true }],
         ['B', 'LAAAAA! *the whole beach holds its breath* ...It is back. My voice is BACK! Biscuit, darling, you have saved the season!', { hearts: true }],
         ['B', 'Let me teach you my trick. One big breath, from the tips of your toes, and the whole house goes quiet and waits for you. It works on a queue as well as a theatre.'],
-        ['B', 'Your princess sang on my beach, you know. A sweet little voice. The ship carried her inland, to the old wood where the moon sleeps in the moss.'],
+        ['B', 'Your princess sang on my beach, you know. A sweet little voice. The ship carried her inland, to the old graveyard wood where the moon sleeps in the moss. Do not be frightened, darling. I hear the Count is a softie.'],
         ['C', 'She SANG? On this beach? *sits down in the sand very suddenly*'],
         ['', 'GIFT: Stella\'s Encore. Feather Frenzy recharges 30% faster, and Biscuit has a new skill point to spend.', { cast: ['chef', 'starfish'], sparkle: true }]
       ]
     },
 
-    /* ------------------------------------------- 6. Moonmoss Forest */
+    /* ----------------------------------------- 6. Moonmoss Graveyard */
     forest: {
       gift: { name: 'Button Joins the Kitchen', staff: 'mushroom',
         blurb: 'Button can now be hired in the shop. He carries any finished plate that matches a ticket out through the window.' },
       meet: [
-        ['', 'Deep in Moonmoss Forest lives Count Cockatrix, the Shadow Rooster, alone in a castle with ninety-nine rooms and one very long table.', { night: true }],
-        ['B', 'Once, I crowed every dawn, and the whole forest came to breakfast at my table. Then I quarrelled with my nephew over the last crumpet. He left. Nobody came after that.'],
-        ['B', 'So I stopped crowing. What is the use of a dawn with nobody to share breakfast with?'],
-        ['C', 'Count, I left home to find somebody too. I know about empty tables. Let me fill yours.'],
-        ['B', 'Hmph. Do not look me in the eye, little chef. Things have a habit of turning to stone.']
+        ['', 'In the middle of Moonmoss Graveyard, where the pumpkins grin and the ghosts hum lullabies, lives Count Plumwing. He is a bat. He is very purple, and very, very soft.', { night: true }],
+        ['B', 'Halt! Beware! I am the terror of the... oh. You are still here. They have usually run away by now.'],
+        ['B', 'I grow the sweetest golden fruit in all the isles, you know. I set out a table every midnight, with a chair for everyone. But who comes to supper in a graveyard?'],
+        ['C', 'I do. I like it here. It is quiet, and your pumpkins are smiling at me. What time is supper, Count?'],
+        ['B', 'You would STAY? *flaps in a small, happy circle* Then cook, little chef! And if I squeak and a ghost sits on your stove, do forgive us. We get excited.']
       ],
       clue: [
-        ['', 'As the plates came and went, the Count\'s glare softened, and somewhere up in the castle a shutter opened for the first time in years.', { dusk: true }],
-        ['B', 'It tastes like the breakfasts we used to have. Before the crumpet. *clears his throat* I shall write to my nephew. I shall offer him the crumpet.'],
-        ['B', 'And tomorrow at dawn... *puffs out his chest* ...COCK-A-DOODLE-DOOOO! Ahem. Out of practice.', { hearts: true }],
-        ['B', 'Take Button, my footman. He has carried empty trays up and down these halls for years. He would much rather carry full ones.'],
-        ['B', 'The star-ship went south, to the dunes, where a queen who loves riddles sits waiting for an answer. Go. And... call your uncle more often.'],
+        ['', 'By the last plate every chair was full. The ghosts had come, and the owls, and the moth he once frightened. The Count hung upside down from his own fruit tree and beamed.', { dusk: true, sparkle: true }],
+        ['B', 'They came for the smell of your cooking. They STAYED for the company. *sniffs* I am not crying. Bats have very shiny eyes.', { hearts: true }],
+        ['B', 'Take this: a golden fruit, from the top of the tree. One bite, and the whole kitchen will glow. It grows back, so do not be shy.'],
+        ['B', 'And take Button, my footman. He has carried empty trays between these headstones for years. He would much rather carry full ones.'],
+        ['B', 'Your princess waved to me from her ship! It was flying south, to the dunes, where a queen who loves riddles waits for an answer. She was not frightened of me at all. What a splendid hen.'],
+        ['', 'NEW POWER: the Golden Fruit! One bite and food cooks three times as fast, nothing burns, and tips are doubled. Spend skill points in the shop to make it last longer.', { cast: ['chef', 'bat'], sparkle: true }],
         joins('mushroom', 'NEW HELPER: Button the mushroom comes to carry your plates to the window. Hire him in the shop.')
       ]
     },
@@ -2532,6 +2576,8 @@ window.CS = window.CS || {};
         ['B', 'A letter came in the spring, you know. The Snow Queen is not coming back. She is happy, far away. I could not bear to open it until today.'],
         ['B', 'Kneel, Biscuit. *taps each shoulder with a wafer* By the frozen bridge, I dub thee SIR Biscuit, Knight of the Fryer. Train as no chef has trained before.'],
         ['B', 'The lady most fair went on toward the thunder, up the mountain. Go, Sir Biscuit. I shall hold the bridge. For fun, now.'],
+        ['B', 'And take my cherry. It has never melted, not once. One lick, and the whole world holds still for a moment. A chef can do a great deal in a moment.'],
+        ['', 'NEW POWER: the Never-Melt Cherry! One lick and your customers\' patience freezes solid until it thaws. Spend skill points in the shop to make it last longer.', { cast: ['chef', 'cone'], sparkle: true }],
         ['', 'GIFT: Knighthood. Every one of Biscuit\'s skills can go one rank higher, and he has two new skill points to spend.', { cast: ['chef', 'cone'], sparkle: true }]
       ]
     },
@@ -3460,12 +3506,15 @@ window.CS = window.CS || {};
     },
     skillRank: function (id) { return E.state.chef.skills[id] || 0; },
     /* How many ranks a skill has: a knight trains one further. */
+    /* Is it there to be trained? A boss's power has to be won first. */
+    skillOpen: function (id) { var def = skillDef(id); return !!def && (!def.trophy || E.has(def.trophy)); },
     skillMax: function (id) { var def = skillDef(id); return def ? def.max + E.mod('skillCap') : 0; },
 
     learn: function (id) {
       var def = skillDef(id), c = E.state.chef;
       if (!def) return { ok: false, why: '' };
       var r = c.skills[id] || 0;
+      if (!E.skillOpen(id)) return { ok: false, why: 'Feed ' + CS.POWERS[id].from + ' first' };
       if (r >= E.skillMax(id)) return { ok: false, why: 'Mastered' };
       if (c.points < 1) return { ok: false, why: 'Needs a skill point' };
       c.points--;
@@ -4349,12 +4398,12 @@ window.CS = window.CS || {};
        A roar is a sawtooth growl through a lowpass that opens and closes,
        with a rough tremolo and a bed of noise under it. Each boss pitches
        and colours it differently: the dragon shrieks, the goat
-       crackles, the fairy trills, and the hens and Cockatrix crow. */
+       crackles, the fairy trills, the Count squeaks and the hens crow. */
     bossRoar: function (look) {
       if (muted || !ensure()) return;
       var R = {
         dragon:   { f0: 260, f1: 120, dur: 1.3, cut: 2400, nz: 1800, nv: 0.26, type: 'sawtooth' },
-        rooster:  { f0: 520, f1: 820, dur: 0.9, cut: 3000, nz: 2200, nv: 0.12, type: 'sawtooth' },
+        bat:      { f0: 760, f1: 1320, dur: 0.7, cut: 4200, nz: 3800, nv: 0.05, type: 'triangle' },
         herd:     { f0: 480, f1: 700,  dur: 0.8, cut: 2800, nz: 2600, nv: 0.14, type: 'sawtooth' },
         candy:    { f0: 220, f1: 330,  dur: 1.0, cut: 1800, nz: 900,  nv: 0.12, type: 'square' },
         starfish: { f0: 440, f1: 880,  dur: 1.5, cut: 2600, nz: 700,  nv: 0.06, type: 'triangle' },
@@ -4382,7 +4431,7 @@ window.CS = window.CS || {};
       o.connect(lp); lp.connect(g); g.connect(master);
       o.start(t); o.stop(t + R.dur + 0.1); trem.start(t); trem.stop(t + R.dur + 0.1);
       noise(R.dur, R.nz, R.nv, 0.6);
-      if (look === 'rooster' || look === 'herd') {     // cock-a-doodle: two more rising whoops
+      if (look === 'herd') {     // cock-a-doodle: two more rising whoops
         setTimeout(function () { tone(620, 0.22, 'sawtooth', 0.09, 940); }, 260);
         setTimeout(function () { tone(700, 0.45, 'sawtooth', 0.09, 520); }, 520);
       }
@@ -4415,6 +4464,16 @@ window.CS = window.CS || {};
     reveal: function () {
       noise(1.2, 700, 0.16, 0.5);
       [523, 659, 784, 1046, 1319, 1568].forEach(function (f, i) { setTimeout(function () { tone(f, 0.6, 'triangle', 0.1); }, 250 + i * 90); });
+    },
+    /* Time freezing: icy bells falling, then a crisp little crack. */
+    freeze: function () {
+      [2637, 2093, 1760, 1319, 1047].forEach(function (f, i) { setTimeout(function () { tone(f, 0.55, 'sine', 0.08); }, i * 75); });
+      setTimeout(function () { noise(0.3, 6200, 0.14, 2.0); }, 330);
+    },
+    /* A bite of the golden fruit: a crunch, then a little fanfare. */
+    bite: function () {
+      noise(0.09, 1500, 0.3, 1.0);
+      [784, 988, 1175, 1568].forEach(function (f, i) { setTimeout(function () { tone(f, 0.4, 'triangle', 0.1); }, 120 + i * 80); });
     },
     page: function () { noise(0.12, 2600, 0.12, 0.8); },
     stoneCrack: function () {
@@ -8552,28 +8611,95 @@ window.CS = window.CS || {};
     }
   };
 
+  /* The graveyard is a friendly one: every stone is a little crooked, every
+     pumpkin is pleased to see you, and the ghosts are only there for lunch. */
+  var STONE = [0x9a96ae, 0x8a88a2, 0xaaa4ba], GOLDEN = 0xffc93a;
+  function grave(c, i, s) {
+    s = s || 1;
+    var hex = of(STONE, i), w = (0.42 + hash(i) * 0.08) * s, h = (0.8 + hash(i * 3) * 0.35) * s, rz = (hash(i * 5) - 0.5) * 0.22;
+    c.box(w * 2.7, 0.18 * s, 0.6 * s, CS.shade(hex, -16), 0, 0.09 * s, 0, { stone: true });
+    c.box(w * 2, h, 0.26 * s, hex, 0, h / 2, 0, { stone: true, rz: rz });
+    c.cyl(w, w, 0.26 * s, hex, -Math.sin(rz) * h * 0.5, h, 0, { rx: 1.5708, stone: true, seg: 20 });
+    // a carved heart: these were well loved
+    [-1, 1].forEach(function (k) { c.ball(0.1 * s, 0.15 * s, 0.03 * s, 0x5c5674, -Math.sin(rz) * h * 0.4 + k * 0.065 * s, h * 0.92, 0.13 * s, { rz: -k * 0.6 }); });
+    c.plant('tuft', 0x5a9a78, w * 1.1, 0, 0.3 * s, [0.6 * s, 0.5 * s, 0.6 * s], { v: i });
+    if (i % 2) { c.cyl(0.05 * s, 0.06 * s, 0.2 * s, 0xfff4e0, -w * 1.1, 0.26 * s, 0.25 * s, { seg: 8 }); c.ball(0.045 * s, 0.09 * s, 0.045 * s, 0xffc860, -w * 1.1, 0.43 * s, 0.25 * s, { glow: true }); }
+    else c.at(w * 1.35, 0.35 * s, 0.32 * s, 0.3, function () { pumpkin(c, i); });
+  }
+  function pumpkin(c, i) {
+    var hex = of([0xff9030, 0xffa33e, 0xf27e28], i);
+    for (var k = 0; k < 7; k++) { var a = k / 7 * 6.283; c.ball(0.36, 0.5, 0.36, k % 2 ? hex : CS.shade(hex, -10), Math.sin(a) * 0.34, 0.46, Math.cos(a) * 0.34, { k: 'gloss' }); }
+    c.cyl(0.05, 0.1, 0.28, 0x5a8a3a, 0.03, 1.02, 0, { seg: 7, rz: -0.25 });
+    [-1, 1].forEach(function (s) { c.ball(0.09, 0.12, 0.05, 0xffe88a, s * 0.22, 0.58, 0.66, { glow: true, ry: s * 0.3 }); });
+    c.ring(0.2, 0.045, Math.PI, 0xffe88a, 0, 0.42, 0.68, { glow: true, rz: Math.PI });
+  }
+  function ghost(c, s) {
+    c.ball(0.5 * s, 0.62 * s, 0.46 * s, 0xf4f0ff, 0, 1.0 * s, 0, { k: 'plain' }); c.cyl(0.49 * s, 0.56 * s, 0.55 * s, 0xf4f0ff, 0, 0.72 * s, 0, { seg: 22, k: 'plain' });
+    for (var k = 0; k < 7; k++) { var a = k / 7 * 6.283; c.ball(0.2 * s, 0.17 * s, 0.2 * s, 0xf4f0ff, Math.sin(a) * 0.38 * s, 0.45 * s, Math.cos(a) * 0.38 * s, { k: 'plain' }); }
+    [-1, 1].forEach(function (e) {
+      c.ball(0.065 * s, 0.1 * s, 0.04 * s, 0x3a2a58, e * 0.17 * s, 1.12 * s, 0.43 * s, { k: 'plain' }); c.ball(0.08 * s, 0.045 * s, 0.03 * s, 0xffa8cc, e * 0.29 * s, 0.98 * s, 0.4 * s, { k: 'plain' });
+      c.ball(0.15 * s, 0.1 * s, 0.11 * s, 0xf4f0ff, e * 0.54 * s, 0.92 * s, 0.1 * s, { k: 'plain', rz: e * 0.5 });
+    });
+    c.ball(0.05 * s, 0.045 * s, 0.03 * s, 0x3a2a58, 0, 0.98 * s, 0.455 * s, { k: 'plain' });
+  }
+  /* A crooked old tree with nothing on it, or with golden fruit. */
+  function crooked(c, i, h, fruit) {
+    var BARK = 0x4e3e62, l = (hash(i) - 0.5) * 0.3;
+    c.cyl(0.05 * h, 0.12 * h, h * 0.5, BARK, 0, h * 0.24, 0, { seg: 9, k: 'bark', rz: l }); c.cyl(0.03 * h, 0.05 * h, h * 0.42, BARK, -l * h * 0.04, h * 0.66, 0, { seg: 8, k: 'bark', rz: -l });
+    [0, 2.1, 4.2].forEach(function (a) { c.cone(0.06 * h, 0.32 * h, BARK, Math.sin(a) * 0.13 * h, 0.05 * h, Math.cos(a) * 0.13 * h, { rx: Math.cos(a) * 1.25, rz: -Math.sin(a) * 1.25, k: 'bark' }); });
+    [[1, 0.52, 0.95, 0.34], [-1, 0.6, 1.0, 0.36], [1, 0.74, 0.7, 0.28], [-1, 0.82, 0.6, 0.24]].forEach(function (b, k) {
+      var L = b[3] * h, x = b[0] * Math.sin(b[2]) * L / 2, y = b[1] * h + Math.cos(b[2]) * L / 2, z = (hash(i + k) - 0.5) * 0.12 * h;
+      c.cyl(0.014 * h, 0.032 * h, L, BARK, x, y, z, { seg: 7, k: 'bark', rz: -b[0] * b[2] });
+      var ex = x * 2, ey = b[1] * h + Math.cos(b[2]) * L;                                       // the twig at the end turns up
+      c.cyl(0.006 * h, 0.014 * h, L * 0.6, BARK, ex + b[0] * L * 0.08, ey + L * 0.28, z, { seg: 6, k: 'bark', rz: -b[0] * 0.25 });
+      if (fruit) { crown(c, 0.17 * h, of([0x7a5ac0, 0x5a4a9e, 0x9468cc], k + i), ex, ey + 0.05 * h, z, i + k); c.ball(0.045 * h, 0.05 * h, 0.045 * h, GOLDEN, ex, ey - 0.06 * h, z + 0.13 * h, { glow: true }); c.ball(0.045 * h, 0.05 * h, 0.045 * h, GOLDEN, ex * 0.7, ey + 0.03 * h, z + 0.165 * h, { glow: true }); }
+    });
+    if (fruit) crown(c, 0.22 * h, 0x8460cc, 0, h * 0.98, 0, i);
+  }
+  /* Iron railings with a spike on every bar. */
+  function railings(c, len) {
+    var n = Math.max(2, Math.round(len / 0.36)), k;
+    for (k = 0; k <= n; k++) { var x = -len / 2 + len * k / n; c.cyl(0.03, 0.03, 1.0, 0x3c3454, x, 0.5, 0, { seg: 6 }); c.cone(0.065, 0.18, 0x3c3454, x, 1.08, 0, { seg: 6 }); }
+    [0.28, 0.82].forEach(function (y) { c.box(len + 0.1, 0.05, 0.05, 0x3c3454, 0, y, 0, { round: 0 }); });
+  }
+
   K.forest = {
-    tree: function (c, i) { if (i % 3 === 0) mushroom(c, 2.2, 1.2, of([0x6ad8e8, 0xb88af8, 0x7af0b8], i), 0xffffff, true); else leafy(c, i, [0x3a6a6a, 0x4a5a9a, 0x3a7a5a], 0x4a3a54); },
-    tall: function (c, i) { firs(c, of([0x2e5a5a, 0x3a4a86, 0x2e6a4c], i)); },
-    bush: function (c, i) { if (i % 2) c.at(0, 0, 0.8, 0, function () { mushroom(c, 0.5, 0.5, of([0x7af0e8, 0xd09aff], i / 2), 0xffffff, true); c.at(0.6, 0.2, 0.6, 0, function () { mushroom(c, 0.5, 0.5, 0x7af0e8, 0xffffff, true); }); }); else clump(c, [0x3a7068, 0x465a94], i); },
-    bed: function (c, i) { bedOf(c, i, 0x5a6470, 0x2e4040, function (c, x, z, k) { c.cyl(0.02, 0.03, 0.5, 0x4a8a6a, x, 0.5, z, { seg: 5 }); c.ball(0.09, 0.11, 0.09, of([0x8af8ff, 0xe0a8ff, 0xfff0a0], k + i), x, 0.8, z, { glow: true }); }); },
-    lamp: function (c) { c.cyl(0.08, 0.13, 2.5, 0x4a3a54, 0, 1.25, 0, { seg: 7 }); c.ring(0.35, 0.05, Math.PI, 0x4a3a54, 0.35, 2.5, 0); c.ball(0.22, 0.26, 0.22, 0x9af0ff, 0.7, 2.3, 0, { glow: true }); },
-    stall: function (c, i) {          // a toadstool cottage
-      c.cyl(0.9, 1.1, 1.7, 0xf0e4d0, 0, 0.85, 0, { seg: 14 }); c.ball(1.7, 1.1, 1.7, of([0xb04a7a, 0x5a6ad0], i), 0, 1.8, 0, { k: 'cloth' }); c.smoke(0.7, 2.8, -0.3, 0.35, 2.6, { alpha: 0.5 });
-      [0, 1, 2, 3, 4].forEach(function (k) { c.ball(0.24, 0.1, 0.24, 0xfff4f8, Math.sin(k * 1.26) * 1.1, 2.55, Math.cos(k * 1.26) * 1.1); });
-      c.box(0.6, 1.0, 0.15, 0x5a3a2a, 0, 0.5, 1.05); c.ball(0.2, 0.2, 0.1, 0xffe890, 0.62, 1.1, 0.85, { glow: true });
+    tree: function (c, i) { if (i % 4 === 0) mushroom(c, 2.2, 1.2, of([0x6ad8e8, 0xb88af8], i / 4), 0xffffff, true); else if (i % 4 === 2) leafy(c, i, [0x5a4a9a, 0x7a5ab4, 0x4a5a9a], 0x4a3a54); else crooked(c, i, 4, i % 4 === 3); },
+    tall: function (c, i) { firs(c, of([0x35506a, 0x4a4488, 0x2e5a5a], i)); },
+    bush: function (c, i) { if (i % 3 === 0) clump(c, [0x5a4a94, 0x3a6a70], i); else if (i % 3 === 1) grave(c, i, 1.15); else { c.at(-0.2, 0, 0.9, 0.2, function () { pumpkin(c, i); }); c.at(0.7, 0.35, 0.55, -0.4, function () { pumpkin(c, i + 1); }); } },
+    bed: function (c, i) { bedOf(c, i, 0x6a6480, 0x342e44, function (c, x, z, k) { c.cyl(0.02, 0.03, 0.5, 0x4a8a6a, x, 0.5, z, { seg: 5 }); c.ball(0.09, 0.11, 0.09, of([0xc89aff, 0xff9ad0, 0xffe08a], k + i), x, 0.8, z, { glow: true }); }); },
+    lamp: function (c) {
+      c.cyl(0.07, 0.13, 2.5, 0x3c3454, 0, 1.25, 0, { seg: 8 }); c.ring(0.35, 0.05, Math.PI, 0x3c3454, 0.35, 2.5, 0); c.cyl(0.2, 0.16, 0.06, 0x3c3454, 0.7, 2.44, 0, { seg: 8 });
+      c.ball(0.2, 0.24, 0.2, 0xffb84a, 0.7, 2.24, 0, { glow: true }); c.cyl(0.14, 0.18, 0.06, 0x3c3454, 0.7, 2.0, 0, { seg: 8 });
     },
-    centre: function (c) {            // the moon pool in its standing stones
-      c.cyl(1.9, 2.1, 0.3, 0x5a6470, 0, 0.15, 0, { seg: 22, stone: true }); c.cyl(1.7, 1.7, 0.05, 0x9ae8ff, 0, 0.31, 0, { seg: 22, glow: true }); c.move(0, 0.4, 0, function (b) { for (var k = 0; k < 9; k++) b.ball(0.06, 0.06, 0.06, 0xd8fbff, Math.sin(k * 2.4) * (0.4 + k * 0.13), 0.2 + (k % 4) * 0.35, Math.cos(k * 2.4) * (0.4 + k * 0.13), { glow: true }); }, bob(0.2, 1.1, 0.4)); c.mist(0, 0.4, 0.4, 1.8, 0.3);
-      for (var k = 0; k < 7; k++) { var a = k / 7 * 6.28 + 0.3; c.box(0.55, 1.6 + hash(k) * 0.7, 0.4, 0x8a96a0, Math.sin(a) * 2.6, 0.9, Math.cos(a) * 2.6, { ry: a, stone: true, round: 0.12 }); c.box(0.1, 0.5, 0.03, 0x9af8ff, Math.sin(a) * 2.4, 1.0, Math.cos(a) * 2.4, { ry: a, glow: true }); }
+    stall: function (c, i) {          // a tiny crypt, with somebody at home
+      c.box(2.3, 0.2, 1.9, 0x8a86a0, 0, 0.1, 0, { stone: true }); c.box(1.9, 1.7, 1.5, 0xa49eb8, 0, 1.0, 0, { stone: true });
+      [-1, 1].forEach(function (s) { c.cyl(0.13, 0.15, 1.7, 0xc0bad0, s * 0.85, 1.0, 0.85, { stone: true, seg: 12 }); c.box(1.4, 0.16, 2.1, of([0x6a4aa8, 0x4a5aa0], i), s * 0.56, 2.22, 0.05, { rz: -s * 0.6, k: 'shingle' }); });
+      c.box(0.8, 1.2, 0.12, 0x4a3458, 0, 0.75, 0.76); c.cyl(0.4, 0.4, 0.12, 0x4a3458, 0, 1.35, 0.76, { rx: 1.5708, seg: 18 }); [-1, 1].forEach(function (s) { c.ball(0.07, 0.09, 0.05, 0xffe88a, s * 0.13, 1.2, 0.83, { glow: true }); });
+      c.at(1.45, 0.7, 0.55, -0.3, function () { pumpkin(c, i); }); c.at(-1.45, 0.75, 0.42, 0.3, function () { pumpkin(c, i + 1); });
     },
-    prop: function (c, i) { if (i % 3 === 0) c.at(0, 0, 1, 0, function () { mushroom(c, 1.0, 0.7, 0xd09aff, 0xffffff, true); }); else if (i % 3 === 1) rock(c, 0x6a7a84, i, 1); else [0, 1, 2, 3].forEach(function (k) { c.ball(0.07, 0.07, 0.07, 0xc8fff0, (hash(i + k) - 0.5) * 2, 0.8 + hash(k * 3 + i) * 1.4, (hash(i * 2 + k) - 0.5) * 2, { glow: true }); }); },
-    landmark: function (c) {          // the old heart-tree, with the moon caught in it
-      c.cyl(1.3, 1.8, 7, 0x5a4868, 0, 7.5, 0, { seg: 16, k: 'bark' }); c.cyl(1.8, 3.4, 4.2, 0x52425e, 0, 2.0, 0, { seg: 16, k: 'bark' }); for (var rt = 0; rt < 8; rt++) c.cone(0.8, 4, 0x52425e, Math.sin(rt * 0.785) * 3.1, 0.4, Math.cos(rt * 0.785) * 3.1, { rx: Math.cos(rt * 0.785) * 1.3, rz: -Math.sin(rt * 0.785) * 1.3, k: 'bark' });
-      [[0, 13, 4.4], [4, 11.4, 3.2], [-4.2, 11.6, 3.4], [2, 15.6, 3], [-2, 15.4, 2.8]].forEach(function (b, i) { crown(c, b[2], of([0x5a6cb8, 0x4a928e, 0x6e5cb0], i), b[0], b[1], 0, i, null, 2.5); });
-      c.ball(1.5, 1.5, 1.5, 0xfff6d0, 0, 9.4, 2.4, { glow: true });
-      c.move(0, 12, 0, function (b) { for (var k = 0; k < 18; k++) b.ball(0.16, 0.16, 0.16, of([0x9af8ff, 0xf0b8ff], k), Math.sin(k * 2.4) * 6.4, (k % 6) - 2.5, Math.cos(k * 2.4) * 5.2, { glow: true }); }, bob(0.5, 0.8, 0.12)); for (var d = 0; d < 9; d++) c.plant('drape', 0x6ab0b0, Math.sin(d * 0.7) * 4.6, 10.8, Math.cos(d * 0.7) * 3.2, [1.6, 3.4, 1.6], { v: d });
-      c.at(-9, 1, 2.6, 0, function () { mushroom(c, 2.4, 1.5, 0x7af0e8, 0xffffff, true); }); c.at(9, 1, 2.2, 0, function () { mushroom(c, 2.8, 1.4, 0xd09aff, 0xffffff, true); });
+    centre: function (c) {            // the Count's golden fruit tree, and his guests
+      c.cyl(1.7, 1.9, 0.3, 0x7a7490, 0, 0.15, 0, { seg: 22, stone: true }); c.ball(1.5, 0.22, 1.5, 0x4a7a68, 0, 0.3, 0, { k: 'plain' }); c.at(0, 0, 1, 0, function () { crooked(c, 3, 4.4, true); }, 0.35); c.mist(0, 0.4, 0.4, 1.8, 0.3);
+      for (var k = 0; k < 5; k++) { var a = (k - 2) * 0.62 + 3.14; c.at(Math.sin(a) * 2.7, Math.cos(a) * 2.7, 0.8, a + 3.14, (function (n) { return function () { grave(c, n * 2 + 1); }; })(k)); }
+      c.move(1.9, 0.5, 1.2, function (b) { ghost(b, 0.75); }, bob(0.14, 1.3)); c.move(-2.1, 0.7, 0.8, function (b) { ghost(b, 0.6); }, bob(0.18, 1.1));
+    },
+    prop: function (c, i) { if (i % 4 === 0) grave(c, i + 1); else if (i % 4 === 1) pumpkin(c, i); else if (i % 4 === 2) railings(c, 2.2); else c.at(0, 0, 1, 0, function () { mushroom(c, 1.0, 0.7, 0xd09aff, 0xffffff, true); }); },
+    landmark: function (c) {          // Plumwing Hall on its hill, with the moon behind it
+      c.ball(9.5, 2.6, 6.5, 0x4a6e66, 0, 0, 0, { k: 'plain' }); c.cyl(3.6, 3.6, 0.3, 0xfff2c4, 3.4, 14.2, -3.4, { glow: true, rx: 1.5708, seg: 64 });
+      var W = 0x857aa6, ROOF = 0x553a92;
+      c.box(5.4, 5, 4, W, 0, 4.6, 0, { stone: true }); c.box(3.6, 0.35, 5, ROOF, -1.35, 7.95, 0, { rz: 0.72, k: 'shingle' }); c.box(3.6, 0.35, 5, ROOF, 1.35, 7.95, 0, { rz: -0.72, k: 'shingle' }); c.cone(2.2, 1.8, W, 0, 7.6, 1.75, { seg: 4, ry: 0.785, sz: 0.2 });
+      [[-3.5, 8.6, 1.35, 0.04], [3.5, 6.8, 1.15, -0.05]].forEach(function (t, k) {
+        c.cyl(t[2], t[2] * 1.08, t[1], W, t[0], 1.4 + t[1] / 2, 0.4, { seg: 18, stone: true, rz: t[3] }); c.cone(t[2] * 1.45, 3.4, ROOF, t[0] - t[3] * t[1] * 0.5, t[1] + 3.0, 0.4, { seg: 18, k: 'shingle', rz: t[3] * 2 });
+        c.ball(0.2, 0.2, 0.2, GOLDEN, t[0] - t[3] * t[1] * 0.5 - t[3] * 3.4, t[1] + 4.75, 0.4, { glow: true }); [0.35, 0.68].forEach(function (y) { c.ball(0.34, 0.6, 0.14, 0xffd66a, t[0], 1.4 + t[1] * y, 0.4 + t[2] * 1.0, { glow: true }); });
+      });
+      // the front looks like a face, if you squint: two round windows and a door
+      [-1, 1].forEach(function (s) { c.ball(0.62, 0.78, 0.14, 0xffd66a, s * 1.35, 5.5, 2.1, { glow: true }); c.box(0.09, 1.5, 0.12, 0x4a3a6a, s * 1.35, 5.5, 2.28); c.box(1.2, 0.09, 0.12, 0x4a3a6a, s * 1.35, 5.5, 2.28); });
+      c.box(1.5, 1.9, 0.2, 0x4a2e52, 0, 3.0, 2.02); c.cyl(0.75, 0.75, 0.2, 0x4a2e52, 0, 3.95, 2.02, { rx: 1.5708, seg: 20 }); c.ball(0.1, 0.1, 0.1, GOLDEN, 0.5, 3.1, 2.18, { glow: true });
+      c.at(-7.4, 1.6, 1.5, 0, function () { crooked(c, 5, 5, true); }, 1.1); c.at(7.6, 1.2, 1.4, 0, function () { crooked(c, 8, 5, false); }, 1.1);
+      c.at(-3.4, 5.6, 1.5, 0.1, function () { grave(c, 1); }, 1.0); c.at(3.4, 5.6, 1.4, -0.15, function () { grave(c, 3); }, 1.0); c.at(-1.7, 6.2, 1.1, 0.2, function () { pumpkin(c, 0); }, 0.6); c.at(1.7, 6.2, 1.3, -0.2, function () { pumpkin(c, 1); }, 0.6);
+      [[-5.6, 0.25], [5.6, -0.25]].forEach(function (f) { c.at(f[0], 5.0, 1.5, f[1], function () { railings(c, 2.6); }, 0.9); });
+      c.move(-5.6, 6.6, 3.2, function (b) { ghost(b, 1.5); }, bob(0.5, 0.9)); c.move(5.9, 7.6, 2.6, function (b) { ghost(b, 1.2); }, bob(0.6, 0.8));
+      c.mist(0, 1.4, 5, 5, 0.3); c.mist(-7, 1, 3.5, 4.5, 0.3); c.mist(7, 1, 3.5, 4.5, 0.3);
     }
   };
 
@@ -8794,7 +8920,7 @@ window.CS = window.CS || {};
      either through a small window or behind someone more important. */
   var SKY = {
     farm: ['#7fc0ee', '#cfeaf7', '#f7f0d4'], candy: ['#ff9ccc', '#ffd0e6', '#fff2d8'], beach: ['#3ab8e0', '#a8e8f4', '#fff4d4'],
-    swamp: ['#6a8a5a', '#a8b878', '#d8d898'], forest: ['#2a3068', '#5a5aa0', '#9a90c8'], city: ['#1a1020', '#4a2838', '#a85a3a'],
+    swamp: ['#6a8a5a', '#a8b878', '#d8d898'], forest: ['#2c2468', '#6a50a8', '#c08ac8'], city: ['#1a1020', '#4a2838', '#a85a3a'],
     desert: ['#f8a85a', '#ffd08a', '#fff0c0'], ice: ['#5aa0d8', '#b0dcf4', '#f0faff'], thunder: ['#2a2a48', '#5a5a80', '#9a94b0'],
     fire: ['#2a0e12', '#8a2a1a', '#ff8a3a'], clouds: ['#8ab8f8', '#d8c8ff', '#ffe4f4'], galaxy: ['#05030f', '#1e1048', '#5a2a8a']
   };
@@ -8855,11 +8981,16 @@ window.CS = window.CS || {};
       for (var f = 0; f < 10; f++) dot(x, W * hash(f * 11), b - u * 8 * hash(f * 2), u * 0.5, '#e8ff9a');
     },
     forest: function (x, W, H, u, b, q) {
-      dot(x, W * 0.72, H * 0.24, u * 5.5, '#fff6d8');
-      for (var r = 0; r < 3; r++) for (var i = 0; i < 9; i++) { var tx = W * (i + r * 0.33) / 8.5; tri(x, tx, b + u * (4 + r * 3), u * (5 - r * 0.4), u * (22 - r * 5 + hash(i + r) * 4), q(['#3a4478', '#2e4a66', '#244a4c'][r])); }
-      rect(x, 0, b + u * 8, W, H, q('#24463e'));
-      for (var k = 0; k < 7; k++) { var mx = W * (k + 0.4) / 7; rect(x, mx - u * 0.6, b + u * 6, u * 1.2, u * 5, '#e8e0f0'); x.fillStyle = of(['#7af0e8', '#d09aff'], k); x.beginPath(); x.arc(mx, b + u * 6.4, u * 2.6, Math.PI, 0); x.fill(); }
-      for (var f = 0; f < 16; f++) dot(x, W * hash(f * 7), b - u * 10 * hash(f * 3), u * 0.45, '#c8fff0');
+      dot(x, W * 0.72, H * 0.26, u * 8, '#fff2c4');
+      for (var r = 0; r < 2; r++) for (var i = 0; i < 9; i++) { var tx = W * (i + r * 0.4) / 8.5; tri(x, tx, b + u * (4 + r * 3), u * (4.6 - r * 0.4), u * (18 - r * 5 + hash(i + r) * 4), q(['#3e3a78', '#33406a'][r])); }
+      hills(x, W, H, b + u * 4, u * 2, q('#35505a'), 3);
+      // Plumwing Hall
+      var hx = W * 0.7, hy = b + u * 5; x.fillStyle = q('#5a4a86'); x.fillRect(hx - u * 5, hy - u * 11, u * 10, u * 11); x.fillRect(hx - u * 8, hy - u * 15, u * 4, u * 15);
+      tri(x, hx, hy - u * 10.8, u * 6.4, u * 6, q('#3c2a6a')); tri(x, hx - u * 6, hy - u * 14.8, u * 3.2, u * 6.5, q('#3c2a6a'));
+      [[-2.2, -7], [2.2, -7], [-6, -11]].forEach(function (w) { x.fillStyle = '#ffd66a'; x.beginPath(); x.ellipse(hx + u * w[0], hy + u * w[1], u * 0.9, u * 1.3, 0, 0, 6.28); x.fill(); });
+      rect(x, 0, b + u * 8, W, H, q('#2c4646'));
+      for (var k = 0; k < 6; k++) { var mx = W * (k + 0.45) / 6, gy = b + u * (11 + (k % 2) * 1.5); if (k % 3 === 2) { x.fillStyle = q('#ff9030'); x.beginPath(); x.ellipse(mx, gy - u * 1.6, u * 2.6, u * 2.1, 0, 0, 6.28); x.fill(); [-1, 1].forEach(function (s) { dot(x, mx + s * u * 0.9, gy - u * 2, u * 0.4, '#ffe88a'); }); x.strokeStyle = '#ffe88a'; x.lineWidth = u * 0.4; x.beginPath(); x.arc(mx, gy - u * 1.6, u * 1.1, 0.4, 2.7); x.stroke(); continue; } x.fillStyle = q(of(['#a49eb8', '#8a86a4'], k)); x.beginPath(); x.moveTo(mx - u * 1.9, gy); x.lineTo(mx - u * 1.9, gy - u * 3.4); x.arc(mx, gy - u * 3.4, u * 1.9, Math.PI, 0); x.lineTo(mx + u * 1.9, gy); x.fill(); }
+      for (var f = 0; f < 12; f++) dot(x, W * hash(f * 7), b - u * 10 * hash(f * 3), u * 0.4, '#e8c8ff');
     },
     city: function (x, W, H, u, b, q) {
       for (var s = 0; s < 11; s++) { x.fillStyle = '#2a1a28'; x.beginPath(); x.moveTo(W * s / 10 - u * 5, 0); x.lineTo(W * s / 10, u * (7 + hash(s) * 9)); x.lineTo(W * s / 10 + u * 5, 0); x.fill(); }
@@ -8907,12 +9038,12 @@ window.CS = window.CS || {};
   };
 
   var DIM = { day: 0, dusk: 0.28, night: 0.62 };
-  var TURF = { farm: 0x8cc458, candy: 0xff9cc6, beach: 0xffd98c, swamp: 0x6f8a44, forest: 0x4c9464, city: 0x66525e,
+  var TURF = { farm: 0x8cc458, candy: 0xff9cc6, beach: 0xffd98c, swamp: 0x6f8a44, forest: 0x5a8478, city: 0x66525e,
     desert: 0xf0b862, ice: 0xd4ecfc, thunder: 0x767a96, fire: 0x64342e, clouds: 0xffdcf2, galaxy: 0x7450cc };
 
   /* What grows between everything else, as tufts: [colours, how thickly, size, cell]. */
   var GRASS = {
-    farm: [[0x7cb844, 0x92cc54, 0x68a43a], 1, 0.5], swamp: [[0x7a9240, 0x8ea24c, 0x667e36], 1, 0.75], forest: [[0x4c9470, 0x5aa884, 0x6a78b0], 0.9, 0.55],
+    farm: [[0x7cb844, 0x92cc54, 0x68a43a], 1, 0.5], swamp: [[0x7a9240, 0x8ea24c, 0x667e36], 1, 0.75], forest: [[0x4c8474, 0x5a987e, 0x7a68b0], 0.9, 0.55],
     beach: [[0xb8c468, 0xd0c878], 0.22, 0.6], desert: [[0xd8bc68, 0xc8a850], 0.14, 0.55], candy: [[0xff9ecb, 0xffc4e0, 0xc8b0ff], 0.6, 0.45], ice: [[0xe4f4fc, 0xc0dcec], 0.22, 0.45],
     thunder: [[0x8a92a0, 0xa09a80], 0.35, 0.5], clouds: [[0xffd0ee, 0xd8d0ff, 0xfff0c8], 0.5, 0.45], galaxy: [[0x5ae0b8, 0xb088ff, 0xff8ad8], 0.4, 0.5], fire: [[0x7a4a3a, 0xc0562a], 0.18, 0.5], city: [[0x7ab04a], 0.05, 0.4]
   };
@@ -9017,7 +9148,7 @@ window.CS = window.CS || {};
     candy: [['butterfly', [0xff5a9a, 0x6ac8ff, 0xffd83a]], ['balloon', [0xff6a9a, 0x7ac8ff, 0xffd24a, 0xb08aff]]],
     beach: [['gull', [0xffffff]], ['gull', [0xf4f6fa]], ['butterfly', [0xffb04a]]],
     swamp: [['dragonfly', [0x4ad0c8, 0x8ae04a]], ['dragonfly', [0xf0704a]], ['bat', [0x4a4038]]],
-    forest: [['fairy', [0x9af8ff, 0xe0a8ff, 0xb8ffc0]], ['butterfly', [0x8a7af0, 0x5ad0e0]], ['bat', [0x3a3450]]],
+    forest: [['bat', [0x7a4ab8, 0x5a3a8a]], ['fairy', [0xe0a8ff, 0x9af8ff, 0xffd87a]], ['bat', [0x8a5ad0]]],
     city: [['bat', [0x4a3850]], ['swallow', [0x8a94a8]]],
     desert: [['vulture', [0x4a3830]], ['butterfly', [0xffd04a, 0xff6a4a]]],
     ice: [['gull', [0xffffff]], ['fairy', [0xb8f0ff]]],
@@ -9158,6 +9289,8 @@ window.CS = window.CS || {};
     S('Toadstool', 0xfbf0e0, 0xffffff, 0xc84a8a, 0xc84a8a, 'boing', { smooth: true, face: 'smile', hat: 'cap' }),
     S('Fawn', 0xd09a68, 0xfff0e0, 0x7a5232, 0xd0a070, 'baa', { ears: 'floppy', face: 'pad', horns: 'antler', tail: 'cotton', spots: 0xfff4e4 }),
     S('Squirrel', 0xb0603a, 0xffe8d0, 0x8a4424, 0xa04a2a, 'squeak', { ears: 'tuft', face: 'pad', tail: 'bushy', sway: 'up' }),
+    S('Little Ghost', 0xf4f0ff, 0xffffff, 0xc8b8ff, 0xd8ccff, 'chime', { smooth: true, face: 'smile' }),
+    S('Pumpkin Kid', 0xff9a3a, 0xffbe6a, 0x5a9a3a, 0xf08a2a, 'boing', { smooth: true, face: 'smile', hat: 'leaf' }),
     S('Moth', 0xe8e0f4, 0xffffff, 0xa08ad8, 0xb8a0ec, 'chime', { horns: 'antenna', face: 'smile', back: 'fairy' }),
     /* ---- the underground city ---- */
     S('Mole', 0x5a5060, 0x8a7a88, 0xff9aa8, 0x5a4a68, 'squeak', { face: 'snout', eyes: 'happy', hat: 'miner' }),
@@ -9897,9 +10030,10 @@ window.CS = window.CS || {};
     },
     'trophy-starfish': function (g) { [-2, -1, 0, 1, 2].forEach(function (k) { put(g, CS.ball(0.05, 0.15, 0.05, { color: 0xffb08a, rough: 0.35 }, k * 0.06, 0.3 - Math.abs(k) * 0.02, 0)).rotation.z = -k * 0.32; }); },
     'trophy-swamp': function (g) { g.add(CS.cyl(0.2, 0.2, 0.03, { color: 0x5a9a3a }, 0, 0.13, 0, 14)); for (var i = 0; i < 6; i++) put(g, CS.ball(0.05, 0.12, 0.03, { color: 0xffc0dc }, Math.sin(i * 1.05) * 0.08, 0.24, Math.cos(i * 1.05) * 0.08)).rotation.set(Math.cos(i * 1.05) * 0.5, 0, -Math.sin(i * 1.05) * 0.5); },
-    'trophy-rooster': function (g) {                                    // the Golden Comb
-      [-0.1, 0, 0.1].forEach(function (cx, i) { g.add(CS.ball(0.07, 0.15 + (i === 1 ? 0.05 : 0), 0.04, GOLD, cx, 0.32, 0)); });
-      g.add(CS.box(0.32, 0.06, 0.06, GOLD, 0, 0.16, 0));
+    'trophy-rooster': function (g) {                                    // the Golden Fruit
+      g.add(CS.ball(0.15, 0.14, 0.15, GOLD, 0, 0.25, 0)); g.add(CS.ball(0.095, 0.12, 0.095, GOLD, 0, 0.37, 0));
+      put(g, CS.cyl(0.012, 0.014, 0.09, { color: 0x6a4428 }, 0.01, 0.51, 0, 6)).rotation.z = -0.2;
+      put(g, CS.ball(0.07, 0.014, 0.035, { color: 0x6ab84a }, 0.075, 0.53, 0)).rotation.z = 0.35;
     },
     'trophy-mayor': keyLook,
     'trophy-ogre': keyLook,                                             // the old Gatehouse Key
@@ -11389,8 +11523,8 @@ window.CS = window.CS || {};
   /* st: station, held: current item (or null). Returns {ok, text, run}. */
   CS.resolve = function (st, held) {
     var G = CS.game;
-    // the Shadow Rooster's glare: nothing works until the stone cracks
-    if (st.stoned) return blocked('Turned to stone! Wait for it to crack');
+    // a boss's glare: nothing works until it wears off
+    if (st.stoned) return blocked('Out of action! Give it a few seconds');
 
     switch (st.type) {
       /* ---------------------------------------------------------- crates */
@@ -13074,11 +13208,20 @@ window.CS = window.CS || {};
     deliver: true
   };
 
+  /* Last call: too late to start cooking anything that is not already out of
+     the crate. What is in the oil or in their arms still gets finished. */
+  function lastCall() {
+    var S = CS.game.state;
+    return S.phase === 'play' && S.time < CS.LAST_CALL;
+  }
+
   function fryJob(raw) {
     return [
       { at: function (h, s) {
           return nearest(h, s, function (st) { return st.type === 'crate' && st.def.gives === raw; });
         },
+        pinned: true,
+        ok: function () { return !lastCall(); },
         act: function (h) { h.carry = { k: raw }; CS.audio.pick(); } },
       { at: function (h, s) { return nearest(h, s, isFreeFryer); },
         ok: function (h, st) { return isFreeFryer(st); },
@@ -13383,6 +13526,7 @@ window.CS = window.CS || {};
     var best = null, bestGap = 0;
     h.jobs.forEach(function (job) {
       if (job === 'serve' || job.indexOf('dress:') === 0) return;
+      if ((job === 'fries' || job === 'chicken') && lastCall()) return;
       var gap = demand(job) - supply(job, stations);
       if (gap <= bestGap) return;
       // somewhere for it to go: a plate that wants it, or a spare counter.
@@ -13832,8 +13976,8 @@ window.CS = window.CS || {};
    in the HUD; the glares, splats and beams that put a station out of action;
    and the camera work for the reveal and the victory.
 
-   Two of the models live here, the dragon and the Shadow Rooster; the other
-   ten are in bossmodels.js and register themselves in CS.bossLooks. Like
+   One of the models lives here, the dragon; the other
+   eleven are in bossmodels.js and register themselves in CS.bossLooks. Like
    everything else they are built in code from smooth primitives, then baked
    so a boss costs a few dozen draw calls rather than a few hundred. Each is
    about five and a half units tall -- around five times a customer -- so it
@@ -14039,87 +14183,8 @@ window.CS = window.CS || {};
     return { group: g, parts: P, scale: 1.08, arrive: 'fly', lightColor: 0xff8a3a, lightY: 3.0 };
   }
 
-  /* ============================================================= ROOSTER */
-  function rooster() {
-    var g = new THREE.Group(), P = {};
-    var PLUME = { color: 0x2b2340, rough: 0.4, metal: 0.35 }, PLUME_L = { color: 0x46386a, rough: 0.45, metal: 0.25 };
-    var IRID = { color: 0x2f8a5e, rough: 0.3, metal: 0.55 }, COMB = { color: 0xd8283a, rough: 0.5 };
-    var BEAK = { color: 0xf0b030, rough: 0.35 }, LEG = { color: 0xc9b26a, rough: 0.6 };
-    var CAPE_OUT = { color: 0x1a1422, rough: 0.7, side: true }, CAPE_IN = { color: 0x8a1424, rough: 0.7, side: true };
-    var GOLD = { color: 0xf2bf3e, rough: 0.3, metal: 0.85 };
-    P.eyeMat = glow(0x7dff6a);
-
-    [-1, 1].forEach(function (s) {
-      strut(g, [s * 0.45, 1.2, 0], [s * 0.5, 0.15, 0.1], 0.12, 0.1, LEG);
-      [-0.45, 0, 0.45].forEach(function (a) {
-        strut(g, [s * 0.5, 0.1, 0.1], [s * 0.5 + Math.sin(a) * 0.5, 0.05, 0.1 + Math.cos(a) * 0.5], 0.06, 0.04, LEG);
-      });
-      strut(g, [s * 0.5, 0.35, 0.05], [s * 0.5, 0.3, -0.3], 0.05, 0.02, LEG);
-    });
-
-    var body = P.body = pivot(g, 0, 1.1, 0);
-    add(body, CS.ball(1.15, 1.2, 1.05, PLUME, 0, 1.05, -0.1));
-    add(body, CS.ball(0.9, 0.95, 0.72, PLUME_L, 0, 1.2, 0.45));
-    var tail = P.tail = pivot(body, 0, 1.3, -0.95);
-    var H = CS.plumage, C = new CS.nature.Cards(), NIGHT = 0x4a3c74, i;
-    for (i = 0; i < 15; i++) {                                    // sickle feathers, arching over and down
-      var fa = (i - 7) * 0.17, hi = i % 2;
-      H.feather(C, [Math.sin(fa) * 0.15, 0, hi * 0.06], [Math.sin(fa) * 1.1, 1, -0.75 + Math.abs(fa) * 0.3], [Math.sin(fa) * 0.4, 0.6, 1], 0.26, 2.7 - Math.abs(fa) * 0.5 - hi * 0.4, 0, H.lin([0x3fae7a, 0x5a4a94, 0x2f8a8e][i % 3]), -0.32, 6);
-    }
-    add(tail, H.mesh(C.geometry(), CS.nature.plume()));
-    H.coat(body, [0, 1.05, -0.1], [1.16, 1.21, 1.06], NIGHT, { rows: 11, a0: 0.5, a1: 2.8, w: 0.14, len: 0.36 });
-    H.coat(body, [0, 1.2, 0.45], [0.91, 0.96, 0.73], 0x6a58a4, { rows: 9, a0: 0.4, a1: 2.6, w: 0.12, len: 0.3, skip: function (a) { return Math.abs(a) > 1.5; } });
-    H.coat(body, [0, 2.3, 0.25], [0.57, 0.64, 0.52], 0x3f9a78, { rows: 7, a0: 0.5, a1: 2.9, w: 0.085, len: 0.3 });
-    var cape = add(body, CS.shell(1.32, 1.5, 1.2, CAPE_OUT, Math.PI, Math.PI, 0.25, 1.35));
-    cape.position.set(0, 1.25, -0.05);
-    var lining = add(body, CS.shell(1.26, 1.44, 1.14, CAPE_IN, Math.PI, Math.PI, 0.25, 1.35));
-    lining.position.set(0, 1.25, -0.05);
-    [-1, 1].forEach(function (s) {
-      var c = add(body, CS.cone(0.3, 1.0, CAPE_IN, s * 0.62, 2.4, -0.3, 4));
-      c.rotation.z = -s * 0.35; c.rotation.x = -0.2; c.scale.z = 0.25;
-    });
-    napkin(body, 0.85, 0.65, 0, 2.05, 0.92, -0.4);
-
-    ['armL', 'armR'].forEach(function (id, i) {
-      var s = i ? 1 : -1;
-      var w = P[id] = pivot(body, s * 1.02, 1.6, -0.05);
-      add(w, CS.ball(0.32, 0.85, 0.85, PLUME, 0, -0.38, -0.1));
-      var wc = new CS.nature.Cards();
-      for (var k = 0; k < 8; k++) H.feather(wc, [s * 0.12, -0.85 + k * 0.02, 0.5 - k * 0.15], [s * 0.05, -1, -0.1 - k * 0.1], [s, 0.2, 0], 0.15, 0.75, 0, H.lin(k % 2 ? 0x3fae7a : 0x2f8a6e), 0.06, 3);
-      add(w, H.mesh(wc.geometry(), CS.nature.plume()));
-      H.coat(w, [0, -0.38, -0.1], [0.33, 0.86, 0.86], NIGHT, { rows: 9, a0: 0.3, a1: 2.7, w: 0.12, len: 0.32 });
-    });
-
-    add(body, CS.ball(0.55, 0.62, 0.5, PLUME_L, 0, 2.3, 0.25));
-    var head = P.head = pivot(body, 0, 2.95, 0.42);
-    add(head, CS.ball(0.52, 0.5, 0.5, PLUME, 0, 0, 0));
-    H.coat(head, [0, 0, 0], [0.53, 0.51, 0.51], NIGHT, { rows: 8, a0: 0.3, a1: 2.7, w: 0.06, len: 0.17, skip: function (a, t) { return Math.abs(a) < 0.75 && t > 0.9; } });
-    [[-0.28, 0.42, 0.16], [-0.1, 0.55, 0.2], [0.08, 0.62, 0.22], [0.25, 0.55, 0.2], [0.4, 0.4, 0.15]].forEach(function (c) {
-      add(head, CS.ball(c[2], c[2] * 1.15, 0.1, COMB, 0, c[1], c[0]));
-    });
-    var crown = add(head, CS.torus(0.32, 0.05, 0, GOLD, 0, 0.38, -0.28)); crown.rotation.x = Math.PI / 2 - 0.3;
-    for (var cpt = 0; cpt < 5; cpt++) {
-      var ca = cpt / 5 * Math.PI * 2;
-      add(head, CS.cone(0.05, 0.16, GOLD, Math.sin(ca) * 0.3, 0.5, -0.28 + Math.cos(ca) * 0.3, 4));
-    }
-    [-1, 1].forEach(function (s) {
-      var e = add(head, new THREE.Mesh(CS.ball(1, 1, 1).geometry, P.eyeMat));
-      e.position.set(s * 0.28, 0.12, 0.36); e.scale.set(0.1, 0.09, 0.06);
-      var lid = add(head, CS.box(0.22, 0.06, 0.12, PLUME, s * 0.28, 0.22, 0.38)); lid.rotation.z = s * 0.4;
-    });
-    add(head, CS.torus(0.13, 0.025, 0, GOLD, 0.28, 0.12, 0.43));        // a monocle
-    strut(head, [0.4, 0.05, 0.42], [0.55, -0.6, 0.35], 0.01, 0.01, GOLD);
-    var beak = add(head, CS.cone(0.17, 0.52, BEAK, 0, -0.02, 0.66, 10)); beak.rotation.x = Math.PI / 2;
-    var jaw = P.jaw = pivot(head, 0, -0.1, 0.36);
-    var low = add(jaw, CS.cone(0.12, 0.38, BEAK, 0, -0.02, 0.2, 10)); low.rotation.x = Math.PI / 2; low.scale.y = 0.6;
-    [-1, 1].forEach(function (s) { add(head, CS.ball(0.1, 0.18, 0.08, COMB, s * 0.08, -0.38, 0.42)); });
-    P.mouth = pivot(head, 0, -0.06, 0.8);
-    P.eyes = pivot(head, 0, 0.12, 0.42);
-    return { group: g, parts: P, scale: 1.14, arrive: 'drop', lightColor: 0x9dff8a, lightY: 3.8, eyeHex: 0x7dff6a };
-  }
-
-  /* Shared with bossmodels.js, which adds its ten to LOOKS. */
-  var LOOKS = CS.bossLooks = { dragon: dragon, rooster: rooster };
+  /* Shared with bossmodels.js, which adds the others to LOOKS. */
+  var LOOKS = CS.bossLooks = { dragon: dragon };
   CS.bossKit = { add: add, glow: glow, strut: strut, membrane: membrane, fork: fork, knife: knife, napkin: napkin, pivot: pivot, SILVER: SILVER };
 
   /* ----------------------------------------------------------- the HUD */
@@ -14454,9 +14519,6 @@ window.CS = window.CS || {};
           var n = worldOf(P.nose);
           cloud(n.x, n.y, n.z, 1, { color: 0x4a4048, size: 0.35, spread: 0.2, rise: 1.0, life: 1.6, opacity: 0.5 });
         }
-      } else if (def.look === 'rooster') {
-        P.tail.rotation.y = Math.sin(B.t * 0.7) * 0.1;
-        if (B.state === 'glare') eyeK = 2.2;
       }
       if (m.anim) m.anim(B, B.t, dt, { cloud: cloud, worldOf: worldOf });
       if (P.eyeMat) P.eyeMat.color.copy(CS.linear(m.eyeHex || (def.look === 'dragon' ? 0xffb21e : 0xffe27a))).multiplyScalar(eyeK);
@@ -14545,12 +14607,29 @@ window.CS = window.CS || {};
     var h = Math.max(0.6, st.topY + 0.12);
     var rock = CS.box(CS.TILE * 0.98, h, CS.TILE * 0.98, { color: G.block || 0x8f8a85, rough: G.block ? 0.4 : 1.0, opacity: G.block ? 0.8 : 0.88 }, st.x, h / 2, st.z);
     rock.castShadow = false;
+    if (G.ghost) rock.add(littleGhost(h / 2));
     scene.add(rock);
     st.stoned = G.dur;
     stones.push({ st: st, m: rock, hex: G.block || 0x9a948c });
     CS.fx.burst(st.x, st.topY + 0.4, st.z, 18, { color: hue, life: 0.6, vy: 2.2 });
     var nm = st.def && st.def.name ? st.def.name : st.type;
     CS.ui.toast(B.def.name.toUpperCase() + ' ' + (G.verb || 'TURNED THE') + ' ' + nm.toUpperCase() + ' ' + (G.tail || 'TO STONE!'), 'bad');
+  }
+
+  /* The Count's friend, who has come to sit on whatever you needed. */
+  function littleGhost(y) {
+    var g = new THREE.Group(), W = { color: 0xf8f4ff, rough: 0.6, emissive: 0x4a4460 }, INK = { color: 0x35264e, rough: 0.2 }, ROSE = { color: 0xffa8cc, rough: 0.8 };
+    add(g, CS.ball(0.42, 0.52, 0.38, W, 0, 0.62, 0)); add(g, CS.ball(0.46, 0.36, 0.42, W, 0, 0.34, 0));
+    for (var k = 0; k < 7; k++) { var a = k / 7 * 6.283; add(g, CS.ball(0.17, 0.15, 0.17, W, Math.sin(a) * 0.32, 0.12, Math.cos(a) * 0.29)); }
+    [-1, 1].forEach(function (s) {
+      add(g, CS.ball(0.13, 0.09, 0.1, W, s * 0.45, 0.52, 0.12)).rotation.z = s * 0.5;
+      add(g, CS.ball(0.055, 0.085, 0.03, INK, s * 0.14, 0.74, 0.35)); add(g, CS.ball(0.07, 0.04, 0.025, ROSE, s * 0.25, 0.62, 0.335));
+    });
+    add(g, CS.ball(0.04, 0.035, 0.02, INK, 0, 0.62, 0.385));
+    CS.melt(g); CS.bake(g);
+    g.traverse(function (o) { o.castShadow = false; });
+    g.position.y = y; g.scale.setScalar(1.25);
+    return g;
   }
 
   function updateBeams(dt) {
@@ -14566,8 +14645,8 @@ window.CS = window.CS || {};
 </script>
 <script>
 /* ---- src/bossmodels.js ---- */
-/* Ten of the twelve bosses, built in code (the dragon and the Shadow Rooster
-   are in bosses.js with the machinery that moves them all).
+/* Eleven of the twelve bosses, built in code (the dragon is in bosses.js 
+   with the machinery that moves them all).
 
    Every builder fills in the same few pivots -- body, head, jaw, armL, armR,
    mouth -- so one set of reactions drives a flock of hens, a starfish and an
@@ -14881,6 +14960,72 @@ window.CS = window.CS || {};
       } };
   };
 
+  /* ------------------------------------------------ COUNT PLUMWING
+     A fruit bat, and mostly fluff: a head as big as the rest of him, ears
+     bigger still, and two very small fangs he is very proud of. */
+  LOOKS.bat = function () {
+    var R = rig(), g = R.g, P = R.P;
+    var FUR = { color: 0x9a5ce6, tex: 'fluff', rough: 0.92 }, FUR_L = { color: 0xe2c8ff, tex: 'fluff', rough: 0.92 }, DARK = { color: 0x6a38b4, rough: 0.75 };
+    var SKIN = { color: 0x8248d2, rough: 0.6, side: true }, PINK = { color: 0xffa6cc, rough: 0.75 }, CAPE = { color: 0x35205c, rough: 0.7, side: true }, LINING = { color: 0xe0457e, rough: 0.7, side: true };
+    var body = P.body = pivot(g, 0, 0.55, 0);
+    add(body, CS.ball(1.12, 1.15, 1.0, FUR, 0, 1.05, 0)); add(body, CS.ball(0.95, 0.75, 0.85, FUR, 0, 0.6, 0.02)); add(body, CS.ball(0.8, 0.86, 0.5, FUR_L, 0, 0.92, 0.62));
+    P.feet = [-1, 1].map(function (s) {
+      var f = pivot(body, s * 0.42, 0.05, 0.25); add(f, CS.ball(0.27, 0.2, 0.36, DARK, 0, -0.05, 0.12)); [-0.13, 0, 0.13].forEach(function (x) { add(f, CS.ball(0.085, 0.085, 0.12, DARK, x, -0.1, 0.42)); });
+      return f;
+    });
+    // the wings: a long arm, three fingers and a skin that sags between them
+    P.wings = [-1, 1].map(function (s) {
+      var w = pivot(body, s * 0.62, 1.75, -0.6), tips = [[s * 1.35, 1.35, 0], [s * 2.75, 0.75, -0.05], [s * 2.55, -0.55, 0], [s * 1.5, -1.25, 0.05], [s * 0.15, -1.15, 0.05]];
+      K.membrane(w, [[0, 0, 0]].concat(tips), SKIN);
+      strut(w, [0, 0, 0], tips[0], 0.13, 0.1, FUR); strut(w, tips[0], tips[1], 0.1, 0.035, FUR);
+      [2, 3].forEach(function (k) { strut(w, [0, 0, 0.02], tips[k], 0.07, 0.03, DARK); });
+      add(w, CS.ball(0.13, 0.13, 0.13, FUR, tips[0][0], tips[0][1], 0)); add(w, CS.ball(0.05, 0.05, 0.05, DARK, tips[1][0], tips[1][1], tips[1][2]));
+      return w;
+    });
+    // the cape, with a collar he has ironed specially
+    add(body, CS.shell(1.3, 1.6, 1.2, CAPE, Math.PI, Math.PI, 0.35, 1.3)).position.set(0, 0.75, -0.02);
+    [-1, 1].forEach(function (s) {
+      var c = add(body, CS.ball(0.42, 0.62, 0.07, CAPE, s * 0.82, 2.1, 0.02)); c.rotation.set(0.1, s * 0.75, -s * 0.5);
+      var l = add(body, CS.ball(0.35, 0.54, 0.05, LINING, s * 0.79, 2.1, 0.07)); l.rotation.set(0.1, s * 0.75, -s * 0.5);
+    });
+    ['armL', 'armR'].forEach(function (id, k) {
+      var s = k ? 1 : -1, a = arm(P, id, body, s, 0.98, 1.5, 0.35, FUR, 0.85, 0.2, FUR);
+      if (k) cutlery(a, 'fork', -0.85);
+      else {                                              // and a golden fruit, always
+        var f = P.fruit = pivot(a, 0, -0.98, 0.48), GF = { color: 0xffc62e, rough: 0.2, metal: 0.35, emissive: 0x5a3a00 };
+        add(f, CS.ball(0.33, 0.31, 0.33, GF, 0, 0, 0)); add(f, CS.ball(0.21, 0.25, 0.21, GF, 0, 0.26, 0));
+        strut(f, [0, 0.46, 0], [0.05, 0.66, 0], 0.035, 0.025, { color: 0x6a4428, rough: 0.8 }); add(f, CS.ball(0.17, 0.03, 0.09, { color: 0x6ac04a, rough: 0.5 }, 0.2, 0.64, 0)).rotation.z = 0.3;
+      }
+    });
+    var head = P.head = pivot(body, 0, 2.75, 0.12), E = [[0, 0.1, 0], [1.42, 1.18, 1.15]];
+    add(head, CS.ball(1.42, 1.18, 1.15, FUR, 0, 0.1, 0));
+    [[-0.2, 1.24, 0.3], [0.14, 1.32, 0.34], [0.4, 1.2, 0.24]].forEach(function (t) { add(head, CS.ball(0.17, t[2], 0.15, FUR, t[0], t[1], 0.3)).rotation.z = -t[0] * 0.9; });
+    P.ears = [-1, 1].map(function (s) {
+      var e = pivot(head, s * 0.82, 0.86, -0.1); e.rotation.z = -s * 0.42;
+      add(e, CS.ball(0.52, 0.98, 0.22, FUR, 0, 0.62, 0)); add(e, CS.ball(0.36, 0.76, 0.1, PINK, 0, 0.6, 0.16));
+      return e;
+    });
+    var twinkle = sparkleEyes(head, E, 0.55, 0.12, 0.27, 0.34, { dark: 0x24123c, iris: 0xc07aff, lash: false });
+    [-1, 1].forEach(function (s) {
+      onHead(add(head, new THREE.Group()), E, CS.ball(0.22, 0.13, 0.03, { color: 0xff8fc0, rough: 0.8 }, 0, 0, 0), s * 0.92, -0.24, 0.0);
+      stroke(head, E, [[s * 0.38, 0.66, 0.03], [s * 0.55, 0.73, 0.045], [s * 0.72, 0.66, 0.03]], DARK, 0.02);
+    });
+    onHead(add(head, new THREE.Group()), E, CS.ball(0.12, 0.08, 0.07, { color: 0xff7fae, rough: 0.35 }, 0, 0, 0), 0, -0.1, 0.03);
+    var talk = softMouth(P, head, E, -0.34, { w: 0.3, line: 0x4a1f6a, smile: 0.09 });
+    [-1, 1].forEach(function (s) { var f = onHead(add(head, new THREE.Group()), E, CS.cone(0.055, 0.17, { color: 0xffffff, rough: 0.3 }, 0, 0, 0, 10), s * 0.17, -0.5, 0.03); f.rotateX(Math.PI); });
+    napkin(body, 0.8, 0.6, 0, 1.72, 0.98, -0.2);
+    P.eyes = pivot(head, 0, -0.35, 1.25);
+    return { group: g, parts: P, scale: 1.0, arrive: 'fly', float: true, lightColor: 0xd0a0ff, lightY: 3.6, puff: 0xe0c8ff,
+      anim: function (B, t, dt, k) {
+        talk(P.jaw.rotation.x); twinkle(t);
+        var fast = B.state === 'arrive' || B.state === 'happy' || B.state === 'roar', f = Math.sin(t * (fast ? 13 : 4.2)) * (fast ? 0.55 : 0.3);
+        P.wings.forEach(function (w, i) { var s = i ? 1 : -1; w.rotation.y = s * (0.25 + f); w.rotation.z = s * (0.08 + f * 0.25); });
+        P.ears.forEach(function (e, i) { var s = i ? 1 : -1, tw = Math.max(0, Math.sin(t * 1.3 + i * 2.1) - 0.86) * 5; e.rotation.z = -s * (0.42 + (B.state === 'sulk' ? 0.55 : 0) + Math.sin(t * 24) * 0.1 * tw); });
+        P.feet.forEach(function (o, i) { o.rotation.x = 0.25 + Math.sin(t * 2.4 + i * 2.6) * 0.3; });
+        if (B.state !== 'sulk' && Math.random() < dt * 3) { var w = k.worldOf(P.fruit); if (w) CS.fx.spawn(w.x + (Math.random() - 0.5) * 0.7, w.y + Math.random() * 0.4, w.z + 0.3, { color: 0xffe08a, life: 0.9, vy: 0.5, size: 0.09, g: -0.3 }); }
+      } };
+  };
+
   /* -------------------------------------------------- 6. MAYOR CLUBB */
   LOOKS.mayor = function () {
     var R = rig(), g = R.g, P = R.P;
@@ -15106,7 +15251,7 @@ window.CS = window.CS || {};
         'dashBar', 'flapPips', 'tDash', 'tJump',
         'tickets', 'heldName', 'heldDetail', 'hint', 'hintText',
         'toasts', 'screen', 'btnMute', 'btnPix', 'btnHelp', 'btnCam',
-        'loading', 'hud', 'chefLv', 'xpBar', 'powerWrap', 'powerBar', 'tPower']
+        'loading', 'hud', 'chefLv', 'xpBar']
         .forEach(function (id) { el[id] = $(id); });
     },
 
@@ -15120,16 +15265,24 @@ window.CS = window.CS || {};
 
     /* Feather Frenzy: hidden until learnt, then a meter that drains while it
        runs and refills while it recharges. */
-    setPower: function (known, frac, live) {
-      if (el.powerWrap) el.powerWrap.classList.toggle('hidden', !known);
-      if (el.tPower) {
-        el.tPower.classList.toggle('hidden', !known);
-        el.tPower.classList.toggle('live', live);
-        el.tPower.classList.toggle('cool', !live && frac < 1);
+    /* One of the chef's powers: 'frenzy', 'fruit' or 'freeze'. */
+    setPower: function (id, known, frac, live) {
+      var w = $(id + 'Wrap'), b = $({ frenzy: 'tPower', fruit: 'tFruit', freeze: 'tFreeze' }[id]);
+      if (w) w.classList.toggle('hidden', !known);
+      if (b) {
+        b.classList.toggle('hidden', !known);
+        b.classList.toggle('live', live);
+        b.classList.toggle('cool', !live && frac < 1);
       }
-      if (!known || !el.powerBar) return;
-      el.powerBar.className = 'm' + (live ? ' live' : (frac >= 1 ? ' ready' : ''));
-      el.powerBar.firstElementChild.style.width = (CS.clamp(frac, 0, 1) * 100).toFixed(0) + '%';
+      if (!known || !w) return;
+      var m = w.querySelector('.m');
+      m.className = 'm' + (live ? ' live' : (frac >= 1 ? ' ready' : ''));
+      m.firstElementChild.style.width = (CS.clamp(frac, 0, 1) * 100).toFixed(0) + '%';
+    },
+    /* The edges of the screen while a power is working: golden, or frosted. */
+    setGlow: function (gold, ice) {
+      document.body.classList.toggle('goldtime', gold);
+      document.body.classList.toggle('icetime', ice);
     },
 
     setLevel: function (lv) {
@@ -15304,13 +15457,15 @@ window.CS = window.CS || {};
           '<li><b>JUMP</b> — hop; tap again to <b>flap</b></li>' +
           '<li>Hold <b>JUMP</b> falling — glide</li>' +
           '<li><b>DASH</b> — burst forward</li>' +
-          '<li><b>POWER</b> — Feather Frenzy, once learnt</li>'
+          '<li><b>FRENZY</b> — Feather Frenzy, once learnt</li>' +
+          '<li><b>FRUIT</b>, <b>FREEZE</b> — powers won from bosses</li>'
         : '<li><b>WASD</b> / arrows — waddle</li>' +
           '<li><b>E</b> — use station</li>' +
           '<li><b>Space</b> — jump, then again to <b>flap</b></li>' +
           '<li><b>Hold Space</b> falling — glide</li>' +
           '<li><b>Shift</b> — dash</li>' +
           '<li><b>Q</b> — Feather Frenzy, once learnt</li>' +
+          '<li><b>R</b>, <b>T</b> — powers won from bosses</li>' +
           '<li><b>C</b> — switch camera view</li>' +
           '<li><b>Wheel</b> — zoom; <b>right-drag</b> — look round the dining room</li>' +
           '<li><b>ESC</b> — pause</li>' +
@@ -15795,7 +15950,8 @@ window.CS = window.CS || {};
       var pips = '';
       var max = CS.econ.skillMax(s.id);
       for (var i = 0; i < max; i++) pips += i < r ? '&#9670;' : '&#9671;';
-      var state = r >= max ? { ok: false, why: 'MASTERED' }
+      var state = !CS.econ.skillOpen(s.id) ? { ok: false, why: 'Feed ' + CS.POWERS[s.id].from + ' to win this power' }
+        : r >= max ? { ok: false, why: 'MASTERED' }
         : (c.points > 0 ? { ok: true } : { ok: false, why: 'Level up to earn a skill point' });
       out += skillRow(s, pips, state);
     });
@@ -16451,6 +16607,8 @@ window.CS = window.CS || {};
       });
       bindButton(document.getElementById('tPause'), function () { CS.game.press('pause'); });
       bindButton(document.getElementById('tPower'), function () { CS.game.press('power'); });
+      bindButton(document.getElementById('tFruit'), function () { CS.game.press('fruit'); });
+      bindButton(document.getElementById('tFreeze'), function () { CS.game.press('freeze'); });
     },
 
     /* Let go of everything when the game is paused or a screen opens. */
@@ -16690,7 +16848,7 @@ window.CS = window.CS || {};
      sun at all. */
   var AIR = {
     farm: [0x3f92de, 0x92ccf0, 0xffeec4, 0xffffff, 0x9cb8e0, 1], candy: [0xff86c0, 0xffbfe0, 0xfff0cc, 0xffffff, 0xf0a0cc, 1], beach: [0x1fa4dc, 0x8ce0f2, 0xfff2cc, 0xffffff, 0x8cc4e4, 0.8],
-    swamp: [0x5f8458, 0xa4b878, 0xe4e0a0, 0xe8ecc0, 0x6c8858, 1], forest: [0x262c66, 0x5c5ca8, 0xb09cd8, 0xb8a8e8, 0x44448a, 0.8, 0.6, 1], city: [0x160c1c, 0x46243a, 0xb4643c, 0xa86048, 0x3a1c30, 0.7, 0, -1],
+    swamp: [0x5f8458, 0xa4b878, 0xe4e0a0, 0xe8ecc0, 0x6c8858, 1], forest: [0x2a2068, 0x6a4ea8, 0xc894d4, 0xc0a4ec, 0x4a3c88, 0.8, 0.6, 1], city: [0x160c1c, 0x46243a, 0xb4643c, 0xa86048, 0x3a1c30, 0.7, 0, -1],
     desert: [0xf09a4c, 0xffcc84, 0xfff0c0, 0xfff4dc, 0xeaa468, 0.5], ice: [0x4a98d8, 0xa8d8f6, 0xf4fbff, 0xffffff, 0x9cc0e4, 1], thunder: [0x24243e, 0x545478, 0xa8a0bc, 0x8c8cb0, 0x2c2c48, 1.0, 0, -1],
     fire: [0x240a10, 0x882818, 0xff8c38, 0xe06838, 0x44161a, 1, 0, -1], clouds: [0x76acf6, 0xd0c0ff, 0xffe6f2, 0xffffff, 0xc4b4f0, 1]
   };
@@ -17595,8 +17753,8 @@ window.CS = window.CS || {};
       ['I buried something golden, and then I forgot where. It was near something big.']],
     forest: [
       ['Shh. The trees are listening. They like you, I think.'],
-      ['The Count can turn a station to stone with one look. Whooo would do such a thing?', 'It wears off. Everything does, if you are patient.'],
-      ['When the mushrooms glow, look behind them. That is where shiny things hide.']],
+      ['When the Count squeaks, a ghost comes and sits on a station. Whooo would do such a thing?', 'It only wants company. Give it a few seconds and it drifts off.'],
+      ['When the pumpkins grin, look behind them. That is where shiny things hide.']],
     desert: [
       ['Phew! Hold your jump and you will glide. It is much cooler up there.'],
       ['The Queen reads every sandwich twice. Match the ticket exactly.'],
@@ -19601,6 +19759,10 @@ window.CS = window.CS || {};
      is running, `cd` while it recharges. */
   var FR = { t: 0, cd: 0 };
 
+  /* The powers won from bosses (CS.POWERS): the same two clocks each. */
+  var PW = { fruit: { t: 0, cd: 0 }, freeze: { t: 0, cd: 0 } };
+  function powerLength(id) { return CS.econ.has(CS.POWERS[id].trophy) ? CS.POWERS[id].base + CS.econ.skill(id) : 0; }
+
   /* Re-read Biscuit's skills into the movement constants. Called whenever a
      day starts, since the shop between days is where ranks are bought. */
   function applySkills() {
@@ -20021,7 +20183,8 @@ window.CS = window.CS || {};
     if (left > T.minLeft && (CS.tutorial.active() || Math.random() < (left - T.minLeft) / (1 - T.minLeft) * T.chance)) {
       // happy dining rooms and complimentary slushies both sweeten the tip
       var tip = Math.round(o.price * T.share * left * S.combo * (1 + CS.econ.skill('tips')) *
-        CS.econ.mod('tips') * CS.perk('tips') * (o.slushie ? CS.SLUSHIE.tip : 1) * 100) / 100;
+        CS.econ.mod('tips') * CS.perk('tips') * (o.slushie ? CS.SLUSHIE.tip : 1) *
+        (PW.fruit.t > 0 ? CS.POWERS.fruit.tips : 1) * 100) / 100;
       if (tip < 0.05) tip = 0.05;
       earnXP(CS.XP.perTip);
       var nCoins = tip >= T.bigTip ? 3 : (tip >= T.bigTip / 2 ? 2 : 1);
@@ -20084,7 +20247,9 @@ window.CS = window.CS || {};
       if (!cooking) { if (st.bar) st.bar.visible = false; continue; }
 
       var c = st.cook, d = c.def;
-      c.t += dt;
+      // under the golden fruit it all cooks faster, and nothing burns
+      var gold = PW.fruit.t > 0;
+      c.t += !gold ? dt : c.stage === 'cooking' ? dt * CS.POWERS.fruit.cook : 0;
 
       // the pan sits proud of the wall, and its slot follows it out
       var px = st.slot.position.x, pz = st.slot.position.z;
@@ -20326,6 +20491,36 @@ window.CS = window.CS || {};
     }
   }
 
+  /* The golden fruit and the never-melt cherry. */
+  function tryPower(id) {
+    var D = CS.POWERS[id], p = PW[id], len = powerLength(id);
+    if (!len) { CS.ui.toast('Feed ' + D.from + ' to win this power', 'info'); CS.audio.error(); return; }
+    if (p.t > 0 || p.cd > 0) { CS.audio.error(); return; }
+    p.t = len; p.cd = D.cooldown;
+    CS.audio[id === 'fruit' ? 'bite' : 'freeze']();
+    CS.ui.toast(D.on, 'tip');
+    CS.fx.burst(P.x, P.y + 1.4, P.z, 26, { color: D.spark, life: 1.0, vy: 2.6 });
+  }
+  function updatePowers(dt) {
+    for (var id in PW) {
+      var p = PW[id], D = CS.POWERS[id], len = powerLength(id);
+      if (p.t > 0) {
+        p.t -= dt;
+        if (Math.random() < dt * 16) {
+          // gold dust off the fryers, or snow over the counter where the queue stands
+          var at = null;
+          if (id === 'fruit') { var f = stations.filter(function (s) { return s.type === 'fryer'; }); at = f.length ? CS.pick(f) : null; }
+          else at = stations.filter(function (s) { return s.type === 'serve'; })[0];
+          if (at) CS.fx.spawn(at.x + (Math.random() - 0.5) * (id === 'fruit' ? 1.3 : 6), at.topY + (id === 'fruit' ? 0.4 : 1.6), at.z + (Math.random() - 0.5) * 1.2,
+            { color: D.spark, life: 1.0, vy: id === 'fruit' ? 1.3 : -0.3, size: 0.09, g: -0.5 });
+        }
+        if (p.t <= 0) CS.ui.toast(D.off, 'info');
+      } else if (p.cd > 0) p.cd -= dt;
+      CS.ui.setPower(id, len > 0, p.t > 0 ? p.t / len : 1 - p.cd / D.cooldown, p.t > 0);
+    }
+    CS.ui.setGlow(PW.fruit.t > 0, PW.freeze.t > 0);
+  }
+
   /* -------------------------------------------------------- collisions
      Biscuit and his helpers are solid to each other. Every overlapping pair is
      pushed apart, half each, plus a little sideways slip so two of them
@@ -20434,6 +20629,8 @@ window.CS = window.CS || {};
         if (k === ' ') tryJump();
         if (k === 'shift') tryDash();
         if (k === 'q') tryFrenzy();
+        if (k === 'r') tryPower('fruit');
+        if (k === 't') tryPower('freeze');
       }
     });
     window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
@@ -20530,6 +20727,8 @@ window.CS = window.CS || {};
     CS.orders.reset(S.level);      // first: the island's perks are read off the level
     applySkills();
     FR.t = 0; FR.cd = 0;
+    for (var pw in PW) PW[pw].t = PW[pw].cd = 0;
+    S.lastCall = false;
     CS.ui.setChef(CS.econ.state.chef);
     S.combo = 1; S.bestCombo = 1;
     S.target = null;
@@ -20702,6 +20901,8 @@ window.CS = window.CS || {};
       if (st.bar) st.bar.visible = false;
     });
     FR.t = 0; CS.orders.frozen = false;
+    for (var pw in PW) PW[pw].t = 0;
+    CS.ui.setGlow(false, false);
 
     // a day that paid its way is worth a chunk of experience on top
     if (CS.econ.takings() >= CS.econ.ledger.rent + CS.econ.wages()) earnXP(CS.XP.perDay);
@@ -20889,7 +21090,8 @@ window.CS = window.CS || {};
         FR.cd -= dt;
       }
       var lesson = CS.tutorial.active();     // the first lesson holds every clock
-      CS.orders.frozen = FR.t > 0 || lesson;
+      updatePowers(dt);
+      CS.orders.frozen = FR.t > 0 || PW.freeze.t > 0 || lesson;
 
       var progress = 1 - S.time / S.level.seconds;
       CS.orders.update(dt, progress, onExpire);
@@ -20899,6 +21101,10 @@ window.CS = window.CS || {};
       CS.ui.renderTickets(CS.orders.list);
 
       if (!lesson) S.time -= dt;
+      if (S.time < CS.LAST_CALL && !S.lastCall && !S.victoryT) {
+        S.lastCall = true;
+        if (CS.staff.hands.some(function (h) { return h.jobs.indexOf('chicken') >= 0 || h.jobs.indexOf('fries') >= 0; })) CS.ui.toast('Last call! Your helpers will not start cooking anything new', 'info');
+      }
       // wages are a share of the takings, so what the day owes moves with it
       var took = CS.econ.takings();
       CS.ui.setClock(S.time);
@@ -20907,7 +21113,7 @@ window.CS = window.CS || {};
       CS.ui.setTarget(took, CS.econ.ledger.rent + CS.econ.wagesFor(took));
       CS.ui.setFryers(fryerRows());
       CS.ui.setMoves(1 - P.dashCd / DASH_CD, P.grounded ? MAX_FLAPS : P.flaps, MAX_FLAPS, !P.grounded);
-      CS.ui.setPower(frenzyLength() > 0,
+      CS.ui.setPower('frenzy', frenzyLength() > 0,
         FR.t > 0 ? FR.t / frenzyLength() : 1 - FR.cd / (CS.FRENZY.cooldown * CS.econ.mod('frenzyCool')), FR.t > 0);
 
       /* The boss is full: no more courses, the rail clears, the camera
@@ -21227,6 +21433,7 @@ window.CS = window.CS || {};
       else if (what === 'jump') tryJump();
       else if (what === 'dash') tryDash();
       else if (what === 'power') tryFrenzy();
+      else if (PW[what]) tryPower(what);
     },
     /* debug helpers: CS.game.teleport(col, row) drops the chef on a tile,
        CS.game.debug exposes the three.js objects for poking from the console */

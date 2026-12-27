@@ -106,7 +106,7 @@ window.CS = window.CS || {};
           'Stella Maris was the star of the Coral Opera until the cook swam off with the conductor. She has not eaten, or sung, since.',
           'She has five arms, and she expects something in each of them.'
         ],
-        quirk: { name: 'Five Arms', text: 'Four courses on the rail at once, but she is gracious about waiting. She adores a dip.' },
+        quirk: { name: 'Five Arms', text: 'Four courses on the rail at once, but she is gracious about waiting.' },
         seconds: 205, courses: 9, atOnce: 4, limit: [116, 98],
         friesChance: 0.55, cupChance: 0.6, twoCupChance: 0.1, maxTop: 2, maxSauce: 1, tops: TOPS, sauces: SAUCES, cups: CUPS,
         bounty: 120, xp: 180,
@@ -147,30 +147,31 @@ window.CS = window.CS || {};
     },
     /* ------------------------------------------------------------ 5 */
     {
-      id: 'forest', name: 'Moonmoss Forest', kind: 'Mystical forest', css: '#6a7ad8',
-      tag: 'Trees that whisper, mushrooms that glow, paths that change their minds.',
-      look: { ground: 0x6a9a7a, path: 0x8a7a9a, sea: 0x2a4a5a, seaGlow: 0,
-        sky: 0xa8b8f0, key: 0xc8c8ff, clear: 0x34406c, tint: 0.5,
-        wood: 0xd8d4e8, top: 0xe8f4f0, accent: 0x5a4aa8, cream: 0xe6e4f6, floor: 0xd8e6e8,
+      id: 'forest', name: 'Moonmoss Graveyard', kind: 'Haunted graveyard forest', css: '#8a6ad8',
+      tag: 'Crooked trees, grinning pumpkins, and ghosts who only want a sandwich.',
+      look: { ground: 0x6e8a80, path: 0x8a7a9a, sea: 0x2a3e5a, seaGlow: 0,
+        sky: 0xb0a8f0, key: 0xccc4ff, clear: 0x3a3468, tint: 0.5,
+        wood: 0xd8d0ec, top: 0xf0ecfa, accent: 0x6a3aa8, cream: 0xffd98a, floor: 0xdcd8ec,
         stones: [0x7a8a94, 0x6c7e86, 0x8a96a0, 0x6a8a78, 0x84789a], mortar: 0x323e48, plinth: 0x44525a, coping: 0xa8bcb8 },
-      folk: ['Fox', 'Owl', 'Hedgehog', 'Toadstool', 'Fawn', 'Squirrel', 'Moth'],
+      folk: ['Little Ghost', 'Owl', 'Bat', 'Pumpkin Kid', 'Fox', 'Toadstool', 'Moth'],
       perk: { text: 'Moonmoss makes your feathers light: you fall more gently.', gravity: 0.85 },
-      levels: ['Whispering Path', 'Glowcap Ring', 'The Owl\'s Table', 'Moonlit Clearing'],
+      levels: ['Whispering Gate', 'Pumpkin Lane', 'The Owl\'s Table', 'Midnight Clearing'],
       boss: {
-        id: 'rooster', look: 'rooster', css: '#7dff6a', pron: 'him',
-        name: 'Count Cockatrix', title: 'The Shadow Rooster',
+        // the id is from before he was a bat: saved games know him by it
+        id: 'rooster', look: 'bat', css: '#b07aff', pron: 'him',
+        name: 'Count Plumwing', title: 'The Midnight Fruit Bat',
         story: [
-          'Every family has one. Biscuit\'s is Uncle Cockatrix, who left the farm young, learnt a little dark magic in the wood, and turned a whole bakery to stone with one look because the croissants were dry.',
-          'He thinks chasing a princess is foolish. He also thinks chefs never cook for their uncles. He would like to be wrong about one of those.'
+          'Count Plumwing is round, purple and extremely fluffy, and he keeps the only golden fruit tree in the world. It grows in the middle of a graveyard, which is why nobody ever visits.',
+          'He has practised being frightening for three hundred years. So far he has frightened one moth, and he said sorry to it afterwards.'
         ],
-        quirk: { name: 'Stone Glare', text: 'Every so often his glare turns one of your stations to stone for a few seconds.' },
+        quirk: { name: 'Spooky Squeak', text: 'Every so often his squeak sends a friendly ghost to sit on one of your stations for a few seconds.' },
         seconds: 215, courses: 10, atOnce: 3, limit: [96, 82],
         friesChance: 0.55, cupChance: 0.5, twoCupChance: 0.2, maxTop: 3, maxSauce: 2, tops: TOPS, sauces: SAUCES, cups: CUPS,
-        glare: { every: 18, dur: 5 },
+        glare: { every: 18, dur: 5, beam: 0xc89aff, block: 0xe4d8ff, verb: 'SPOOKED THE', tail: 'WITH A GHOST!', ghost: true },
         bounty: 180, xp: 250,
-        roars: ['DRY! LIKE THE CROISSANTS!', 'YOU CALL THIS COOKING?', 'LOOK AT ME WHEN I GLARE AT YOU!'],
-        cheers: ['Hm. Not dry.', 'The old family recipe...', 'Perhaps you ARE the best.'],
-        trophy: { id: 'trophy-rooster', name: 'The Golden Comb', blurb: 'Customers wait 10% longer and food sits 10% longer before it burns.', mod: { patience: 1.10, fryGrace: 1.10 } }
+        roars: ['EEEEK! I MEAN, BOO!', 'THE NIGHT IS LONG AND SO IS THIS WAIT!', 'MY TUMMY IS HAUNTED!'],
+        cheers: ['Fang-tastic!', 'Nobody has ever stayed for supper before.', 'I could hang upside down with joy!'],
+        trophy: { id: 'trophy-rooster', name: 'The Golden Fruit', blurb: 'NEW POWER! Take a bite and everything turns golden: food cooks three times as fast, nothing burns, and tips are doubled. Make it last longer in the shop. Customers also wait 10% longer and food sits 10% longer, always.', mod: { patience: 1.10, fryGrace: 1.10 } }
       },
       arrive: [['chef', 'The trees keep whispering her name. Or that is me. It might be me.']]
     },
@@ -257,7 +258,7 @@ window.CS = window.CS || {};
         bounty: 300, xp: 380,
         roars: ['BRRRRAAAIN FREEZE!', 'HAVE AT THEE! AND AT LUNCH!', 'I AM GETTING SOFT!'],
         cheers: ['So WARM!', 'A drip of joy. Or of me.', 'By my cherry, that is good.'],
-        trophy: { id: 'trophy-cone', name: 'The Never-Melt Cherry', blurb: 'Customers wait 6% longer.', mod: { patience: 1.06 } }
+        trophy: { id: 'trophy-cone', name: 'The Never-Melt Cherry', blurb: 'NEW POWER! Take a lick and time freezes for your customers: nobody loses any patience until it thaws. Make it last longer in the shop. Customers also wait 6% longer, always.', mod: { patience: 1.06 } }
       },
       arrive: [['chef', 'My beak has frozen shut mid-sigh. I hope she is somewhere warm. I hope she has a blanket. I could BE a blanket.']]
     },
@@ -451,6 +452,7 @@ window.CS = window.CS || {};
       if (n === 41) l.unlocks = ['A fifth ticket'];
     }
     l.tops = CS.openAt(CS.MENU.tops, n); l.sauces = CS.openAt(CS.MENU.sauces, n); l.cups = CS.openAt(CS.MENU.cups, n, true);
+    if (!l.cups.length) l.cupChance = 0;             // nothing on the side until somebody can fill it
     l.maxTop = Math.min(l.maxTop, l.tops.length);
     l.fresh = CS.freshAt(n);
     if (l.fresh) { l.unlocks = [l.fresh.name].concat(l.unlocks); l.howto = l.fresh.how; }
@@ -471,7 +473,7 @@ window.CS = window.CS || {};
     b.fullName = b.name;
     // a boss only ever asks for what the road so far has taught
     var tops = CS.openAt(CS.MENU.tops, n), sauces = CS.openAt(CS.MENU.sauces, n), cups = CS.openAt(CS.MENU.cups, n, true);
-    var cup = b.cups.length ? b.cupChance : 0;
+    var cup = b.cups.length && cups.length ? b.cupChance : 0;
     if (b.force && sauces.indexOf(b.force) < 0) b.force = sauces[0];
     return {
       n: n, world: w, spot: CS.SPOTS - 1, code: CS.levelTag(n), boss: b, perk: w.perk,

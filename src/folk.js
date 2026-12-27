@@ -67,6 +67,8 @@ window.CS = window.CS || {};
     S('Toadstool', 0xfbf0e0, 0xffffff, 0xc84a8a, 0xc84a8a, 'boing', { smooth: true, face: 'smile', hat: 'cap' }),
     S('Fawn', 0xd09a68, 0xfff0e0, 0x7a5232, 0xd0a070, 'baa', { ears: 'floppy', face: 'pad', horns: 'antler', tail: 'cotton', spots: 0xfff4e4 }),
     S('Squirrel', 0xb0603a, 0xffe8d0, 0x8a4424, 0xa04a2a, 'squeak', { ears: 'tuft', face: 'pad', tail: 'bushy', sway: 'up' }),
+    S('Little Ghost', 0xf4f0ff, 0xffffff, 0xc8b8ff, 0xd8ccff, 'chime', { smooth: true, face: 'smile' }),
+    S('Pumpkin Kid', 0xff9a3a, 0xffbe6a, 0x5a9a3a, 0xf08a2a, 'boing', { smooth: true, face: 'smile', hat: 'leaf' }),
     S('Moth', 0xe8e0f4, 0xffffff, 0xa08ad8, 0xb8a0ec, 'chime', { horns: 'antenna', face: 'smile', back: 'fairy' }),
     /* ---- the underground city ---- */
     S('Mole', 0x5a5060, 0x8a7a88, 0xff9aa8, 0x5a4a68, 'squeak', { face: 'snout', eyes: 'happy', hat: 'miner' }),

@@ -94,8 +94,8 @@ window.CS = window.CS || {};
   /* st: station, held: current item (or null). Returns {ok, text, run}. */
   CS.resolve = function (st, held) {
     var G = CS.game;
-    // the Shadow Rooster's glare: nothing works until the stone cracks
-    if (st.stoned) return blocked('Turned to stone! Wait for it to crack');
+    // a boss's glare: nothing works until it wears off
+    if (st.stoned) return blocked('Out of action! Give it a few seconds');
 
     switch (st.type) {
       /* ---------------------------------------------------------- crates */
