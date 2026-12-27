@@ -313,6 +313,50 @@ window.CS = window.CS || {};
       } };
   };
 
+  /* The Big Frog, after Madame Gossamer has had a word with him: the same
+     frog, polished up, with a glass dome on his back to sit in, lily-pad
+     wings, a ring of lights and two rockets where his back legs were. He
+     faces +z; `seat` is where Biscuit's feet go. */
+  CS.models.frogship = function () {
+    var g = new THREE.Group(), hull = add(g, new THREE.Group()), fire = add(g, new THREE.Group()), i;
+    var SKIN = { color: 0x9ad84e, rough: 0.2 }, SKIN_D = { color: 0x74b83a, rough: 0.25 }, BELLY = { color: 0xf4f6c0, rough: 0.3 }, PAD = { color: 0x4f9a44, rough: 0.3 }, COPPER = { color: 0xd88a4a, rough: 0.25, metal: 0.7 }, TRIM = { color: 0xf2bf3e, rough: 0.22, metal: 0.75, emissive: 0x3a2600 };
+    var skin = add(hull, new THREE.Group());
+    add(skin, CS.ball(1.25, 0.78, 1.3, SKIN, 0, 0.95, -0.1)); add(skin, CS.ball(0.98, 0.62, 0.8, SKIN, 0, 1.16, 0.82));
+    [-1, 1].forEach(function (s) { add(skin, CS.ball(0.56, 0.5, 0.72, SKIN, s * 0.92, 0.66, -0.66)); add(skin, CS.ball(0.36, 0.36, 0.33, SKIN, s * 0.5, 1.68, 0.95)); });
+    CS.melt(skin);
+    add(hull, CS.ball(1.0, 0.6, 1.1, BELLY, 0, 0.72, 0.12));
+    var HEAD = [[0, 1.16, 0.82], [0.98, 0.62, 0.8]], P = {}, tw = [];
+    [-1, 1].forEach(function (s) {
+      var d = add(hull, new THREE.Group()); d.position.set(s * 0.5, 1.68, 0.95);
+      tw.push(sparkleEyes(d, [[0, 0, 0], [0.37, 0.37, 0.34]], 0, 0.03, 0.22, 0.25, { dark: 0x1e1a2a, iris: 0x8ad86a, side: s }));
+      onHead(add(hull, new THREE.Group()), HEAD, CS.ball(0.17, 0.1, 0.03, { color: 0xff8a9a, rough: 0.6, opacity: 0.85 }, 0, 0, 0), s * 0.66, 1.16, 0.01);
+      onHead(add(hull, new THREE.Group()), HEAD, CS.ball(0.03, 0.024, 0.014, { color: 0x3a6a2a, rough: 0.5 }, 0, 0, 0), s * 0.12, 1.44, 0.01);
+      // a lily-pad wing, with a rib or two, set into his side
+      var wing = add(hull, new THREE.Group()); wing.position.set(s * 1.5, 0.95, -0.2); wing.rotation.set(0.05, 0, s * 0.2);
+      add(wing, CS.cyl(0.72, 0.74, 0.08, PAD, 0, 0, 0, 36)).scale.z = 0.86; add(wing, CS.torus(0.72, 0.035, 0, TRIM, 0, 0.02, 0)).rotation.x = Math.PI / 2;
+      for (i = 0; i < 7; i++) { var a = i * 0.898; add(wing, CS.box(0.62, 0.02, 0.03, { color: 0x8ad070, rough: 0.35 }, Math.cos(a) * 0.34, 0.05, Math.sin(a) * 0.3)).rotation.y = -a; }
+      // a rocket for each back leg
+      var jet = add(hull, new THREE.Group()); jet.position.set(s * 0.86, 0.34, -0.95); jet.rotation.x = 0.55;
+      add(jet, CS.cyl(0.24, 0.36, 0.5, COPPER, 0, 0, 0, 22)); add(jet, CS.torus(0.35, 0.05, 0, TRIM, 0, -0.24, 0)).rotation.x = Math.PI / 2; add(jet, CS.torus(0.25, 0.04, 0, TRIM, 0, 0.2, 0)).rotation.x = Math.PI / 2;
+      var f = add(fire, new THREE.Group()); f.position.set(s * 0.86, 0.14, -1.07); f.rotation.x = 0.55;
+      [[0.27, 1.5, 0xff7a1e], [0.17, 1.0, 0xffe07a], [0.09, 0.6, 0xffffff]].forEach(function (q) { var m = add(f, CS.cone(q[0], q[1], { color: q[2], basic: true }, 0, -q[1] / 2, 0, 14)); m.rotation.x = Math.PI; });
+    });
+    softMouth(P, hull, HEAD, 1.12, { w: 0.5, line: 0x3a6a2a, smile: 0.1, tongue: 0xff8aa0 });
+    // front toes, tucked up like landing gear
+    [-1, 1].forEach(function (s) { for (i = -1; i < 2; i++) add(hull, CS.ball(0.1, 0.08, 0.2, SKIN_D, s * 0.5 + i * 0.16, 0.22, 0.95 - Math.abs(i) * 0.05)); });
+    var ring = add(hull, CS.torus(1.27, 0.06, 0, TRIM, 0, 0.92, -0.1)); ring.rotation.x = Math.PI / 2; ring.scale.y = 1.04;
+    for (i = 0; i < 18; i++) { var b = i / 18 * 6.283; if (Math.cos(b) > 0.55) continue; add(hull, CS.ball(0.06, 0.06, 0.06, { color: [0xffe07a, 0xff8ad0, 0x8af0ff][i % 3], basic: true }, Math.sin(b) * 1.31, 0.92, -0.1 + Math.cos(b) * 1.36)); }
+    add(hull, CS.torus(0.72, 0.07, 0, TRIM, 0, 1.72, -0.38)).rotation.x = Math.PI / 2; add(hull, CS.cyl(0.7, 0.7, 0.05, { color: 0xc8607a, rough: 0.8 }, 0, 1.72, -0.38, 30));
+    // the water lily he has always worn, up on the front of the dome's collar
+    for (i = 0; i < 7; i++) { var pe = add(hull, CS.ball(0.06, 0.15, 0.04, { color: 0xffb0d4, rough: 0.4 }, Math.sin(i * 0.9) * 0.11, 1.83, 0.42 + Math.cos(i * 0.9) * 0.11)); pe.rotation.set(Math.cos(i * 0.9) * 0.6, 0, -Math.sin(i * 0.9) * 0.6); }
+    add(hull, CS.ball(0.07, 0.07, 0.07, GOLD, 0, 1.82, 0.42));
+    CS.bake(hull); CS.bake(fire);
+    var glass = add(g, CS.models.bubble(0.8)); glass.position.set(0, 2.16, -0.38); glass.scale.y = 1.08;
+    fire.children.forEach(function (f) { f.traverse(function (o) { o.castShadow = false; }); });
+    return { group: g, parts: P, fire: fire, glass: glass, seat: new THREE.Vector3(0, 1.75, -0.38),
+      tick: function (t, on) { tw[0](t); tw[1](t + 1.3); fire.visible = on > 0.02; fire.children.forEach(function (f, k) { f.scale.set(1, Math.max(0.01, on) * (0.85 + Math.sin(t * 41 + k) * 0.16 + Math.sin(t * 67) * 0.1), 1); }); } };
+  };
+
   /* ------------------------------------------------ COUNT PLUMWING
      A fruit bat, and mostly fluff: a head as big as the rest of him, ears
      bigger still, and two very small fangs he is very proud of. */

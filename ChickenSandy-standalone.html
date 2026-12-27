@@ -713,7 +713,7 @@
   #map .mside{display:none;}#map.far .mside{display:block;}
   #map.far .mtitle,#map.far #mMini,#map.far .mact,#map.far #touch{visibility:hidden;}
   .minfo.hidden,.mact.hidden{display:none;}
-  #mMini{position:absolute;left:calc(14px + var(--sal));bottom:calc(14px + var(--sab));width:132px;height:166px;border:3px solid #c9a04a;border-radius:14px;box-shadow:0 0 0 2px #14203d,0 5px 16px #0005;pointer-events:auto;cursor:pointer;opacity:.93;}
+  #mMini{position:absolute;left:calc(14px + var(--sal));bottom:calc(14px + var(--sab));width:174px;height:142px;border:3px solid #c9a04a;border-radius:14px;box-shadow:0 0 0 2px #14203d,0 5px 16px #0005;pointer-events:auto;cursor:pointer;opacity:.93;}
   .mleft{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;}
   @media (max-width:900px){#map #mMini{position:static;}.mtools{position:absolute;right:calc(14px + var(--sar));top:calc(118px + var(--sat));}}
   #map.far .mline{align-items:center;}#map.far .mline .btn{margin-left:8px;}
@@ -752,12 +752,13 @@
   body.mobile .mline b{font-size:14px;}
   body.mobile .mside{font-size:18px !important;padding:10px !important;}
   /* thumbs need the bottom of the screen, so the cards move up out of the way */
-  body.coarse #map #mMini{position:static;width:80px;height:101px;border-width:2px;}
+  body.coarse #map #mMini{position:static;width:100px;height:82px;border-width:2px;}
   body.coarse .mtools{position:absolute;right:calc(14px + var(--sar));top:calc(112px + var(--sat));}
   body.coarse #map:not(.far) .mbot{position:absolute;left:calc(12px + var(--sal));right:calc(116px + var(--sar));top:calc(112px + var(--sat));max-width:400px;z-index:14;}
   body.coarse #map .minfo{width:auto;flex:1;}
   body.coarse .minfo.mtalk p{font-size:12.5px;}
-  @media (max-height:480px){body.coarse .mtools{flex-direction:row;}body.coarse #map:not(.far) .mbot{left:calc(110px + var(--sal));top:calc(80px + var(--sat));right:auto;width:236px;}body.coarse .minfo:not(.mtalk) p{display:none;}}
+  @media (orientation:portrait){body.coarse #map #mMini{position:absolute;left:auto;bottom:auto;right:calc(14px + var(--sar));top:calc(282px + var(--sat));}}   /* under the buttons, clear of the card */
+  @media (max-height:480px){body.coarse .mtools{flex-direction:row;}body.coarse #map:not(.far) .mbot{left:calc(126px + var(--sal));top:calc(80px + var(--sat));right:auto;width:236px;}body.coarse .minfo:not(.mtalk) p{display:none;}}
   body.mobile .mtools .btn{font-size:9px;padding:7px 9px;}
   body.mobile .card.storycard{padding:0 0 14px;}
   body.mobile .stpic{aspect-ratio:1/1;max-height:50vh;}
@@ -1220,7 +1221,7 @@ window.CS = window.CS || {};
      Hot sauce waits for the dragon: it is hers, and she only parts with it
      once she has been fed (level 50), so it turns up on the island after.
      And nobody asks for a sauce on the side until the helper who fills that
-     cup can be hired: Squish and Barnaby come from Stella Maris (level 25),
+     cup can be hired: Squish and Barnaby come from Stella Maris (level 20),
      Cinder from the dragon.
      `how` is the line that teaches it. season.js has its own for November. */
   CS.UNLOCKS = [
@@ -1231,8 +1232,8 @@ window.CS = window.CS || {};
     { id: 'mayo',     at: 8,  st: ['M'],      name: 'Mayo',          how: 'Squeeze the bottle onto a sandwich, just like adding a topping.' },
     { id: 'tomato',   at: 11, st: ['O'],      name: 'Tomato',        how: 'One more topping for the pile. Read the ticket twice.' },
     { id: 'bbq',      at: 12, st: ['Q'],      name: 'BBQ sauce',     how: 'A second bottle on the back wall. Some sandwiches want two sauces now.' },
-    { id: 'ketchup',  at: 26, st: ['U', 'Y'], name: 'Ketchup cups',  how: 'Take a cup, fill it at the ketchup bottle, then add it to the plate. Squish can do this for you: hire him in the shop.' },
-    { id: 'cup:bbq',  at: 27, st: ['Q'],      name: 'BBQ cups',      how: 'Fill a cup at the BBQ bottle too. Two cups on a ticket means two cups on the plate. Barnaby fills these.' },
+    { id: 'ketchup',  at: 21, st: ['U', 'Y'], name: 'Ketchup cups',  how: 'Take a cup, fill it at the ketchup bottle, then add it to the plate. Squish can do this for you: hire him in the shop.' },
+    { id: 'cup:bbq',  at: 22, st: ['Q'],      name: 'BBQ cups',      how: 'Fill a cup at the BBQ bottle too. Two cups on a ticket means two cups on the plate. Barnaby fills these.' },
     { id: 'hot',      at: 51, st: ['H'],      name: 'Hot sauce',     how: 'Ignatia\'s own recipe, straight from the dragon. Squeeze it on like the others.' },
     { id: 'cup:hot',  at: 53, st: ['H'],      name: 'Hot sauce cups', how: 'Hot sauce comes in cups now as well.' }
   ];
@@ -1959,8 +1960,8 @@ window.CS = window.CS || {};
         id: 'swamp', look: 'swamp', css: '#8ab04a', pron: 'him',
         name: 'The Big Frog of the Bog', title: 'Old Mirebelly, Baron of the Bulrushes',
         story: [
-          'Old Mirebelly, the Big Frog of the Bog, is the biggest frog in the valley, and nine tenths of him is tummy. He has been sitting on the only road out of the valley since before there was a road.',
-          'He will move when he is full. Nobody has ever found out when that is.'
+          'Old Mirebelly, the Big Frog of the Bog, is the biggest frog in the valley, and nine tenths of him is tummy. He says he was not always a frog. He says there was a fairy, and a wand, and a misunderstanding about some roses.',
+          'Nobody believes him. He sits by the only jetty in the valley, and he will move when he is full.'
         ],
         quirk: { name: 'Mudslinger', text: 'He flings mud when he is excited, and buries a station for a few seconds. Big, saucy plates.' },
         seconds: 210, courses: 9, atOnce: 3, limit: [100, 86],
@@ -2164,7 +2165,7 @@ window.CS = window.CS || {};
         name: 'Madame Gossamer', title: 'The Fairy Godmother of Second Helpings',
         story: [
           'Madame Gossamer has granted nine thousand wishes and not one person has ever wished HER a nice dinner.',
-          'She can lift you to the stars, dear. Of course she can. But she is not flapping all that way on an empty stomach.'
+          'And now she has heard the news: ' + PRINCESS + ', her own little girl, has been stolen away across the galaxy. She has a plan. It is a big plan, it is a green plan, and she cannot magic it on an empty stomach.'
         ],
         quirk: { name: 'Three Wishes', text: 'She wants everything: toppings, sauces, sides and cups. Her wand turns the odd station into sparkles.' },
         seconds: 230, courses: 14, atOnce: 4, limit: [96, 82],
@@ -2180,7 +2181,7 @@ window.CS = window.CS || {};
     /* ----------------------------------------------------------- 12 */
     {
       id: 'galaxy', name: 'The Gravy Way', kind: 'Galaxy', css: '#9a6aff',
-      tag: 'The last island, out past the sky. She is here.',
+      tag: 'Another world, all the way across the galaxy. She is here.',
       look: { ground: 0x8a7ac0, path: 0xb8b0e0, sea: 0x0a0820, seaGlow: 0,
         sky: 0xc0a8ff, key: 0xd0c0ff, clear: 0x080618, tint: 0.55, space: true,
         wood: 0xd0c8f0, top: 0xf0ecff, accent: 0x6a2ad8, cream: 0x9affe8, floor: 0xdcd4ff,
@@ -2205,6 +2206,7 @@ window.CS = window.CS || {};
         trophy: { id: 'trophy-alien', name: 'The Best Chef in the Universe', blurb: 'Customers wait 8% longer, tips are 10% bigger and fryers cook 5% faster.', mod: { patience: 1.08, tips: 1.10, fryCook: 0.95 } }
       },
       arrive: [['princess', 'Biscuit? Biscuit, is that your fryer I can smell? I KNEW you would come!'],
+        ['', 'Down through the strange stars came a big green spaceship. It landed on Zorp\'s own world with a splat, and said "Glorp".', { cast: ['swamp'], night: true }],
         ['chef', 'Princess! Do not move! Well, you are in a bubble. But do not worry! I have hot oil and a dream!']]
     }
   ];
@@ -2215,7 +2217,7 @@ window.CS = window.CS || {};
      *place in the journey*, not to the boss, so when the order changes the
      feasts are handed along with it: the second boss is always the second
      hardest, whoever it is.                                                */
-  var ROUTE = ['farm', 'city', 'swamp', 'candy', 'beach', 'forest', 'desert', 'ice', 'thunder', 'fire', 'clouds', 'galaxy'];
+  var ROUTE = ['farm', 'city', 'swamp', 'beach', 'candy', 'forest', 'desert', 'ice', 'thunder', 'fire', 'clouds', 'galaxy'];
   var FEAST = ['seconds', 'courses', 'atOnce', 'limit', 'friesChance', 'cupChance', 'twoCupChance', 'maxTop', 'maxSauce', 'tops', 'sauces', 'cups', 'bounty', 'xp'];
   var feasts = CS.WORLDS.map(function (w) { var f = {}; FEAST.forEach(function (k) { f[k] = w.boss[k]; }); return f; });
   CS.WORLDS = ROUTE.map(function (id) { return CS.WORLDS.filter(function (w) { return w.id === id; })[0]; });
@@ -2263,7 +2265,7 @@ window.CS = window.CS || {};
     if (LEARN[n] !== undefined) {
       l = clone(CS.LEVELS[LEARN[n]]);
     } else {
-      var k = ((w.index - 2) * 4 + spot) / 39;            // 0 on the beach .. 1 at the edge of everything
+      var k = ((w.index - 2) * 4 + spot) / 39;            // 0 in the swamp .. 1 at the edge of everything
       var late = w.index >= 4;
       l = {
         tag: w.tag,
@@ -2352,7 +2354,7 @@ window.CS = window.CS || {};
   CS.FINALE = [
     ['Emperor Zorp', 'Zorp is... full. Zorp has never been full. It is warm. Zorp is sorry about the princess. Please take back princess. P-please.', { world: 'galaxy', cast: ['alien'] }],
     ['', 'The bubble went pop. And down she floated, rosy and round and radiant, with starlight in her feathers.', { world: 'galaxy', cast: ['princess'], sparkle: true }],
-    ['princess', 'You crossed twelve lands. You fed a dragon. You are the bravest chef I ever met, Biscuit. And the best.', { world: 'galaxy', cast: ['chef', 'princess'], hearts: true }],
+    ['princess', 'You crossed three great lands, an ocean and a galaxy. You flew here in a FROG. You are the bravest chef I ever met, Biscuit. And the best.', { world: 'galaxy', cast: ['chef', 'princess'], hearts: true }],
     ['chef', 'Princess, I... I only... you are so... *deep breath* ...Are you hungry? I made you a sandwich. I made it at the farm. I have been keeping it warm.', { world: 'galaxy', cast: ['chef', 'princess'], hearts: true }],
     ['princess', 'I have been thinking about that sandwich for twelve whole worlds. *takes a bite* ...Share it with me?', { world: 'galaxy', cast: ['chef', 'princess'], hearts: true }],
     ['', 'So they did. And if you listen on a quiet night, you can still hear Biscuit\'s fryer singing somewhere over the isles, and two chickens laughing. THE END. (Every island is still open for lunch.)', { world: 'farm', cast: ['chef', 'princess'], hearts: true, sparkle: true }]
@@ -2396,7 +2398,7 @@ window.CS = window.CS || {};
      a page says otherwise, a boss's line shows the boss with Biscuit. */
   function tale(look, name, pages) {
     return pages.map(function (p) {
-      var who = p[0] === 'B' ? name : p[0] === 'C' ? 'chef' : p[0] === 'P' ? 'princess' : '', o = p[2] || {};
+      var who = p[0] === 'B' ? name : p[0] === 'C' ? 'chef' : p[0] === 'P' ? 'princess' : p[0], o = p[2] || {};
       if (!o.cast) o.cast = who === '' ? [look] : who === 'princess' ? ['princess'] : ['chef', look];
       return [who, p[1], o];
     });
@@ -2457,7 +2459,10 @@ window.CS = window.CS || {};
       meet: [
         ['', 'Swampy Valley used to be full of music in the evenings, because the Big Frog of the Bog sang the whole marsh to sleep.', { dusk: true }],
         ['B', 'Blub. Mirebelly had a garden. Lilies, cress, sweet little lettuces. Then came the hot summer. Garden went brown. Mirebelly stopped singing.'],
-        ['B', 'Now Mirebelly just sits. On the road. Being sad. Being hungry. Mostly hungry.'],
+        ['B', 'Mirebelly was not always a frog, you know. Glorp. Mirebelly was a sky captain! Fastest ship in the clouds! Then Mirebelly parked it on Madame Gossamer\'s roses.', { night: true }],
+        ['B', 'She waved her wand. Poof. Frog. "Sit still and learn some manners, Captain," she said. "One day somebody will need carrying a very long way. THEN we shall see."', { sparkle: true, night: true }],
+        ['C', '(A fairy who turns people into frogs? ...I had better say please and thank you to everybody from now on.)'],
+        ['B', 'So Mirebelly sits. By the jetty. Being sad. Being hungry. Mostly hungry.'],
         ['C', 'Baron, nobody can sing on an empty stomach. Let me fix the hungry part. Maybe the rest will follow.'],
         ['B', 'Glorp. Big plates. Lots of sauce. Mirebelly is a BIG frog.']
       ],
@@ -2466,7 +2471,8 @@ window.CS = window.CS || {};
         ['', '...and sang. The reeds hummed along. The fireflies came out to listen. All over the valley, little frogs climbed onto their lily pads and joined in.', { dusk: true, sparkle: true, hearts: true }],
         ['B', 'Glorrrp. Mirebelly forgot what a full belly sounds like. It sounds like singing.'],
         ['B', 'One green thing kept growing in Mirebelly\'s garden, all through the hot summer. Little Sprout. Too clever for a bog. Take Sprout. Sprout makes salad beautiful.'],
-        ['B', 'Pretty bird flew over, east, to where the air smells of sugar. She left a feather on Mirebelly\'s nose. Said a true chef never gives up.'],
+        ['B', 'Pretty bird flew over, east, across the sea, to where the sand is warm. She left a feather on Mirebelly\'s nose. Funny. She had Madame Gossamer\'s eyes.'],
+        ['B', 'Take the little boat, chef. And if you ever meet Madame up in her clouds... tell her Mirebelly says please now. And thank you. Glorp.'],
         joins('lettuce', 'NEW HELPER: Sprout comes to look after the lettuce. Hire Sprout in the shop.')
       ]
     },
@@ -2478,7 +2484,7 @@ window.CS = window.CS || {};
         friends: [['mayo', 'Mallow the marshmallow comes to whisk the mayo.']] },
       meet: [
         ['', 'King Gobstopper has ruled Candy Land for ninety-nine years and eaten nothing but sweets. His crown is toffee. His tummy aches something terrible.'],
-        ['B', 'When I was a little prince, Mother made me one savoury thing a year: a hot toastie, on my birthday. Then she went to live by the sea, and the recipe went with her.'],
+        ['B', 'When I was a little prince, Mother made me one savoury thing a year: a hot toastie, on my birthday. Then she went to live by the sea, over at the Coral Opera, and the recipe went with her.'],
         ['B', 'Nobody here can cook anything that is not sugar! I have tried lollies with gravy. Do NOT try lollies with gravy.'],
         ['C', 'Your Majesty, I am a chef who makes things that are SALTY. And crispy. And kind. Shall I?'],
         ['B', 'ROYAL DECREE! Feed me something that is not sweet, and be quick about it, before I eat the throne.']
@@ -2487,8 +2493,8 @@ window.CS = window.CS || {};
         ['B', '*crunch* ...Oh. Oh my. It is warm and salty, and it tastes exactly like being seven years old on my birthday.', { hearts: true }],
         ['B', 'I shall write to Mother tonight. On proper paper, not a wafer. I shall tell her I finally ate a vegetable. It was a pickle. It counts.'],
         ['B', 'And you shall have Dollop! He laid the table in Mother\'s kitchen. Nobody in the land flips a bun like Dollop. And take Mallow, who minds the sauce cellar. They are inseparable.'],
-        ['B', 'The pretty round one? Her ship went down to the sea. She told my guard she had always wanted to see a beach. She threw me a feather, and told me to eat a vegetable.'],
-        ['C', 'That is four feathers. *tucks it in with the others* Hold on, Princess. I am coming.'],
+        ['B', 'The pretty round one? Her ship went on up the road, to the old graveyard wood where the moon sleeps in the moss. She threw me a feather, and told me to eat a vegetable. Do not be frightened. I hear the Count is a softie.'],
+        ['C', 'That is five feathers. *tucks it in with the others* Hold on, Princess. I am coming.'],
         joins('tomato', 'NEW HELPER: Dollop the tomato comes to set out your plates and flip the buns. Hire him in the shop.')
       ]
     },
@@ -2510,7 +2516,7 @@ window.CS = window.CS || {};
         ['', 'With a sandwich in every arm, Stella Maris rose up on the tips of her points, and opened her mouth...', { sparkle: true }],
         ['B', 'LAAAAA! *the whole beach holds its breath* ...It is back. My voice is BACK! Biscuit, darling, you have saved the season!', { hearts: true }],
         ['B', 'Let me teach you my trick. One big breath, from the tips of your toes, and the whole house goes quiet and waits for you. It works on a queue as well as a theatre.'],
-        ['B', 'Your princess sang on my beach, you know. A sweet little voice. The ship carried her inland, to the old graveyard wood where the moon sleeps in the moss. Do not be frightened, darling. I hear the Count is a softie.'],
+        ['B', 'Your princess sang on my beach, you know. A sweet little voice. Then the ship carried her off along the shore, to where the air smells of sugar and the hills are made of frosting. Do be kind to the King, darling. He has a tummy ache.'],
         ['C', 'She SANG? On this beach? *sits down in the sand very suddenly*'],
         ['', 'GIFT: Stella\'s Encore. Feather Frenzy recharges 30% faster, and Biscuit has a new skill point to spend.', { cast: ['chef', 'starfish'], sparkle: true }]
       ]
@@ -2532,7 +2538,7 @@ window.CS = window.CS || {};
         ['B', 'They came for the smell of your cooking. They STAYED for the company. *sniffs* I am not crying. Bats have very shiny eyes.', { hearts: true }],
         ['B', 'Take this: a golden fruit, from the top of the tree. One bite, and the whole kitchen will glow. It grows back, so do not be shy.'],
         ['B', 'And take Button, my footman. He has carried empty trays between these headstones for years. He would much rather carry full ones.'],
-        ['B', 'Your princess waved to me from her ship! It was flying south, to the dunes, where a queen who loves riddles waits for an answer. She was not frightened of me at all. What a splendid hen.'],
+        ['B', 'Your princess waved to me from her ship! It was flying north, over the water to the great dry land, where a queen who loves riddles waits for an answer. She was not frightened of me at all. What a splendid hen.'],
         ['', 'NEW POWER: the Golden Fruit! One bite and food cooks three times as fast, nothing burns, and tips are doubled. Spend skill points in the shop to make it last longer.', { cast: ['chef', 'bat'], sparkle: true }],
         joins('mushroom', 'NEW HELPER: Button the mushroom comes to carry your plates to the window. Hire him in the shop.')
       ]
@@ -2598,7 +2604,7 @@ window.CS = window.CS || {};
         ['B', 'Full! A full jester is a calm jester! Look: no sparks! ...One spark. Small spark. A festive spark.', { hearts: true }],
         ['B', 'I am going to bake the Storm King a new cake. A careful one. With mittens on.'],
         ['B', 'And your helpers shall have juggling lessons! A jester\'s hands are the quickest in the land. Plates, cups, buns, all in the air at once!'],
-        ['B', 'Zzzt! I saw her ship dive toward the volcano isle. She was shouting something. Sounded like "Biscuit". Or possibly "breakfast".'],
+        ['B', 'Zzzt! I saw her ship dive out to sea, toward the volcano isle. Take the boat! She was shouting something. Sounded like "Biscuit". Or possibly "breakfast".'],
         ['', 'GIFT: Juggling Lessons. Every helper works 20% faster and walks 10% faster.', { cast: ['chef', 'goat'], sparkle: true }]
       ]
     },
@@ -2621,7 +2627,7 @@ window.CS = window.CS || {};
         ['B', 'Take this fryer, chef. I lit it myself. It will never go cold, and it will never forget you.'],
         ['B', 'And this. Three hundred years I have kept the recipe under my wing. My HOT SAUCE. One drop at a time, little chicken.', { sparkle: true }],
         ['B', 'You will need someone to cook it who does not mind the heat. My youngest, Cinder, has packed a bag already. Mind your eyebrows.', { cast: ['dragon', 'hand:hot'], hearts: true }],
-        ['B', 'I offered to eat the one who took your princess. She said no. She said, "He is only hungry." Remarkable creature. They went up, past the clouds.'],
+        ['B', 'I offered to eat the one who took your princess. She said no. She said, "He is only hungry." Remarkable creature. They went up the rainbow, past the clouds.'],
         ['C', 'Only hungry. *looks up at the sky* Then I know exactly what to do.'],
         ['', 'GIFTS: The Dragon\'s Hearth, a free fryer waiting in your kit to be placed, and Ignatia\'s HOT SAUCE, on the menu from the next island on.', { cast: ['chef', 'dragon'], sparkle: true }]
       ]
@@ -2634,16 +2640,23 @@ window.CS = window.CS || {};
       meet: [
         ['', 'High in Fairywisp Heights lives Madame Gossamer, the Fairy Godmother of Second Helpings, who has granted ten thousand wishes and never made one of her own.'],
         ['B', 'Every wish that floats up here, I catch, dear. Wishes for cake, for courage, for somebody to come home. I grant them all, and I give my supper away too.'],
-        ['B', 'But nobody has ever asked what I would wish for. And I am getting rather peckish, being so generous.'],
-        ['C', 'Madame... what would you wish for?'],
-        ['B', 'Oh! Nobody has ever... well. Everything, dear. Toppings, sauces, sides and cups. And seconds. ESPECIALLY seconds.']
+        ['B', 'You have come a long way, dear, and with such a brave little pan. Whoever are you looking for?'],
+        ['C', 'Princess Chicken Sandy, Madame. A hungry emperor took her in a ship of starlight. I have followed her feathers across the whole world.'],
+        ['B', '*drops her wand* ...Sandy? MY Sandy? Biscuit, dear, I hatched that girl myself, out of a golden egg and a wish. I am her MOTHER.', { night: true }],
+        ['C', 'Her m-mother? *bows so low that his hat falls off* Madame. I will bring her home. I promise. I only do not know how to cross a galaxy.'],
+        ['B', 'But I do. It will take the biggest spell I have ever cast, and I am quite faint with worry. Feed me, dear. Toppings, sauces, sides and cups. And seconds. ESPECIALLY seconds.']
       ],
       clue: [
         ['', 'Biscuit served her, and then served her again, and the fairy godmother laughed until her wings went pink.', { sparkle: true, hearts: true }],
         ['B', 'A second helping! For ME! Do you know, I think that is the first wish of mine anybody has ever granted.'],
-        ['B', 'Let me string some of my fairy lights through your dining room, dear. Your customers ought to feel looked after, the way you have made me feel.'],
         ['B', 'She made a wish as she passed, you know. I am not supposed to tell. But she wished for a sandwich, and for who makes it.'],
-        ['C', '*falls over* ...I am fine. I am FINE. To the stars!'],
+        ['C', '*falls over* ...I am fine. I am FINE.'],
+        ['B', 'Now! Long ago I turned a very rude sky captain into a frog, and told him that one day somebody would need carrying a very long way. Mirebelly, dear? It is time.', { cast: ['fairy', 'swamp'], says: 'fairy', sparkle: true }],
+        ['The Big Frog of the Bog', 'Glorp! Chef fed Mirebelly when Mirebelly was sad. Mirebelly will carry chef anywhere. Please. And thank you.', { cast: ['chef', 'swamp'], hearts: true }],
+        ['', 'Madame Gossamer raised her wand. Stars came pouring out of it, round and round the Big Frog of the Bog, faster and faster, and then...', { shot: 'frogship' }],
+        ['The Big Frog of the Bog', 'GLORP. Mirebelly is a SPACESHIP. All aboard, chef. Next stop, the other side of the galaxy!', { shot: 'voyage' }],
+        ['B', 'Bring my little girl home, dear. And let me string some of my fairy lights through your dining room, dear. Your customers ought to feel looked after, the way you have made me feel.'],
+        ['', 'NEW RIDE: the Big Frog of the Bog is waiting on his lily pad in the clouds, engines purring. Climb aboard to fly to Emperor Zorp\'s world.', { cast: ['chef', 'swamp'], sparkle: true }],
         ['', 'GIFT: Fairy Lights. Your dining room is six points happier, so customers wait longer and tip more.', { cast: ['chef', 'fairy'], sparkle: true }]
       ]
     },
@@ -2653,7 +2666,7 @@ window.CS = window.CS || {};
       gift: { name: 'The Princess Comes Home', mod: { patience: 1.1, tips: 1.1 },
         blurb: PRINCESS + ' greets your customers at the door: they wait 10% longer and tip 10% more.' },
       meet: [
-        ['', 'At the very edge of everything, on a throne of gravy-coloured stars, sits Emperor Zorp, the Hungriest Being in the Universe.', { night: true }],
+        ['', 'On another world, at the far edge of everything, on a throne of gravy-coloured stars, sits Emperor Zorp, the Hungriest Being in the Universe.', { night: true }],
         ['B', 'Zorp has eaten moons. Zorp has eaten comets. Zorp has never once been full. Zorp has always, always eaten alone.'],
         ['B', 'Zorp smelled a sandwich across the whole galaxy. Zorp took the princess so she would make it. She said only the chef knows how. So Zorp waited.'],
         ['P', 'Biscuit! He is not wicked. He is only hungry, and very lonely. Feed him well, my brave chef. I will be right here.', { hearts: true }],
@@ -2689,6 +2702,8 @@ window.CS = window.CS || {};
   // the galaxy's thank-you is told in the finale, just before THE END
   CS.FINALE.splice(CS.FINALE.length - 1, 0,
     ['Emperor Zorp', 'Zorp will visit. Zorp will bring friends. Zorp will sit at a table and eat with other people, like a person. Zorp will PAY.', { world: 'galaxy', cast: ['chef', 'alien'], hearts: true }],
+    ['Madame Gossamer', 'My little girl! *hugs everybody at once* And you, chef. You must call me Mother. Mirebelly, dear, you have been marvellous. Shall I turn you back into a captain?', { world: 'clouds', cast: ['princess', 'fairy'], hearts: true }],
+    ['The Big Frog of the Bog', 'Glorp. No thank you. Mirebelly has songs, and lunch, and friends. Mirebelly likes being a frog. *very quietly* ...Please may Mirebelly keep the rockets?', { world: 'clouds', cast: ['swamp', 'chef'], hearts: true }],
     ['', 'GIFT: The Princess Comes Home. ' + PRINCESS + ' greets your customers at the door: they wait 10% longer and tip 10% more.', { world: 'farm', cast: ['princess'], sparkle: true }]);
 })(window.CS);
 
@@ -3264,6 +3279,7 @@ window.CS = window.CS || {};
       stock: {},        // partId -> how many bought but not yet placed
       staff: [],        // [{ kind, training: [id, ...] }]
       layout: null,     // CS.layout.serialize()
+      route: 2,         // which order the lands came in when this was saved
       career: { days: 0, served: 0, earned: 0, tips: 0, best: 0 },
       bosses: [],       // ids of the bosses fed, first time round
       decor: { floor: null, wall: null },   // which owned floor and wallpaper are on show
@@ -3280,6 +3296,19 @@ window.CS = window.CS || {};
   function fromDays(s, day) {
     s.reached = s.at = day <= 4 ? Math.max(1, day) : day <= 8 ? day + 1 : 11;
     for (var n = 1; n < s.reached; n++) if (!CS.isBossLevel(n)) s.done[n] = 1;
+  }
+
+  /* Stella Maris and King Gobstopper changed places on the road. A shop from
+     before that keeps the eggs it found in each land, is told both tales in
+     the right place, and, if it had got past the fourth boss, is credited
+     with Stella: her helpers are wanted from there on. */
+  function reroute(s) {
+    s.seen = s.seen.filter(function (x) { return s.reached > 25 || !/^[am][34]$/.test(x); }).map(function (x) {
+      return x.replace(/^(egg|chest)([34])(?=-|$)/, function (m, k, i) { return k + (7 - i); });
+    });
+    if (s.reached <= 20 || s.bosses.indexOf('starfish') >= 0) return;
+    s.bosses.push('starfish');
+    if (s.owned.indexOf('trophy-starfish') < 0) s.owned.push('trophy-starfish');
   }
 
   function skillDef(id) {
@@ -3330,6 +3359,7 @@ window.CS = window.CS || {};
       s.owned = (d.owned || []).filter(upgrade);
       s.bosses = (d.bosses || []).filter(function (id) { return typeof id === 'string'; });
       s.stock = d.stock && typeof d.stock === 'object' ? d.stock : {};
+      if (d.route !== 2) reroute(s);
       if (d.decor && typeof d.decor === 'object') {
         ['floor', 'wall'].forEach(function (k) {
           if (s.owned.indexOf(d.decor[k]) >= 0) s.decor[k] = d.decor[k];
@@ -5484,23 +5514,39 @@ window.CS = window.CS || {};
   }
 
   /* ----------------------------------------------------------------- water */
+  /* The ocean's own waves: three sets of swell rolling the same way across
+     the world, long ones for the whole map and short ones for close to. x is
+     how high the water stands, y the white along the top. Both the open sea
+     and the shallows ask this, so a wave runs from one into the other. */
+  var SWELL = [
+    'vec2 csSwell(vec2 p, float near) {',
+    '  vec4 a = texture2D(csNoise, p * 0.0052), b = texture2D(csNoise, p * 0.023 - csTime * vec2(0.006, 0.002)), c = texture2D(csNoise, p * 0.17 - csTime * vec2(0.03, 0.01));',
+    '  float w = a.r * 9.0 + b.r * 2.6 + a.g * 1.6, s1 = sin(dot(p, vec2(0.95, 0.31)) * 0.62 - csTime * 1.15 + w) * 0.5 + 0.5, s2 = sin(dot(p, vec2(0.84, -0.54)) * 1.15 - csTime * 1.7 + w * 1.4) * 0.5 + 0.5, s3 = sin(dot(p, vec2(0.78, 0.62)) * 2.7 - csTime * 2.7 + w * 2.0) * 0.5 + 0.5;',
+    '  float k = smoothstep(0.28, 0.66, b.a); s1 = s1 * s1 * mix(0.35, 1.0, k); s2 = s2 * s2 * (1.15 - k); s3 *= s3 * near;',
+    '  float top = smoothstep(0.6, 0.95, s1) + smoothstep(0.72, 1.0, s2) * 0.7 + smoothstep(0.8, 1.0, s3 * (0.6 + c.r * 0.6)) * 0.45;',
+    '  return vec2(s1 * 0.55 + s2 * 0.32 + s3 * 0.2, top * smoothstep(0.4, 0.66, c.r * 0.6 + c.g * 0.4) * (0.42 + 0.58 * near));',
+    '}', ''].join('\n');
   var SEA = [
     'vec2 wq = vW.xz; vec4 w1 = texture2D(csNoise, wq * 0.021 + csTime * vec2(0.006, 0.004)), w2 = texture2D(csNoise, wq * 0.067 - csTime * vec2(0.011, -0.006)), w3 = texture2D(csNoise, wq * 0.19 + csTime * vec2(-0.02, 0.016));',
     'csH = w1.r * 0.5 + w2.r * 0.32 + w3.g * 0.18; float crest = smoothstep(0.56, 0.74, w2.a * 0.55 + w3.r * 0.45) * smoothstep(0.35, 0.75, w1.r);',
     'diffuseColor.rgb *= 0.62 + csH * 0.75; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.5 + vec3(0.22), crest * csFoam * smoothstep(170.0, 60.0, length(vViewPosition)));', ''].join('\n');
+  var ROLL = [
+    'float far = length(vViewPosition), nearK = smoothstep(70.0, 18.0, far); vec2 sw = csSwell(vW.xz, nearK); vec4 w1 = texture2D(csNoise, vW.xz * 0.012 + csTime * vec2(0.003, 0.002)), w3 = texture2D(csNoise, vW.xz * 0.19 + csTime * vec2(-0.02, 0.016));',
+    'csH = sw.x * 0.85 + w3.g * 0.15 * nearK; diffuseColor.rgb *= 0.5 + sw.x * 0.85 + (w1.r - 0.5) * 0.5; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.8, 1.35, 1.25) + vec3(0.01, 0.05, 0.05), smoothstep(0.25, 0.8, sw.x));',
+    'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.93, 0.96), clamp(sw.y * (0.35 + smoothstep(0.42, 0.7, w3.r * 0.5 + w3.g * 0.5) * 0.9), 0.0, 1.0) * csFoam);', ''].join('\n');
   function sea(o) {
     o = o || {};
     var m = new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0 });
     m.envMapIntensity = 0.5;
     var foam = { value: o.foam == null ? 0.6 : o.foam };
     m.userData.foam = foam;
-    m.customProgramCacheKey = function () { return 'cssea'; };
+    m.customProgramCacheKey = function () { return 'cssea' + (o.swell ? 'w' : ''); };
     m.onBeforeCompile = function (s) {
       s.uniforms.csNoise = noise(); s.uniforms.csTime = U.time; s.uniforms.csFoam = foam;
       s.vertexShader = 'varying vec3 vW;\n' + splice(s.vertexShader, 'begin_vertex', WORLD_V);
-      var f = 'uniform float csFoam; varying vec3 vW;\n' + HEAD.replace('varying vec4 vL;', '') + s.fragmentShader;
-      f = splice(f, 'color_fragment', SEA);
-      s.fragmentShader = splice(f, 'normal_fragment_maps', 'normal = csBump(normal, -vViewPosition, csH, 1.5 * smoothstep(130.0, 25.0, length(vViewPosition)));');
+      var f = 'uniform float csFoam; varying vec3 vW;\n' + HEAD.replace('varying vec4 vL;', '') + (o.swell ? SWELL : '') + s.fragmentShader;
+      f = splice(f, 'color_fragment', o.swell ? ROLL : SEA);
+      s.fragmentShader = splice(f, 'normal_fragment_maps', 'normal = csBump(normal, -vViewPosition, csH, ' + (o.swell ? '1.3 * smoothstep(60.0, 10.0, length(vViewPosition))' : '1.5 * smoothstep(130.0, 25.0, length(vViewPosition))') + ');');
     };
     return m;
   }
@@ -5560,13 +5606,20 @@ window.CS = window.CS || {};
     };
     return m;
   }
-  /* Clear water over sand, and the surf running up it: uv.y is the depth. */
+  /* Clear water: sand, weed and dancing light on the bottom, all of it going
+     turquoise and then blue as the bed drops away, and the surf running in.
+     uv.x is how far offshore it is, uv.y how deep. */
   function shallows() {
     return shader({}, FLAT_V, [
-      'varying vec2 vU; varying vec3 vW; void main() { float n = texture2D(csNoise, vW.xz * 0.09 + csTime * 0.01).r, g = texture2D(csNoise, vW.xz * 0.33 - csTime * 0.02).g, d = vU.y;',
-      'if (d < -0.12) discard; float e = d + (n - 0.5) * 0.4, w = fract(e * 2.0 + csTime * 0.11); float line = smoothstep(0.0, 0.12, w) * smoothstep(0.5, 0.12, w) * smoothstep(0.3, 0.62, g) * smoothstep(0.95, 0.35, e);',
-      'float lip = smoothstep(0.17, 0.02, d + (g - 0.5) * 0.16), f = clamp(line * 0.8 + lip, 0.0, 1.0); float sh = smoothstep(1.05, 0.1, d) * 0.62;',
-      'gl_FragColor = vec4(mix(vec3(0.1, 0.55, 0.56) * (0.8 + n * 0.5), vec3(1.12), f), max(sh, f * 0.9)); OUT; }'].join('\n'));
+      SWELL,
+      'varying vec2 vU; varying vec3 vW; void main() { float d = vU.y; if (d < -0.1) discard; vec2 p = vW.xz; vec4 n = texture2D(csNoise, p * 0.09 + csTime * 0.008), g = texture2D(csNoise, p * 0.33 - csTime * 0.02), f = texture2D(csNoise, p * 0.071), q = texture2D(csNoise, p * 0.62);',
+      'float far = length(vW - cameraPosition), nearK = smoothstep(70.0, 18.0, far), dd = max(d, 0.0); vec2 sw = csSwell(p, nearK), bend = (n.rg - 0.5) * 0.1;',
+      'float rip = sin((p.x * 0.7 + p.y * 1.5 + f.r * 7.0) * 4.6) * 0.5 + 0.5; vec3 bed = vec3(0.80, 0.66, 0.40) * (0.78 + q.r * 0.34 + rip * 0.12 * nearK);',
+      'bed = mix(bed, vec3(0.07, 0.22, 0.13) * (0.6 + q.g * 0.8), smoothstep(0.55, 0.68, f.a + (q.r - 0.5) * 0.16) * smoothstep(0.35, 0.9, dd) * 0.8);',
+      'float l1 = texture2D(csNoise, p * 0.115 + bend + csTime * vec2(0.012, 0.007)).b, l2 = texture2D(csNoise, p * 0.142 - bend - csTime * vec2(0.009, 0.013)).b; bed += vec3(0.5, 0.52, 0.36) * smoothstep(0.2, 0.0, min(l1, l2) + 0.03) * exp(-dd * 0.55) * smoothstep(0.05, 0.4, dd) * (0.25 + 0.75 * nearK);',
+      'vec3 see = exp(-dd * vec3(1.9, 0.5, 0.42)), wat = mix(vec3(0.05, 0.56, 0.56), vec3(0.012, 0.15, 0.30), smoothstep(0.9, 3.6, dd)); vec3 c = bed * see + wat * (1.0 - see); c *= 0.84 + sw.x * 0.42;',
+      'float s = vU.x + 0.45, w = fract(s * 0.5 + csTime * 0.15 + n.r * 0.9), line = smoothstep(0.0, 0.07, w) * smoothstep(0.34, 0.07, w) * smoothstep(3.8, 1.2, s) * smoothstep(0.36, 0.6, g.g * 0.6 + g.r * 0.4), lip = smoothstep(0.12, 0.0, d + (g.g - 0.5) * 0.12);',
+      'float foam = clamp(line * 0.75 + lip + sw.y * smoothstep(0.7, 2.4, dd) * 0.5, 0.0, 1.0); gl_FragColor = vec4(mix(c, vec3(1.05), foam), 1.0 - smoothstep(2.3, 4.9, d)); OUT; }'].join('\n'));
   }
   /* space() with a soft edge, to hang in an ordinary sky. */
   function nebula(deep, glow) {
@@ -8154,17 +8207,66 @@ window.CS = window.CS || {};
      to a ragged line. `flat` is how wide the crater is. */
   function peakGeo(v, hex, cap, capHex, flat) {
     return geo(['peak', v, hex, cap, capHex, flat].join(), function () {
-      var A = 40, H = 18, pos = [], col = [], uv = [], idx = [], a = CS.linear(hex), b = CS.linear(capHex), c = new THREE.Color();
+      var fine = flat > 0, A = fine ? 96 : 40, H = fine ? 40 : 18, pos = [], col = [], uv = [], idx = [], a = CS.linear(hex), b = CS.linear(capHex), c = new THREE.Color();
       for (var j = 0; j <= H; j++) for (var i = 0; i <= A; i++) {
         var t = j / H, an = i % A / A * 6.28318, ridge = Math.abs(Math.sin(an * 2.5 + v + t * 1.3)) * 0.5 + Math.abs(Math.sin(an * 5.5 + v * 2.1 - t * 2)) * 0.3 + Math.sin(an * 12 + v) * 0.1;
+        if (fine) ridge += (Math.abs(Math.sin(an * 9.5 + t * 5 + Math.sin(t * 9 + an * 3))) - 0.5) * 0.22 + (hash(i % A * 1.7 + j * 5.3) - 0.5) * 0.12;
         var r = (flat + (1 - flat) * Math.pow(1 - t, 1.25)) * (0.82 + ridge * 0.34 * Math.sin(Math.min(1, t * 1.1 + 0.15) * 3.0)), y = t + (j === H ? 0 : wob(Math.sin(an) * 2, t * 5, Math.cos(an) * 2, v) * 0.05 * (1 - t));
         pos.push(Math.sin(an) * r, y, Math.cos(an) * r); uv.push(i / A, t);
         var k = cap ? CS.clamp((t - (1 - cap) + (ridge - 0.4) * 0.28 + Math.sin(an * 9 + v) * 0.04) * 9, 0, 1) : 0;
-        c.copy(a).multiplyScalar(0.72 + ridge * 0.5 + t * 0.15).lerp(b, k); col.push(c.r, c.g, c.b);
+        c.copy(a).multiplyScalar((0.72 + ridge * 0.5 + t * 0.15) * (fine ? 0.82 + 0.3 * Math.abs(Math.sin(t * 34 + Math.sin(an * 4) * 1.5)) : 1)).lerp(b, k); col.push(c.r, c.g, c.b);
         if (i < A && j < H) { var q = j * (A + 1) + i; idx.push(q, q + 1, q + A + 2, q, q + A + 2, q + A + 1); }
       }
       var g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+      return g;
+    });
+  }
+
+  /* A proper mountain, one unit each way: a summit with lesser ones on its
+     shoulders, sharp ridges running down between gullies, bands of rock,
+     scree at the foot, and snow (or embers) lying wherever it is high enough
+     and flat enough to settle. `slope` is how tall it will be for its width,
+     which is what decides where the snow can lie. */
+  function vnoise(x, y, s) {
+    var i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b);
+    function r(p, q) { var h = Math.sin(p * 127.1 + q * 311.7 + s * 74.7) * 43758.5453; return h - Math.floor(h); }
+    return (r(i, j) * (1 - a) + r(i + 1, j) * a) * (1 - b) + (r(i, j + 1) * (1 - a) + r(i + 1, j + 1) * a) * b;
+  }
+  function massifGeo(v, hex, cap, capHex, slope, big) {
+    return geo(['massif', v, hex, cap, capHex, slope, big].join(), function () {
+      var low = CS.platform && CS.platform.mobile, A = big ? low ? 64 : 112 : low ? 30 : 46, J = big ? low ? 28 : 50 : low ? 14 : 20, i, j, k, pos = [], col = [], uv = [], idx = [], rid = [];
+      var tops = [[0, 0, 1, 1]];
+      for (k = 0; k < 4; k++) { var an = v * 1.7 + k * 1.571 + hash(v * 9 + k) * 0.7, e = 0.34 + hash(v * 5 + k * 3) * 0.16; tops.push([Math.sin(an) * e, Math.cos(an) * e, 0.44 + hash(v * 3 + k * 7) * 0.26, 0.6]); }
+      function ridged(x, z) { var s = 0, a = 0.55, f = 3.1; for (var o = 0; o < (big ? 4 : 3); o++) { var q = 1 - Math.abs(vnoise(x * f + 20, z * f + 20, v + o) * 2 - 1); s += q * q * a; a *= 0.5; f *= 2.05; } return s; }
+      function up(x, z) {
+        var wx = x + (vnoise(x * 3 + 9, z * 3 + 9, v + 7) - 0.5) * 0.24, wz = z + (vnoise(x * 3 + 30, z * 3 + 9, v + 8) - 0.5) * 0.24, near = Math.max(0, 1 - Math.hypot(x, z) * 7), h = 0;
+        wx += (x - wx) * near; wz += (z - wz) * near;               // the summit stays where it was put
+        tops.forEach(function (t) { var d = Math.hypot(wx - t[0], wz - t[1]) / t[3]; if (d < 1) h = Math.max(h, t[2] * Math.pow(1 - d, 0.96)); });
+        var R = ridged(x, z), rim = Math.min(1, (1 - Math.hypot(x, z)) * 4);
+        rid.last = R;
+        var an = Math.atan2(wx, wz), spur = Math.pow(1 - Math.abs(Math.sin(an * 2.5 + v * 1.3 + Math.hypot(x, z) * 1.6)), 1.4);        // long ridges running down from the top
+        h *= 1 + (spur - 0.45) * 0.22 * Math.min(1, Math.hypot(x, z) * 4);
+        return Math.max(0, h * (0.82 + R * 0.26) + (R - 0.35) * 0.16 * Math.min(1, h * 5) * (1 - h * 0.7)) * rim;
+      }
+      for (j = 0; j <= J; j++) for (i = 0; i <= A; i++) {
+        var a2 = (i % A) / A * 6.28318, r = Math.pow(j / J, 1.15), x = Math.sin(a2) * r, z = Math.cos(a2) * r;
+        pos.push(x, up(x, z), z); rid.push(rid.last); uv.push(i / A, j / J);
+        if (i < A && j < J) { var q = j * (A + 1) + i; idx.push(q, q + A + 1, q + A + 2, q, q + A + 2, q + 1); }
+      }
+      var peak = pos[1]; for (i = 1; i < pos.length; i += 3) { peak = Math.max(peak, pos[i]); } for (i = 1; i < pos.length; i += 3) pos[i] /= peak;
+      var g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      var nm = g.attributes.normal, base = CS.linear(hex), warm = CS.linear(CS.shade(hex, 26)), dark = CS.linear(CS.shade(hex, -34)), top = CS.linear(capHex), c = new THREE.Color();
+      for (i = 0; i < nm.count; i++) {
+        var X = pos[i * 3], y = pos[i * 3 + 1], Z = pos[i * 3 + 2], nx = nm.getX(i) * slope, ny = nm.getY(i), nz = nm.getZ(i) * slope, flat = ny / Math.sqrt(nx * nx + ny * ny + nz * nz), wob2 = vnoise(X * 9 + 40, Z * 9 + 40, v);
+        var band = Math.sin((y * 15 + wob2 * 1.6 + X * 2) * 2.2) * 0.5 + 0.5;
+        c.copy(base).lerp(warm, band * 0.8).lerp(dark, CS.clamp((0.62 - rid[i]) * 1.7, 0, 0.75)).multiplyScalar(0.8 + rid[i] * 0.45);
+        if (y < 0.16) c.lerp(warm, (0.16 - y) * 3.5);                                                                          // scree
+        var snow = cap ? CS.clamp((y - (1 - cap) + (wob2 - 0.5) * 0.16) * 11, 0, 1) * CS.clamp((flat - 0.24 - (1 - y) * 0.16) * 7 + (y > 0.86 ? 1 : 0), 0, 1) : 0;
+        c.lerp(top, snow); col.push(c.r, c.g, c.b);
+      }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       return g;
     });
   }
@@ -8223,6 +8325,12 @@ window.CS = window.CS || {};
     var m = new THREE.Mesh(peakGeo(Math.floor(hash(v || 0) * 4), hex, cap, capHex, flat || 0));
     m.position.set(x, y, z); m.scale.set(r, h, r);
     this.push(m, 0xffffff, { stone: true });
+    return m;
+  };
+  Bag.prototype.massif = function (r, h, hex, cap, capHex, v) {
+    var m = new THREE.Mesh(massifGeo(Math.floor(hash(v || 0) * 4), hex, cap, capHex, Math.round(h / r * 2) / 2, r >= 4));
+    m.scale.set(r * 1.12, h, r * 1.12); m.rotation.y = 0;
+    this.push(m, 0xffffff, { stone: true, ry: hash((v || 0) + 3) * 6.283 });
     return m;
   };
   Bag.prototype.cyl = function (rt, rb, h, hex, x, y, z, o) {
@@ -8404,8 +8512,12 @@ window.CS = window.CS || {};
       c.ball(r * 0.15, r * 0.08, r * 0.15, spots, Math.sin(a) * r * k, h + r * 0.5, Math.cos(a) * r * k, { glow: glow });
     }
   }
+  CS.mountain = function (c, i, id) {                  // one of a range, for the map: see worldmap.js
+    var q = { thunder: [of([0x5c5e76, 0x666880, 0x54566e], i), 0.52, 0xeef0ff], ice: [of([0x8fb4d2, 0xa4cce8, 0x7fa6c8], i), 0.62, 0xffffff], fire: [of([0x4c3838, 0x5a403c], i), 0.3, 0xd8541e] }[id];
+    mountain(c, 6.4 + hash(i) * 0.9, 7.6 + hash(i * 2 + 1) * 3.6, q[0], q[1], q[2]);
+  };
   function mountain(c, r, h, hex, cap, capHex) {
-    c.peak(r, h, hex, cap || 0, capHex || hex, 0, 0, 0, r + h);
+    c.massif(r, h, hex, cap || 0, capHex || hex, r + h);
   }
 
   /* ---------------------------------------------------------- the kits
@@ -14960,6 +15072,50 @@ window.CS = window.CS || {};
       } };
   };
 
+  /* The Big Frog, after Madame Gossamer has had a word with him: the same
+     frog, polished up, with a glass dome on his back to sit in, lily-pad
+     wings, a ring of lights and two rockets where his back legs were. He
+     faces +z; `seat` is where Biscuit's feet go. */
+  CS.models.frogship = function () {
+    var g = new THREE.Group(), hull = add(g, new THREE.Group()), fire = add(g, new THREE.Group()), i;
+    var SKIN = { color: 0x9ad84e, rough: 0.2 }, SKIN_D = { color: 0x74b83a, rough: 0.25 }, BELLY = { color: 0xf4f6c0, rough: 0.3 }, PAD = { color: 0x4f9a44, rough: 0.3 }, COPPER = { color: 0xd88a4a, rough: 0.25, metal: 0.7 }, TRIM = { color: 0xf2bf3e, rough: 0.22, metal: 0.75, emissive: 0x3a2600 };
+    var skin = add(hull, new THREE.Group());
+    add(skin, CS.ball(1.25, 0.78, 1.3, SKIN, 0, 0.95, -0.1)); add(skin, CS.ball(0.98, 0.62, 0.8, SKIN, 0, 1.16, 0.82));
+    [-1, 1].forEach(function (s) { add(skin, CS.ball(0.56, 0.5, 0.72, SKIN, s * 0.92, 0.66, -0.66)); add(skin, CS.ball(0.36, 0.36, 0.33, SKIN, s * 0.5, 1.68, 0.95)); });
+    CS.melt(skin);
+    add(hull, CS.ball(1.0, 0.6, 1.1, BELLY, 0, 0.72, 0.12));
+    var HEAD = [[0, 1.16, 0.82], [0.98, 0.62, 0.8]], P = {}, tw = [];
+    [-1, 1].forEach(function (s) {
+      var d = add(hull, new THREE.Group()); d.position.set(s * 0.5, 1.68, 0.95);
+      tw.push(sparkleEyes(d, [[0, 0, 0], [0.37, 0.37, 0.34]], 0, 0.03, 0.22, 0.25, { dark: 0x1e1a2a, iris: 0x8ad86a, side: s }));
+      onHead(add(hull, new THREE.Group()), HEAD, CS.ball(0.17, 0.1, 0.03, { color: 0xff8a9a, rough: 0.6, opacity: 0.85 }, 0, 0, 0), s * 0.66, 1.16, 0.01);
+      onHead(add(hull, new THREE.Group()), HEAD, CS.ball(0.03, 0.024, 0.014, { color: 0x3a6a2a, rough: 0.5 }, 0, 0, 0), s * 0.12, 1.44, 0.01);
+      // a lily-pad wing, with a rib or two, set into his side
+      var wing = add(hull, new THREE.Group()); wing.position.set(s * 1.5, 0.95, -0.2); wing.rotation.set(0.05, 0, s * 0.2);
+      add(wing, CS.cyl(0.72, 0.74, 0.08, PAD, 0, 0, 0, 36)).scale.z = 0.86; add(wing, CS.torus(0.72, 0.035, 0, TRIM, 0, 0.02, 0)).rotation.x = Math.PI / 2;
+      for (i = 0; i < 7; i++) { var a = i * 0.898; add(wing, CS.box(0.62, 0.02, 0.03, { color: 0x8ad070, rough: 0.35 }, Math.cos(a) * 0.34, 0.05, Math.sin(a) * 0.3)).rotation.y = -a; }
+      // a rocket for each back leg
+      var jet = add(hull, new THREE.Group()); jet.position.set(s * 0.86, 0.34, -0.95); jet.rotation.x = 0.55;
+      add(jet, CS.cyl(0.24, 0.36, 0.5, COPPER, 0, 0, 0, 22)); add(jet, CS.torus(0.35, 0.05, 0, TRIM, 0, -0.24, 0)).rotation.x = Math.PI / 2; add(jet, CS.torus(0.25, 0.04, 0, TRIM, 0, 0.2, 0)).rotation.x = Math.PI / 2;
+      var f = add(fire, new THREE.Group()); f.position.set(s * 0.86, 0.14, -1.07); f.rotation.x = 0.55;
+      [[0.27, 1.5, 0xff7a1e], [0.17, 1.0, 0xffe07a], [0.09, 0.6, 0xffffff]].forEach(function (q) { var m = add(f, CS.cone(q[0], q[1], { color: q[2], basic: true }, 0, -q[1] / 2, 0, 14)); m.rotation.x = Math.PI; });
+    });
+    softMouth(P, hull, HEAD, 1.12, { w: 0.5, line: 0x3a6a2a, smile: 0.1, tongue: 0xff8aa0 });
+    // front toes, tucked up like landing gear
+    [-1, 1].forEach(function (s) { for (i = -1; i < 2; i++) add(hull, CS.ball(0.1, 0.08, 0.2, SKIN_D, s * 0.5 + i * 0.16, 0.22, 0.95 - Math.abs(i) * 0.05)); });
+    var ring = add(hull, CS.torus(1.27, 0.06, 0, TRIM, 0, 0.92, -0.1)); ring.rotation.x = Math.PI / 2; ring.scale.y = 1.04;
+    for (i = 0; i < 18; i++) { var b = i / 18 * 6.283; if (Math.cos(b) > 0.55) continue; add(hull, CS.ball(0.06, 0.06, 0.06, { color: [0xffe07a, 0xff8ad0, 0x8af0ff][i % 3], basic: true }, Math.sin(b) * 1.31, 0.92, -0.1 + Math.cos(b) * 1.36)); }
+    add(hull, CS.torus(0.72, 0.07, 0, TRIM, 0, 1.72, -0.38)).rotation.x = Math.PI / 2; add(hull, CS.cyl(0.7, 0.7, 0.05, { color: 0xc8607a, rough: 0.8 }, 0, 1.72, -0.38, 30));
+    // the water lily he has always worn, up on the front of the dome's collar
+    for (i = 0; i < 7; i++) { var pe = add(hull, CS.ball(0.06, 0.15, 0.04, { color: 0xffb0d4, rough: 0.4 }, Math.sin(i * 0.9) * 0.11, 1.83, 0.42 + Math.cos(i * 0.9) * 0.11)); pe.rotation.set(Math.cos(i * 0.9) * 0.6, 0, -Math.sin(i * 0.9) * 0.6); }
+    add(hull, CS.ball(0.07, 0.07, 0.07, GOLD, 0, 1.82, 0.42));
+    CS.bake(hull); CS.bake(fire);
+    var glass = add(g, CS.models.bubble(0.8)); glass.position.set(0, 2.16, -0.38); glass.scale.y = 1.08;
+    fire.children.forEach(function (f) { f.traverse(function (o) { o.castShadow = false; }); });
+    return { group: g, parts: P, fire: fire, glass: glass, seat: new THREE.Vector3(0, 1.75, -0.38),
+      tick: function (t, on) { tw[0](t); tw[1](t + 1.3); fire.visible = on > 0.02; fire.children.forEach(function (f, k) { f.scale.set(1, Math.max(0.01, on) * (0.85 + Math.sin(t * 41 + k) * 0.16 + Math.sin(t * 67) * 0.1), 1); }); } };
+  };
+
   /* ------------------------------------------------ COUNT PLUMWING
      A fruit bat, and mostly fluff: a head as big as the rest of him, ears
      bigger still, and two very small fangs he is very proud of. */
@@ -17309,6 +17465,7 @@ window.CS = window.CS || {};
     if (id === 'chef') { c[id] = CS.models.chef(); c[id].cape = cloak(c[id]); makeUp(c[id]); }
     else if (id === 'princess') { c[id] = CS.models.princess(); starryEyes(c[id]); }
     else if (id === 'ufo') c[id] = T.ship();
+    else if (id === 'frogship') { c[id] = CS.models.frogship(); c[id].hand = true; }       // hand: struck with the set when the story is over
     else if (id.indexOf('hand:') === 0) { var a = CS.models.assistant(id.slice(5)); a.group.scale.setScalar(0.8); c[id] = { group: new THREE.Group(), parts: a.parts, hand: true }; c[id].group.add(a.group); }      // a new helper, come to join
     else {
       var m = CS.bossLooks[id]();          // a boss, at story-book size
@@ -17578,13 +17735,44 @@ window.CS = window.CS || {};
       glide([[1.6, 1.3, 4.6], [0, 1.3, 0], 30], [[-0.7 + Math.sin(t * 0.2) * 0.3, 0.62, 5.6], [0.05, 1.72, 0], 33], E(t, 0.3, 4));
     },
 
+    /* The Big Frog of the Bog gets his ship back, and it is him. */
+    frogship: function (t, dt) {
+      begin('clouds', t > 1.2 ? 'dusk' : undefined);
+      var spin = E(t, 1.0, 4.2), pop = 4.4, after = t - pop, k = E(t, 1.4, 4.2), f, i, z = -0.3;
+      // she conducts it all from the side
+      var m = actor('fairy'), M = m.parts, up = E(t, 0.3, 1.1) * (1 - E(t, 6, 7)); m.group.visible = true; m.group.position.set(-1.75, 0.1 + Math.sin(t * 1.8) * 0.07, -0.1); m.group.rotation.set(0, 0.55, 0);
+      M.armR.rotation.x = -0.4 - up * 1.7 + Math.sin(t * 7) * 0.25 * up; M.armL.rotation.x = -0.2 - up * 0.9; M.jaw.rotation.x = t < 1.2 ? 0.3 : 0.05; M.head.rotation.z = Math.sin(t * 1.2) * 0.06;
+      if (m.boss.anim) m.boss.anim({ state: 'idle', t: t, g: { position: NOWHERE } }, t, 0, STILL);
+      if (after < 0) {
+        f = actor('swamp'); f.group.visible = true; f.group.position.set(0.85, Math.max(0, k * 0.75), z); f.group.rotation.set(0, spin * spin * 25.13, Math.sin(t * 20) * 0.05 * k); f.parts.jaw.rotation.x = k > 0.1 ? 0.5 : 0.05; f.group.scale.set(1 + Math.sin(t * 17) * 0.07 * k, 1 - Math.sin(t * 17) * 0.07 * k, 1);
+      } else {
+        f = actor('frogship'); f.group.visible = true; var s = 0.62 * (1 + Math.exp(-after * 4) * Math.sin(after * 16) * 0.3) * E(after, 0, 0.18);
+        f.group.position.set(0.85, 0.15 + E(after, 0.8, 2) * 0.35 + Math.sin(t * 2) * 0.05, z); f.group.rotation.set(0, -0.5 + Math.sin(t * 0.7) * 0.18, Math.sin(t * 1.4) * 0.05); f.group.scale.setScalar(Math.max(0.01, s)); f.tick(t, E(after, 0.8, 1.4) * 0.6);
+      }
+      for (i = 0; i < 14; i++) { var q = (t * 0.55 + i / 14) % 1, a = i * 0.9 + t * (3 + k * 5), r = after < 0 ? 1.7 - k * 0.6 : 1.3 + q; spark(i, 0.85 + Math.sin(a) * r, q * 2.6, z + Math.cos(a) * r * 0.7, (after < 0 ? k : 1 - E(after, 1, 3) * 0.7) * 0.34 * Math.sin(q * 3.14), [0xfff2c0, 0xffb0f0, 0xb8ffd0][i % 3]); }
+      spark(15, 0.85, 1.2, z + 1, hump(t, pop - 0.45, pop + 0.7) * 6, 0xfff8e0);
+      cue(t, 1.0, function () { CS.audio.spell(); }); cue(t, 2.8, function () { CS.audio.spell(); }); cue(t, pop, function () { CS.audio.reveal(); }); cue(t, pop + 0.9, function () { CS.audio.fanfare(); });
+      glide([[-0.6, 1.7, 7.0], [-0.4, 1.15, 0], 28], [[0.3, 1.35, 6.0], [0.05, 1.05, 0], 28], E(t, 0.4, 6));
+    },
+    /* And away he goes, with a chef on his back. */
+    voyage: function (t) {
+      begin('space');
+      var f = actor('frogship'), g = f.group, k = E(t, 0, 3.4), roll = Math.sin(t * 0.9) * 0.14, out = E(t, 6, 10), i;
+      g.visible = true; g.rotation.order = 'YXZ'; g.position.set(L(-7, 0, k) + Math.sin(t * 0.7) * 0.25 + out * 1.2, L(-2.4, -0.55, k) + Math.sin(t * 1.3) * 0.12, L(-9, -1.2, k) - out * 2.5); g.rotation.set(0.1 + Math.sin(t * 1.1) * 0.04, L(1.4, 0.75, k), roll); g.scale.setScalar(0.9); f.tick(t, 1);
+      var c = chef({ face: t > 3.6 ? 'open' : 'happy', brow: 0.03, jaw: t > 1 && t < 6 ? Math.abs(Math.sin(t * 6)) * 0.3 : 0.1, cape: true, gust: 0.5 + 0.1 * Math.sin(t * 8), wl: [0, 0, -1.6 - Math.sin(t * 7) * 0.3], wr: [0, 0, 1.6 + Math.sin(t * 7 + 1) * 0.3], blush: 0.6 });
+      V.copy(f.seat).multiplyScalar(0.9).applyEuler(g.rotation); c.group.position.copy(g.position).add(V); c.group.rotation.set(g.rotation.x, g.rotation.y - 0.2, g.rotation.z); c.group.scale.setScalar(0.5);
+      for (i = 0; i < 18; i++) { var u = (t * (0.5 + hash(i) * 0.4) + hash(i * 3)) % 1; spark(i, L(9, -10, u) + hash(i * 5) * 2, (hash(i * 7) - 0.5) * 8, L(-3, -15, hash(i * 11)), 0.2 + hash(i * 13) * 0.4 * Math.sin(u * 3.14), i % 3 ? 0xffffff : 0xffc0f0); }      // the stars going by
+      cue(t, 0.2, function () { CS.audio.dash(); }); cue(t, 1.2, function () { CS.audio.fanfare(); });
+      glide([[1.8, 0.7, 6.5], [-1.6, -0.3, -2], 38], [[0.7, 0.75, 5.6], [0.05, 0.35, -1.2], 33], k);
+    },
+
     /* Everywhere else: stand them up, and let them talk. */
     plain: function (t, dt, pg) {
       var o = pg.o, who = pg.who, where = o.world || pg.def.world || 'farm', hour = o.night ? 'night' : o.dusk ? 'dusk' : undefined, cast = pg.cast, two = cast.length > 1, lovely = o.swoon || o.hearts || pg.moony;
       function scene() {
         begin(where, hour);
         cast.forEach(function (id, i) {
-          var x = pg.dream ? -1.0 : two ? (i ? 0.85 : -0.85) : 0, talking = who === id || (who && who !== 'chef' && who !== 'princess' && id !== 'chef' && id !== 'princess'), jaw = talking && t < 4.5 ? Math.abs(Math.sin(t * 8)) * 0.28 : 0;
+          var x = pg.dream ? -1.0 : two ? (i ? 0.85 : -0.85) : 0, talking = o.says ? o.says === id : who === id || (who && who !== 'chef' && who !== 'princess' && id !== 'chef' && id !== 'princess'), jaw = talking && t < 4.5 ? Math.abs(Math.sin(t * 8)) * 0.28 : 0;
           if (id === 'chef') {
             var a = { x: x, ry: two ? 0.5 : pg.dream ? 0.4 : 0.1, jaw: jaw, cape: true, y: Math.abs(Math.sin(t * 2.6)) * 0.03, wr: [talking ? -0.9 + Math.sin(t * 4) * 0.35 : -0.1, 0, 0.1], head: [0, 0, Math.sin(t * 1.4) * 0.05], face: 'open', blush: 0.5 };
             if (pg.drop && t > 2.2) { var f = E(t, 2.2, 2.9); a.rz = 1.38 * f; a.rx = -0.35 * f; a.y = 0.5 * f; a.x = x + 0.5 * f; a.face = 'love'; a.blush = 1.8; a.wl = [-1.6, 0, -1.2]; a.wr = [-0.8, 0, 0.9]; cue(t, 2.85, function () { CS.audio.bossStomp(); }); }
@@ -17738,10 +17926,10 @@ window.CS = window.CS || {};
     city: [
       ['Mind your head. The sky is a ceiling down here.', 'The Mayor wants every sandwich piled as high as his hat.'],
       ['I saw something golden glinting round the back of City Hall. Did not touch it. Honest!'],
-      ['The little boat at the end of the road goes to the swamp. Hop aboard whenever you like.']],
+      ['The road out of town goes down to the swamp. Mind your good shoes.']],
     swamp: [
-      ['Ribbit. The water is lovely. You can paddle, you know. Chickens float.'],
-      ['The Big Frog flings mud when he gets excited. Cook on whatever he has not buried.'],
+      ['Ribbit. That little boat goes across the sea to the beach. Paddle in the pale water all you like, chickens float, but the dark blue is DEEP.'],
+      ['The Big Frog says a fairy called Gossamer turned him into a frog. Ribbit. He says he used to be a captain.', 'I said, what is wrong with being a frog?'],
       ['Old eggs, golden ones, sunk in the reeds. Ribbit. Three, I counted.']],
     candy: [
       ['Please do not lick the scenery. We have only just grown it back.'],
@@ -17752,7 +17940,7 @@ window.CS = window.CS || {};
       ['Stella Maris orders four courses at once, but she never minds waiting for them.'],
       ['I buried something golden, and then I forgot where. It was near something big.']],
     forest: [
-      ['Shh. The trees are listening. They like you, I think.'],
+      ['Shh. The trees are listening. They like you, I think.', 'The boat by the shore sails to the great dry land. Sand, then snow, then thunder. Pack a scarf AND a hat.'],
       ['When the Count squeaks, a ghost comes and sits on a station. Whooo would do such a thing?', 'It only wants company. Give it a few seconds and it drifts off.'],
       ['When the pumpkins grin, look behind them. That is where shiny things hide.']],
     desert: [
@@ -17764,7 +17952,7 @@ window.CS = window.CS || {};
       ['Sir Scoops says he wants it hot. He is made of ice cream. We worry about him.'],
       ['There is a chest near the palace. It will not open for less than three eggs.']],
     thunder: [
-      ['Up, up, up! The way to the sky is just past the fire, if you dare.'],
+      ['Those peaks go right up into the storm. The volcano has an island all to itself, over the sea. Take the boat, if you dare.'],
       ['Billy makes everything faster. Your fryers too! Keep an eye on them.'],
       ['The lightning lit up something gold the other night. Up on a slope, it was.']],
     fire: [
@@ -17773,8 +17961,8 @@ window.CS = window.CS || {};
       ['Look, a rainbow! It goes all the way up. You can walk on it, truly.']],
     clouds: [
       ['If you fall off the edge, hold your jump. It is a long and lovely way down.'],
-      ['Madame makes three wishes, and every one of them is for more sauce.'],
-      ['That rocket goes to the stars. She is up there, chef. We can hear her singing.']],
+      ['Madame Gossamer has not slept a wink. The princess is her own little girl, you know.'],
+      ['Is that a frog? Is that a SPACESHIP? Both?', 'She is out there, chef, on the other side of the galaxy. When it is quiet we can hear her singing.']],
     galaxy: [
       ['GREETINGS, ROUND YELLOW ONE. THE EMPEROR IS HUNGRY. HE IS ALWAYS HUNGRY.'],
       ['She waves at everyone who comes up here. She is waving at you now. Look up!'],
@@ -17787,11 +17975,14 @@ window.CS = window.CS || {};
 /* ---- src/worldmap.js ---- */
 /* The map of Biscuit's journey.
 
-   One long country, drawn by the main renderer in place of the kitchen. It is
-   a single sculpted landscape: farmland runs into sugar fields, marsh into
-   forest, dunes into snow, snow into storm and fire, with no edges between
-   them but the ones weather makes. Two places are out of walking distance and
-   are reached by boat and by rainbow, and the last one is reached by rocket.
+   Three continents in a rolling ocean, drawn by the main renderer in place of
+   the kitchen, with three bosses on each: home (farm, city and swamp), the
+   sweet south-east (beach, candy and graveyard) and the high north (desert,
+   ice and thunder). Roads run between the lands of a continent, and boats sail
+   between continents and out to the volcano, which has an island to itself. A
+   rainbow climbs from there to the clouds, and the last land is another world,
+   right across the galaxy: the Big Frog of the Bog, in his spaceship form,
+   does the flying. Small islands with nobody on them are scattered between.
    The trees, lamps and landmarks are the same ones that stand outside the
    shop in each place (see scenery.js), and there are five plates in each.
    Biscuit runs about in it as he pleases, with the camera at his back: over
@@ -17803,7 +17994,7 @@ window.CS = window.CS || {};
 
    Positions are measured in "steps": plate 1 is at u = 1, plate 60 at
    u = 60, and curve(u) says where in the world any u is. The road is painted along it,
-   and the boat and the rocket travel on it.
+   and the boat and the frog travel on it.
 
    At the far end, in a bubble among the stars, is the reason for all this. */
 window.CS = window.CS || {};
@@ -17815,22 +18006,31 @@ window.CS = window.CS || {};
   /* Where each place is, how high it stands, how hilly it is, how you get
      there from the one before, and what its ponds hold. */
   var LAY = {
-    farm: { x: -25, z: 5, y: 0.1, hill: 1.1, pool: 0x5fa8c8 },
-    city: { x: -2, z: 9, y: 0.5, hill: 3.0 },
-    swamp: { x: 27, z: 3, y: -0.25, hill: 0.4, by: 'boat', pool: 0x5a7a3a, pools: 3 },
-    candy: { x: 24, z: -24, y: 0.2, hill: 1.3, pool: 0x7a4020 },
-    beach: { x: 0, z: -19, y: -0.1, hill: 0.8, by: 'boat', r: 10 },
-    forest: { x: -25, z: -25, y: 0.6, hill: 1.7, pool: 0x7ad0e8 },
-    desert: { x: -31, z: -50, y: 0.5, hill: 1.9, pool: 0x4ab8b0 },
-    ice: { x: -6, z: -45, y: 1.1, hill: 3.2, pool: 0xb8e4f8 },
-    thunder: { x: 19, z: -50, y: 2.8, hill: 4.2 },
-    fire: { x: 27, z: -75, y: 1.5, hill: 3.2, pool: 'lava', pools: 3 },
-    clouds: { x: 0, z: -79, y: 8, by: 'rainbow', sky: true },
-    galaxy: { x: -22, z: -104, y: 17, by: 'rocket', sky: true }
+    farm: { x: -52, z: 5, y: 0.1, hill: 1.1, pool: 0x5fa8c8 },
+    city: { x: -35, z: 24, y: 0.5, hill: 3.0 },
+    swamp: { x: -16, z: 7, y: -0.25, hill: 0.4, pool: 0x5a7a3a, pools: 3 },
+    beach: { x: 27, z: 9, y: -0.1, hill: 0.8, by: 'boat', r: 10 },
+    candy: { x: 46, z: 25, y: 0.2, hill: 1.3, pool: 0x7a4020 },
+    forest: { x: 52, z: 0, y: 0.6, hill: 1.7, pool: 0x7ad0e8 },
+    desert: { x: 38, z: -42, y: 0.5, hill: 1.9, by: 'boat', pool: 0x4ab8b0 },
+    ice: { x: 15, z: -55, y: 1.1, hill: 3.2, pool: 0xb8e4f8 },
+    thunder: { x: -5, z: -39, y: 2.6, hill: 4.2 },
+    fire: { x: -48, z: -42, y: 1.5, hill: 3.2, by: 'boat', pool: 'lava', pools: 3 },
+    clouds: { x: -26, z: -70, y: 10, by: 'rainbow', sky: true },
+    galaxy: { x: 32, z: -104, y: 28, by: 'frog', sky: true }
   };
+  /* The rest of the dry land: what fills out each continent and gives it
+     capes and bays, [x, z, size]; and the small islands, which also have a
+     land whose grass they borrow. */
+  var CAPES = [[-34, 8, 8], [-64, -4, 5], [-60, 17, 5], [-20, 20, 5], [-46, 34, 4], [-27, -5, 4.5],
+    [42, 11, 8], [62, 14, 5.5], [31, 23, 5], [63, -8, 5], [58, 32, 4.5], [38, -2, 4.5],
+    [17, -42, 9], [27, -58, 6], [3, -56, 6.5], [50, -50, 5.5], [-9, -52, 5], [26, -31, 4], [49, -34, 4.5],
+    [-59, -50, 5], [-44, -54, 5], [-57, -33, 4]];
+  var ISLETS = [[-31, -20, 5, 'farm'], [-23, -25.5, 2.6, 'beach'], [6, -15, 4.2, 'beach'], [14, -19.5, 2.2, 'beach'], [5, 27, 4.4, 'forest'], [-2, 33, 2.4, 'beach'], [12, 35, 2.6, 'beach'],
+    [-66, -20, 3.4, 'beach'], [66, -22, 3.6, 'desert'], [61, -29, 2.2, 'beach'], [22, -14, 2.4, 'forest'], [-66, 34, 3, 'farm'], [-59, 38, 2, 'beach'], [66, 35, 2.6, 'candy'], [-32, -61, 2.6, 'fire']];
   var SEA = -1;
   var sky, skyU, beam, mini;
-  var scene, cam, hemi, sun, sea, chef, shadow, princess, bubble, pin, boat, rocket, nebula, trail;
+  var scene, cam, hemi, sun, sea, chef, shadow, princess, bubble, pin, boat, ship, nebula, trail;
   var isles = [], plates = [], built = false, act = null;
   var yaw = 0, walkT = 0, idle = 0, t = 0;
   var zoom = 0, zoomK = 0, reveal = null, look = null, fresh = true;
@@ -17844,7 +18044,7 @@ window.CS = window.CS || {};
   function lay() {
     CS.WORLDS.forEach(function (w, i) {
       var L = LAY[w.id];
-      isles.push({ i: i, w: w, x: L.x, z: L.z, y: L.y, L: L, sky: !!L.sky, by: L.by, r: L.r || 11.5, ponds: [] });
+      isles.push({ i: i, w: w, id: w.id, x: L.x, z: L.z, y: L.y, L: L, sky: !!L.sky, by: L.by, r: L.r || 11.5, ponds: [] });
     });
     isles.forEach(function (s, i) {
       var p = isles[i - 1], n = isles[i + 1], r = R * 0.74;
@@ -17914,15 +18114,23 @@ window.CS = window.CS || {};
   function shoreGap(x, z, rd) {
     var sum = Math.exp(-0.5 * (rd - 5));
     for (var i = 0; i < 12; i++) { var s = isles[i]; if (!s.sky) sum += Math.exp(-0.5 * (Math.hypot(x - s.x, z - s.z) - s.r)); }
-    // a neck of land runs north from the farm, so the far country joins on to home
-    var nk = CS.clamp((5 - z) / 30, 0, 1);
-    sum += Math.exp(-0.5 * (Math.hypot(x + 31 + Math.sin(nk * 6) * 2, z - (5 - nk * 30)) - 4.5));
+    for (i = 0; i < CAPES.length; i++) sum += Math.exp(-0.5 * (Math.hypot(x - CAPES[i][0], z - CAPES[i][1]) - CAPES[i][2]));
     var d = -Math.log(sum) / 0.5 + (fbm(x * 0.11 + 3, z * 0.11) - 0.5) * 11 + (vn(x * 0.55, z * 0.55) - 0.5) * 1.6;
     return rd < 4 ? Math.min(d, (rd - 4) * 1.6 - 1 + Math.max(0, d) * smooth(2.4, 4, rd)) : d;
   }
+  /* The same for the small islands: { d, k: which one }. */
+  function isletGap(x, z) {
+    var best = { d: 99, k: 0 };
+    ISLETS.forEach(function (q, k) { var d = Math.hypot(x - q[0], z - q[1]) - q[2] + (vn(x * 0.4 + 7, z * 0.4) - 0.5) * 3.2; if (d < best.d) { best.d = d; best.k = k; } });
+    return best;
+  }
+  function offshore(x, z) { return Math.min(shoreGap(x, z, roadGap(x, z)), isletGap(x, z).d); }
+  /* The sea bed: a pale shelf to paddle over, and then the drop-off. */
+  function bed(d) { return -1.09 - Math.min(1, d / 3.2) * 1.12 - smooth(2.8, 6, d) * 4; }
   function land(x, z) {
-    var rd = roadGap(x, z), d = shoreGap(x, z, rd), w = 0, y = 0, h = 0, i, s;
-    if (d > 4.5) return -3.4;
+    var rd = roadGap(x, z), d = shoreGap(x, z, rd), w = 0, y = 0, h = 0, i, s, q = isletGap(x, z);
+    if (q.d < d) return q.d > 0 ? bed(q.d) : CS.lerp(-1.09, 0.5 + fbm(x * 0.3, z * 0.3) * 1.5, smooth(0, -3.2, q.d));
+    if (d > 0) return bed(d);
     for (i = 0; i < 12; i++) {
       s = isles[i]; if (s.sky) continue;
       var e = Math.hypot(x - s.x, z - s.z), q = 1 / Math.pow(e + 2, 5);
@@ -17933,7 +18141,7 @@ window.CS = window.CS || {};
     y /= w; h /= w;
     var f = fbm(x * 0.17 + 9, z * 0.17), ridge = 1 - Math.abs(vn(x * 0.21, z * 0.21 + 4) * 2 - 1);
     y += h * smooth(2.0, 6.5, rd) * smooth(0, -6, d) * (f * 0.75 + ridge * ridge * 0.95 - 0.12);
-    y = CS.lerp(-3.4, y, smooth(3.6, -2.8, d));
+    y = CS.lerp(-1.09, y, smooth(0, -3.4, d));
     for (i = 0; i < ponds.length; i++) {
       var p = ponds[i], g = Math.hypot(x - p.x, z - p.z);
       if (g < p.r + 1.6) y = CS.lerp(p.y - 0.7, y, smooth(p.r * 0.55, p.r + 1.6, g + (vn(x, z) - 0.5) * 0.9));
@@ -17960,7 +18168,7 @@ window.CS = window.CS || {};
       var wet = [];
       for (var k = 0; k <= 60; k++) if (land(CS.lerp(e[0], b[0], k / 60), CS.lerp(e[1], b[1], k / 60)) < SEA - 0.55) wet.push(k / 60);
       w.a = wet[0]; w.z = wet[wet.length - 1];
-    } else if (w.by === 'rocket') { w.a = 0.1; w.z = 0.9; }
+    } else if (w.by === 'frog') { w.a = 3.3 / Math.hypot(b[0] - e[0], b[1] - e[1]); w.z = 1 - w.a; }
     return (s.way = w);
   }
   var DECK = SEA + 0.42, TIDE = SEA + 0.2;
@@ -17977,9 +18185,9 @@ window.CS = window.CS || {};
     }
     var y0 = s.sky ? s.y : land(w.e[0], w.e[1]);
     if (w.by === 'rainbow') return out.set(x, CS.lerp(y0, n.y, ease(k)) + Math.sin(k * Math.PI) * 3 + 0.12, z);
-    // the rocket: straight up, over, and down again
+    // the frog: straight up, over, and down again
     var q = CS.clamp((k - w.a) / (w.z - w.a), 0, 1), m = k < w.a || k > w.z ? k : CS.lerp(w.a, w.z, ease(CS.clamp((q - 0.1) / 0.8, 0, 1)));
-    return out.set(CS.lerp(w.e[0], w.b[0], m), CS.lerp(y0, n.y, q) + Math.sin(q * Math.PI) * 8 + 0.1, CS.lerp(w.e[1], w.b[1], m));
+    return out.set(CS.lerp(w.e[0], w.b[0], m), CS.lerp(y0, n.y, q) + Math.sin(q * Math.PI) * 9 + 0.1, CS.lerp(w.e[1], w.b[1], m));
   }
   /* Where step v is. */
   function curve(v, out) {
@@ -17992,10 +18200,10 @@ window.CS = window.CS || {};
   /* The country from above, painted once: every place's own ground running
      into its neighbours' with a ragged edge, sand wherever it meets the sea,
      and the road, cobble by cobble. */
-  var X0 = -48, Z0 = -92, WW = 92, DD = 116;
+  var X0 = -76, Z0 = -78, WW = 152, DD = 124, MINI = 1.4;
   function css(h, a) { return 'rgba(' + (h >> 16 & 255) + ',' + (h >> 8 & 255) + ',' + (h & 255) + ',' + a + ')'; }
   function paintLand() {
-    var px = CS.platform.mobile ? 17 : 32, c = document.createElement('canvas'), x = c.getContext('2d');
+    var px = CS.platform.mobile ? 13 : 26, c = document.createElement('canvas'), x = c.getContext('2d');
     c.width = WW * px; c.height = DD * px;
     function tile(ctx, id, size) {
       var im = N.groundMap(id, CS.scenery.turf(id)).image, m = document.createElement('canvas'), n = Math.round(size * px);
@@ -18006,7 +18214,9 @@ window.CS = window.CS || {};
     var spots = isles.map(function () { return []; });
     for (var gz = Z0; gz < Z0 + DD; gz += 1.3) for (var gx = X0; gx < X0 + WW; gx += 1.3) {
       var qx = gx + (rnd(gx, gz) - 0.5) * 1.1, qz = gz + (rnd(gz, gx) - 0.5) * 1.1;
-      if (shoreGap(qx, qz, roadGap(qx, qz)) > -0.9) continue;
+      var sd = shoreGap(qx, qz, roadGap(qx, qz)), it = isletGap(qx, qz);
+      if (it.d < -0.7 && it.d < sd) { var like = ISLETS[it.k][3]; spots[isles.filter(function (s) { return s.id === like; })[0].i].push([qx, qz, 1.3 + rnd(qx, qz) * 0.7]); continue; }
+      if (sd > -0.9) continue;
       var wx = qx + (fbm(qx * 0.25, qz * 0.25) - 0.5) * 9, wz = qz + (fbm(qx * 0.25 + 40, qz * 0.25) - 0.5) * 9, bi = 0, bd = 1e9;
       isles.forEach(function (s) { var e = s.sky ? 1e9 : Math.hypot(wx - s.x, wz - s.z); if (e < bd) { bd = e; bi = s.i; } });
       spots[bi].push([qx, qz, 1.75 + rnd(qx, qz) * 0.9]);
@@ -18027,7 +18237,7 @@ window.CS = window.CS || {};
     });
     // the road
     var P = new THREE.Vector3(), way = [], n = 0;
-    for (var k = 1; k <= 49.99; k += 0.02) {
+    for (var k = 1; k <= isles[10].w.first - 0.01; k += 0.02) {
       var i = Math.floor((k - 1) / CS.SPOTS), f = k - i * CS.SPOTS - 1;
       if (f > 4) { var w = crossing(i); if (w.by === 'boat' && f - 4 > w.a && f - 4 < w.z || w.by === 'rainbow') continue; }
       curve(k, P); way.push([(P.x - X0) * px, (P.z - Z0) * px, isles[f > 4.5 ? i + 1 : i].w.look.path]);
@@ -18046,9 +18256,9 @@ window.CS = window.CS || {};
       }
     });
     // a little one, for the corner of the screen
-    mini = document.createElement('canvas'); mini.width = WW * 2; mini.height = DD * 2;
+    mini = document.createElement('canvas'); mini.width = Math.round(WW * MINI); mini.height = Math.round(DD * MINI);
     var mc = mini.getContext('2d'); mc.fillStyle = '#4aa4c4'; mc.fillRect(0, 0, mini.width, mini.height); mc.drawImage(c, 0, 0, mini.width, mini.height);
-    mc.fillStyle = '#4aa4c4'; for (var my = 0; my < DD * 2; my++) for (var mx = 0; mx < WW * 2; mx++) if (ground(X0 + mx / 2, Z0 + my / 2) < SEA) mc.fillRect(mx, my, 1, 1);
+    for (var my = 0; my < mini.height; my++) for (var mx = 0; mx < mini.width; mx++) { var mg = ground(X0 + mx / MINI, Z0 + my / MINI); if (mg < SEA) { mc.fillStyle = mg > -2.3 ? '#7ad4d6' : mg > -4.5 ? '#3f9fc4' : '#2f7fb0'; mc.fillRect(mx, my, 1, 1); } }
     var tx = CS.srgb(new THREE.CanvasTexture(c)); tx.anisotropy = 16;
     return tx;
   }
@@ -18059,18 +18269,19 @@ window.CS = window.CS || {};
   }
   function buildLand() {
     dig();
-    var st = CS.platform.mobile ? 1.15 : 0.8, A = Math.round(WW / st), B = Math.round(DD / st), pos = [], uv = [], idx = [], i, j, H = [];
+    var st = CS.platform.mobile ? 1.15 : 0.82, A = Math.round(WW / st), B = Math.round(DD / st), pos = [], uv = [], idx = [], i, j, H = [];
     for (j = 0; j <= B; j++) for (i = 0; i <= A; i++) {
       var x = X0 + i / A * WW, z = Z0 + j / B * DD, y = land(x, z);
       H.push(y); pos.push(x, y, z); uv.push(i / A, 1 - j / B);
     }
     GX = A; GZ = B; GH = H;
-    // and, over the edges of it, the shallows: a skin of water that knows how deep it is, for the surf to run up
+    // and, over the edges of it, the shallows: a skin of water that knows how deep it is and how far out, for the light to go down into and the surf to run up
     var sp = [], su = [], si = [], map = {};
-    function v(q) { if (map[q] == null) { map[q] = sp.length / 3; sp.push(pos[q * 3], SEA + 0.03, pos[q * 3 + 2]); su.push(0, (SEA - H[q]) / 2.2); } return map[q]; }
+    function v(q) { if (map[q] == null) { map[q] = sp.length / 3; sp.push(pos[q * 3], SEA + 0.03, pos[q * 3 + 2]); su.push(offshore(pos[q * 3], pos[q * 3 + 2]), SEA - H[q]); } return map[q]; }
     for (j = 0; j < B; j++) for (i = 0; i < A; i++) {
       var a = j * (A + 1) + i, b = a + 1, c = a + A + 1, d = c + 1, hi = Math.max(H[a], H[b], H[c], H[d]), lo = Math.min(H[a], H[b], H[c], H[d]);
-      if (hi > -3.3) { idx.push(a, c, b, b, c, d); if (lo < SEA + 0.1) si.push(v(a), v(c), v(b), v(b), v(c), v(d)); }
+      if (hi > -2.6) idx.push(a, c, b, b, c, d);
+      if (hi > -6.2 && lo < SEA + 0.1) si.push(v(a), v(c), v(b), v(b), v(c), v(d));
     }
     var m = mesh(pos, uv, idx, N.terrain(paintLand()));
     m.receiveShadow = true; scene.add(m);
@@ -18126,11 +18337,12 @@ window.CS = window.CS || {};
     var mx = s.mark.x - s.x, mz = s.mark.z - s.z;
     b.at(mx, mz, 0.3, mx * -0.05, function (bag) { kit.landmark(bag, 1); }, ground(mx, mz) - 0.12);
     outline(s, b, 0);
+    range(s, b, mx, mz, mine, ground);
     // the planting fills in round both, thinning out into the country
-    var put = 0, most = low ? 40 : 84;
+    var put = 0, most = low ? 44 : 96;
     for (k = 0; k < 420 && put < most; k++) {
-      var an = k * 2.4, rr = Math.sqrt(hash(k * 3 + s.i * 11)) * (s.sky ? R : k % 3 ? R * 1.25 : 15), px = Math.sin(an) * rr, pz = Math.cos(an) * rr, cl = gap(px, pz);
-      if (Math.hypot(px - mx, pz - mz) < 3.3 || cl < 1.35 || !mine(px, pz)) continue;
+      var an = k * 2.4, rr = Math.sqrt(hash(k * 3 + s.i * 11)) * (s.sky ? R : k % 3 ? R * 1.25 : 18), px = Math.sin(an) * rr, pz = Math.cos(an) * rr, cl = gap(px, pz);
+      if (Math.hypot(px - mx, pz - mz) < 3.3 || cl < 1.35 || !mine(px, pz) || s.range.some(function (q) { return Math.hypot(px + s.x - q.x, pz + s.z - q.z) < q.r * 0.95; })) continue;
       var n = put % 6, wild = rr > R, piece = 'bush';
       if ((n === 0 || wild && n === 2) && (pz < 3.5 || cl > 4)) piece = 'tree';
       else if ((n === 1 || wild && n === 5) && pz < (wild ? 4 : -2) && cl > 2.2) piece = 'tall';
@@ -18169,6 +18381,42 @@ window.CS = window.CS || {};
     }
     s.wall = N.fog(wall, { lit: 0xffffff, dim: 0xa8b6d6, gain: 1.2, order: 6 });
     s.wall.position.copy(s.cloud.position); scene.add(s.wall);
+  }
+  /* A range of mountains, for the lands that are made of them: as many as will
+     fit round the edges without standing in anybody's road. */
+  function range(s, b, mx, mz, mine, ground) {
+    s.range = [];
+    var want = { thunder: 9, ice: 9, fire: 5 }[s.id] || 0;
+    for (var k = 0; k < 500 && s.range.length < want; k++) {
+      var a = k * 2.4 + s.i, d = 6.5 + hash(k * 3 + s.i) * 11, z = 0.36 + hash(k * 7 + s.i) * 0.2 - Math.floor(k / 170) * 0.09, r = 6.4 * z, x = s.x + Math.sin(a) * d, y = s.z + Math.cos(a) * d;
+      if (roadGap(x, y) < r + 0.9 || Math.hypot(x - s.mark.x, y - s.mark.z) < r + 3.6 || !mine(x - s.x, y - s.z)) continue;
+      if (s.range.some(function (q) { return Math.hypot(q.x - x, q.z - y) < (q.r + r) * 0.72; }) || s.ponds.some(function (p) { return Math.hypot(p.x - x, p.z - y) < p.r + r; })) continue;
+      var foot = 9, wet = 0;
+      for (var n = 0; n < 8; n++) { var h = ground(x - s.x + Math.sin(n * 0.785) * r * 0.8, y - s.z + Math.cos(n * 0.785) * r * 0.8); foot = Math.min(foot, h); if (h < SEA + 0.2) wet++; }
+      if (wet > 1) continue;
+      s.range.push({ x: x, z: y, r: r });
+      var from = b.paint.length;
+      b.at(x - s.x, y - s.z, z, 0, function (bag) { CS.mountain(bag, k, s.id); }, Math.max(foot, SEA - 0.4) - 0.35);
+      outline(s, b, from, true, b.leaf.length);
+    }
+  }
+  /* The small islands: a few trees and stones each, and nobody home. */
+  function buildIslets() {
+    var b = new CS.scenery.Bag(), low = CS.platform.mobile, g = new THREE.Group();
+    ISLETS.forEach(function (q, n) {
+      var kit = CS.scenery.kit(q[3]), most = Math.round(q[2] * 2), put = 0;
+      for (var k = 0; k < 40 && put < most; k++) {
+        var a = k * 2.4 + n, d = Math.sqrt(hash(k + n * 9)) * q[2] * 0.8, x = q[0] + Math.sin(a) * d, z = q[1] + Math.cos(a) * d, y = ground(x, z);
+        if (y < SEA + 0.4) continue;
+        stand(b, kit[put % 3 === 2 ? 'bush' : put % 3 === 1 && q[2] > 3 ? 'prop' : 'tree'], x, y - 0.05, z, 0.62, put + n); put++;
+      }
+      if (!low) CS.scenery.meadow(b, q[3], Math.round(q[2] * 22), 0.62, function (i) {
+        var a = i * 2.4, d = Math.sqrt(hash(i * 1.7 + n)) * q[2], x = q[0] + Math.sin(a) * d, z = q[1] + Math.cos(a) * d, y = ground(x, z);
+        return y < SEA + 0.6 ? null : [x, y - 0.03, z];
+      });
+    });
+    b.bake(g, true).forEach(function (m) { if (!low) m.castShadow = true; });
+    scene.add(g);
   }
   function stand(b, fn, x, y, z, size, n) {
     b.at(x, z, size, hash(n) * 6, function (bag) { fn(bag, n); }, y);
@@ -18219,17 +18467,28 @@ window.CS = window.CS || {};
       var l = [];
       for (k = 0; k < 9; k++) [0, 1].forEach(function (f) { at(Math.abs(f - k / 8 * 0.06)); l.push([P.x + (hash(k + f * 4) - 0.5) * 2, P.y - 0.25, P.z, (f ? 0.9 : 0.4) + hash(k * 3 + f) * (f || 0.4), f ? 0.75 : 0.4]); });
       s.g.add(N.fog(l, { dim: 0xc8b8f0 }));
-    } else if (w.by === 'rocket') {
-      [w.a, w.z].forEach(function (e, j) {
+    } else if (w.by === 'frog') {
+      [w.a, w.z].forEach(function (e, j) {             // a lily pad with landing lights, at both ends
         var i = j ? s : isles[s.i - 1], x = CS.lerp(w.e[0], w.b[0], e) - s.x, z = CS.lerp(w.e[1], w.b[1], e) - s.z, y = i.y - s.y;
-        b.cyl(1.5, 1.7, 0.34, 0x8a90a8, x, y - 0.05, z, { seg: 22, stone: true }); b.cyl(1.25, 1.25, 0.05, 0xf4c83a, x, y + 0.14, z, { seg: 22 }); b.cyl(1.05, 1.05, 0.06, 0x4a4e64, x, y + 0.145, z, { seg: 22 });
-        for (k = 0; k < 8; k++) b.ball(0.08, 0.08, 0.08, k % 2 ? 0xff5a5a : 0xffe07a, x + Math.sin(k * 0.785) * 1.5, y + 0.2, z + Math.cos(k * 0.785) * 1.5, { glow: true });
-        if (!j) { b.box(0.16, 4.2, 0.16, 0xd8543a, x - 1.5, y + 2, z - 0.6); for (k = 0; k < 5; k++) b.box(0.5, 0.07, 0.07, 0xd8543a, x - 1.3, y + 0.6 + k * 0.8, z - 0.6); }
+        b.cyl(1.75, 1.6, 0.2, 0x4f9a44, x, y + 0.02, z, { seg: 34 }); b.ring(1.72, 0.07, 0, 0x8ad070, x, y + 0.12, z, { rx: 1.5708 });
+        for (k = 0; k < 8; k++) b.box(1.4, 0.02, 0.06, 0x8ad070, x + Math.cos(k * 0.785) * 0.85, y + 0.13, z + Math.sin(k * 0.785) * 0.85, { ry: -k * 0.785 });
+        for (k = 0; k < 10; k++) b.ball(0.08, 0.08, 0.08, k % 2 ? 0xff8ad0 : 0xffe07a, x + Math.sin(k * 0.628) * 1.7, y + 0.2, z + Math.cos(k * 0.628) * 1.7, { glow: true });
       });
+      // the worlds he passes on the way, seen only from out there
+      var b2 = new CS.scenery.Bag();
+      [[0.24, -9, -5, 2.6, 0xff9a6a, 0xffd0a0, 1], [0.4, 10, -3, 3.6, 0x6ab8e8, 0xc0ecff, 0], [0.55, -12, 5, 4.4, 0xb07ae0, 0xe8c8ff, 1], [0.7, 11, -7, 2.4, 0x7ad8a0, 0xd8ffd0, 0], [0.8, -9, -4, 1.8, 0xf07aa0, 0xffd0e0, 0]].forEach(function (q, n) {
+        at(q[0]); var x = P.x + Math.cos(ry) * q[1], z = P.z - Math.sin(ry) * q[1], y = P.y + q[2];
+        b2.move(x, y, z, function (c) {
+          c.ball(q[3], q[3], q[3], q[4], 0, 0, 0, { k: 'icing' });
+          for (var j = 0; j < 4; j++) { var h = -0.6 + j * 0.4, r = Math.sqrt(1 - h * h) * q[3]; c.ring(r * 0.985, q[3] * 0.045, 0, CS.shade(q[5], -j * 12), 0, h * q[3], 0, { rx: 1.5708 }); }
+          if (q[6]) { c.ring(q[3] * 1.55, q[3] * 0.09, 0, q[5], 0, 0, 0, { rx: 1.5708 }); c.ring(q[3] * 1.8, q[3] * 0.05, 0, q[4], 0, 0, 0, { rx: 1.5708 }); }
+        }, function (o, t) { o.rotation.set(0.35, t * 0.1 + n, 0.2); });
+      });
+      s.passing = new THREE.Group(); b2.bake(s.passing); s.g.add(s.passing);
     }
   }
 
-  /* ------------------------------------------------------- boat and rocket */
+  /* ------------------------------------------------------- boat and frog */
   var PUFFS = 22;
   function buildRides() {
     var b = new CS.scenery.Bag(), k;
@@ -18245,24 +18504,17 @@ window.CS = window.CS || {};
     b.plant('flag', 0xffd24a, 0.02, 3.15, -0.75, [0.7, 0.4, 1], { point: true, ry: -0.5 });
     b.ball(0.12, 0.14, 0.12, 0xffd27a, 0, 0.75, 1.5, { glow: true });
     b.bake(boat, true).forEach(shade);
-    // the rocket: Biscuit rides in the glass nose
-    rocket = new THREE.Group();
-    var body = rocket.userData.body = new THREE.Group(), fire = rocket.userData.fire = new THREE.Group(); rocket.add(body);
-    b.ball(0.62, 1.15, 0.62, 0xf6f2ea, 0, 1.15, 0, { k: 'gloss' }); b.cyl(0.64, 0.64, 0.2, 0xe8483a, 0, 1.15, 0, { seg: 24, k: 'gloss' }); b.cyl(0.6, 0.63, 0.16, 0xf2bf3e, 0, 1.85, 0, { seg: 24, k: 'gloss' });
-    b.cone(0.4, 0.5, 0x5a5e74, 0, 0.12, 0, { seg: 18 });
-    for (k = 0; k < 4; k++) { var a = k * 1.5708 + 0.785; b.box(0.08, 0.9, 0.62, 0xe8483a, Math.sin(a) * 0.68, 0.45, Math.cos(a) * 0.68, { ry: a, k: 'gloss' }); }
-    [0.2, 1.8, 3.4, 5].forEach(function (a) { b.ball(0.14, 0.14, 0.06, 0x9ae0ff, Math.sin(a) * 0.6, 1.42, Math.cos(a) * 0.6, { ry: a, glow: true }); });
-    b.bake(body, true).forEach(shade);
-    var glass = CS.models.bubble(0.86); glass.position.y = 2.55; body.add(glass); body.add(fire);
-    b.cone(0.34, 1.5, 0xff7a1e, 0, -0.75, 0, { rx: Math.PI, glow: true, seg: 14 }); b.cone(0.19, 0.95, 0xfff0a0, 0, -0.46, 0.02, { rx: Math.PI, glow: true, seg: 12 });
-    b.bake(fire);
+    // the Big Frog of the Bog, spaceship form: Biscuit rides under the glass on his back
+    var F = CS.models.frogship();
+    ship = F.group; ship.rotation.order = 'YXZ'; ship.userData.f = F; ship.userData.on = 0;
+    ship.scale.setScalar(0.82); ship.traverse(function (o) { if (o.isMesh && !o.material.transparent && !o.material.isMeshBasicMaterial) shade(o); });
     var puffs = []; for (k = 0; k < PUFFS; k++) puffs.push([0, -50, 0, 0.1, 0]);
     trail = N.fog(puffs, { lit: 0xffffff, dim: 0xb0a4d8, order: 6 });
     trail.userData.n = 0; trail.userData.wait = 0; trail.userData.age = puffs.map(function () { return 9; });
     // space itself, seen through a hole in the sky
     nebula = new THREE.Mesh(new THREE.CircleGeometry(1, 48), N.nebula(0x0a0620, 0x5a3ac0));
     nebula.rotation.x = -Math.PI / 2; nebula.renderOrder = 3; nebula.frustumCulled = false; nebula.userData.k = 0;
-    [boat, rocket, trail, nebula].forEach(function (o) { scene.add(o); });
+    [boat, ship, trail, nebula].forEach(function (o) { scene.add(o); });
   }
   /* k = 0 is a solid bank of fog, k = 1 is blown clean away. */
   function part(s, k) { s.cloud.userData.u.csPart.value = k; if (s.wall) s.wall.userData.u.csPart.value = k; }
@@ -18332,7 +18584,7 @@ window.CS = window.CS || {};
     hash = CS.scenery.hash; N = CS.nature;
     scene = new THREE.Scene();
     scene.environment = N.sky || null;
-    cam = new THREE.PerspectiveCamera(38, 1, 0.25, 700);
+    cam = new THREE.PerspectiveCamera(38, 1, 0.25, 1800);
     hemi = new THREE.HemisphereLight(CS.linear(0xfff6e6), CS.linear(0x8a90a8), 0.74);
     sun = new THREE.DirectionalLight(CS.linear(0xffe6bc), 1.15);
     scene.add(hemi); scene.add(sun); scene.add(sun.target);
@@ -18344,7 +18596,7 @@ window.CS = window.CS || {};
     }
     scene.background = bg;
     scene.fog = new THREE.Fog(0xffffff, 40, 95);
-    sea = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), N.sea({ foam: 0.5 }));
+    sea = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), N.sea({ foam: 0.5, swell: true }));
     sea.material.color = seaC; sea.rotation.x = -Math.PI / 2; sea.position.set(0, SEA, -40);
     scene.add(sea);
     // the kitchen's sky, with colours of its own: haze is painted on last, just as
@@ -18358,6 +18610,7 @@ window.CS = window.CS || {};
     lay();
     buildLand();
     isles.forEach(buildIsle);
+    buildIslets();
     buildRides();
     for (var n = 1; n <= CS.LEVEL_COUNT; n++) {
       plates[n] = { at: curve(n, new THREE.Vector3()) };
@@ -18391,7 +18644,7 @@ window.CS = window.CS || {};
   var GX = 0, GZ = 0, GH = null;
   function ground(x, z) {
     var a = (x - X0) / WW * GX, b = (z - Z0) / DD * GZ, i = Math.floor(a), j = Math.floor(b);
-    if (i < 0 || j < 0 || i >= GX || j >= GZ) return -3.4;
+    if (i < 0 || j < 0 || i >= GX || j >= GZ) return -6.2;
     a -= i; b -= j;
     var k = j * (GX + 1) + i, A = GH[k], B = GH[k + 1], C = GH[k + GX + 1], D = GH[k + GX + 2];
     return a + b < 1 ? A + (B - A) * a + (C - A) * b : D + (C - D) * (1 - a) + (B - D) * (1 - b);
@@ -18408,7 +18661,7 @@ window.CS = window.CS || {};
       s = isles[i];
       if (!known(i)) continue;
       if (s.sky && rim(s, x, z)) up(s.y + bump(x, z) + (clear(s, x, z) < 0.5 ? 0.08 : 0));
-      if (s.by !== 'boat' && s.by !== 'rainbow' && s.by !== 'rocket') continue;
+      if (s.by !== 'boat' && s.by !== 'rainbow' && s.by !== 'frog') continue;
       w = crossing(i - 1);
       var dx = w.b[0] - w.e[0], dz = w.b[1] - w.e[1], l = Math.hypot(dx, dz), k = ((x - w.e[0]) * dx + (z - w.e[1]) * dz) / l / l, o = ((x - w.e[0]) * dz - (z - w.e[1]) * dx) / l;
       if (s.by === 'boat') {
@@ -18417,7 +18670,7 @@ window.CS = window.CS || {};
         if (Math.abs(o) < 0.95 && k > 0 && k < 1) up(span(i - 1, k, tmp3).y - 0.08 - o * o * 0.12);
       } else [w.a, w.z].forEach(function (e, n) {
         q = Math.hypot(x - CS.lerp(w.e[0], w.b[0], e), z - CS.lerp(w.e[1], w.b[1], e));
-        if (q < 1.55) up((n ? s.y : isles[i - 1].y) + 0.17);
+        if (q < 1.75) up((n ? s.y : isles[i - 1].y) + 0.12);
       });
     }
     for (i = 1; i <= CS.LEVEL_COUNT; i++) {
@@ -18672,9 +18925,9 @@ window.CS = window.CS || {};
     else if (Math.abs(dz) > 1e-5 && open(P.x, P.z + dz)) { P.z += dz; P.vx *= 0.5; }
     else { P.vx *= 0.3; P.vz *= 0.3; }
     shove(P, 0.24);
-    // nor through the rocket, wherever it is parked
-    var rx = P.x - rocket.position.x, rz = P.z - rocket.position.z, rd = Math.hypot(rx, rz);
-    if (rocket.visible && rd < 0.95 && rd > 0.01 && Math.abs(P.y - rocket.position.y) < 2) { P.x += rx / rd * (0.95 - rd); P.z += rz / rd * (0.95 - rd); }
+    // nor through the frog, wherever he is parked
+    var rx = P.x - ship.position.x, rz = P.z - ship.position.z, rd = Math.hypot(rx, rz);
+    if (ship.visible && rd < 1.3 && rd > 0.01 && Math.abs(P.y - ship.position.y) < 2) { P.x += rx / rd * (1.3 - rd); P.z += rz / rd * (1.3 - rd); }
   }
   function run(dt, ix, iz) {
     var len = Math.min(1, Math.hypot(ix, iz)), mx = 0, mz = 0;
@@ -18772,7 +19025,7 @@ window.CS = window.CS || {};
     a.needsUpdate = q.needsUpdate = true;
   }
 
-  /* ------------------------------------------------------ boat and rocket */
+  /* ------------------------------------------------------ boat and frog */
   function moor(i, far, out) {
     var w = crossing(i), a = Math.atan2(w.b[0] - w.e[0], w.b[1] - w.e[1]);
     span(i, far ? w.z - 0.055 : w.a + 0.055, out);
@@ -18795,13 +19048,13 @@ window.CS = window.CS || {};
   function board(by) {
     var h = dock(by), w = crossing(h.i), pad = by === 'boat' ? 0.09 : 0.002;
     trip = { by: by, i: h.i, dir: h.far ? -1 : 1, k: h.far ? w.z - pad : w.a + pad, end: h.far ? w.a + pad : w.z - pad, len: Math.hypot(w.b[0] - w.e[0], w.b[1] - w.e[1]), w: w };
-    CS.audio.fanfare(); if (by === 'rocket') CS.audio.dash();
+    CS.audio.fanfare(); if (by === 'frog') CS.audio.dash();
   }
   function ferry(dt) {
     var T = trip, w = T.w;
-    T.k += T.dir * dt * (T.by === 'boat' ? 2.9 : 5.2) / T.len;
+    T.k += T.dir * dt * (T.by === 'boat' ? 3.5 : 8.5) / T.len;
     if ((T.end - T.k) * T.dir <= 0) {
-      T.k = T.dir > 0 ? w.z + (T.by === 'boat' ? 0.02 : 0.07) : w.a - (T.by === 'boat' ? 0.02 : 0.07);
+      T.k = T.dir > 0 ? w.z + (T.by === 'boat' ? 0.02 : w.a * 0.72) : w.a - (T.by === 'boat' ? 0.02 : w.a * 0.72);
       span(T.i, T.k, tmp); trip = null;
       P.x = tmp.x; P.z = tmp.z; P.y = floor(P.x, P.z, tmp.y + 0.6); P.vx = P.vz = P.vy = 0; P.on = true; P.flaps = FLAPS;
       safe.x = P.x; safe.y = P.y; safe.z = P.z; CS.audio.land();
@@ -18812,32 +19065,34 @@ window.CS = window.CS || {};
     yaw += wrap(Math.atan2((w.b[0] - w.e[0]) * T.dir, (w.b[1] - w.e[1]) * T.dir) - yaw) * Math.min(1, dt * 4);
   }
   function drawRides(dt) {
-    var T = trip, fly = T && T.by === 'rocket', h = dock('boat'), i, r = T ? (T.k - T.w.a) / (T.w.z - T.w.a) : 0;
+    var T = trip, fly = T && T.by === 'frog', h = dock('boat'), i, r = T ? (T.k - T.w.a) / (T.w.z - T.w.a) : 0;
     boat.visible = !!h && !fly;
     if (T && !fly) { boat.position.set(P.x, 0, P.z); boat.rotation.y = yaw; }
     else if (h) boat.rotation.y = moor(h.i, h.far, boat.position);
     boat.position.y = SEA + 0.06 + Math.sin(t * 1.7) * 0.06; boat.rotation.z = Math.sin(t * 1.3) * 0.06; boat.rotation.x = Math.sin(t * 1.1 + 1) * 0.04;
 
-    var B = rocket.userData.body.rotation, F = rocket.userData.fire, k = Math.min(1, dt * 5), lx = 0, lz = 0;
-    h = dock('rocket');
-    rocket.visible = !!h;
+    var F = ship.userData.f, k = Math.min(1, dt * 4), lean = 0;
+    h = dock('frog');
+    ship.visible = !!h;
     if (fly) {
-      rocket.position.copy(tmp); span(T.i, T.k + T.dir * 0.01, tmp2); tmp2.sub(tmp);
-      var l = Math.sin(r * Math.PI) * 0.75 / (tmp2.length() || 1); lx = tmp2.z * l; lz = -tmp2.x * l;
-    } else if (h) span(h.i, h.far ? crossing(h.i).z : crossing(h.i).a, rocket.position);
-    B.x = CS.lerp(B.x, lx, k); B.z = CS.lerp(B.z, lz, k);
-    rocket.position.y += 0.1;
-    F.visible = !!fly; F.scale.set(1, 0.8 + Math.sin(t * 41) * 0.18 + Math.sin(t * 67) * 0.12, 1);
+      ship.position.copy(tmp); lean = Math.sin(r * Math.PI) * 0.22; ship.rotation.y = yaw; ship.rotation.z = Math.sin(t * 1.3) * 0.1 * Math.sin(r * Math.PI);
+    } else if (h) {
+      span(h.i, h.far ? crossing(h.i).z : crossing(h.i).a, ship.position);
+      ship.position.y += Math.abs(Math.sin(t * 1.6)) * 0.04; ship.rotation.z = 0;
+      if (h.d < 6) ship.rotation.y += wrap(Math.atan2(P.x - ship.position.x, P.z - ship.position.z) - ship.rotation.y) * Math.min(1, dt * 2.5);      // he likes to see who is coming
+    }
+    ship.rotation.x = CS.lerp(ship.rotation.x, lean, k); ship.position.y += 0.08;
+    F.tick(t, ship.userData.on = CS.lerp(ship.userData.on, fly ? 1 : 0, k));
     // smoke: old puffs swell and thin out, and the oldest is born again at the tail
     var Pa = trail.geometry.attributes.aP, Qa = trail.geometry.attributes.aQ, A = trail.userData;
     A.wait -= dt;
-    if (fly && A.wait <= 0) { A.wait = 0.085; A.n = (A.n + 1) % PUFFS; A.age[A.n] = 0; Pa.setXYZ(A.n, rocket.position.x + (hash(t) - 0.5) * 0.4, rocket.position.y - 0.5, rocket.position.z); }
+    if (fly && A.wait <= 0) { A.wait = 0.085; A.n = (A.n + 1) % PUFFS; A.age[A.n] = 0; Pa.setXYZ(A.n, ship.position.x + (hash(t) - 0.5) * 0.4, ship.position.y - 0.4, ship.position.z); }
     trail.visible = false;
     for (i = 0; i < PUFFS; i++) { A.age[i] += dt; var a = A.age[i] / 1.9; if (a < 1) trail.visible = true; Pa.setW(i, 0.5 + a * 1.7); Qa.setY(i, Math.max(0, 1 - a) * 0.9); }
     Pa.needsUpdate = Qa.needsUpdate = true;
     if (!T) return;
     var g = chef.group, bob = Math.abs(Math.sin(t * 2.2)) * 0.02;
-    if (fly) g.position.set(0, 2.2, 0).applyEuler(B).add(rocket.position); else g.position.set(P.x, boat.position.y + 0.06 + bob, P.z);
+    if (fly) { g.position.copy(F.seat).multiplyScalar(0.82).applyEuler(ship.rotation).add(ship.position); g.rotation.set(ship.rotation.x, yaw, ship.rotation.z); } else g.position.set(P.x, boat.position.y + 0.06 + bob, P.z);
     shadow.visible = ripple.visible = false;
     chef.parts.legL.rotation.x = chef.parts.legR.rotation.x = 0;
     chef.parts.wingL.rotation.z = -0.9 - Math.sin(t * 9) * 0.35; chef.parts.wingR.rotation.z = -chef.parts.wingL.rotation.z;
@@ -18852,7 +19107,7 @@ window.CS = window.CS || {};
       var dx = P.x - Q.x, dz = P.z - Q.z, d = Math.hypot(dx, dz), go = false;
       if (!Q.t || d > 9 || trip) {
         Q.t = 1; Q.x = P.x - Math.sin(yaw) * (trip ? 0.75 : 1.2); Q.z = P.z - Math.cos(yaw) * (trip ? 0.75 : 1.2); Q.yaw = yaw;
-        if (trip && trip.by === 'rocket') { Q.x = P.x + 1.8; Q.z = P.z; }
+        if (trip && trip.by === 'frog') { Q.x = P.x; Q.z = P.z; }
         Q.y = P.y;
       } else if (d > 1.25) { var m = Math.min(d - 1.2, dt * Math.max(3, d * 3.4)); Q.x += dx / d * m; Q.z += dz / d * m; go = m > dt * 0.4; Q.yaw += wrap(Math.atan2(dx, dz) - Q.yaw) * Math.min(1, dt * 9); }
       if (trip) Q.y = trip.by === 'boat' ? boat.position.y + 0.06 : P.y;
@@ -18893,7 +19148,7 @@ window.CS = window.CS || {};
       if (!has(c.id) && known(c.s.i)) offer(Math.hypot(c.x - P.x, c.z - P.z) + Math.abs(c.y - P.y), 1.4, 'OPEN', function () { pry(c); });
     });
     var h = dock('boat'); if (h) offer(h.d, 2.3, 'SAIL', function () { board('boat'); });
-    h = dock('rocket'); if (h) offer(h.d, 2.0, 'BLAST OFF', function () { board('rocket'); });
+    h = dock('frog'); if (h) offer(h.d, 2.0, 'FLY', function () { board('frog'); });
     return best;
   }
   function use() {
@@ -18946,7 +19201,7 @@ window.CS = window.CS || {};
     el.innerHTML =
       '<div class="mtop">' +
         '<div class="mleft"><div class="mtitle"><small id="mNo"></small><b id="mName"></b><span id="mTag"></span></div>' +
-        '<canvas id="mMini" width="184" height="232" aria-label="Small map"></canvas></div>' +
+        '<canvas id="mMini" width="213" height="174" aria-label="Small map"></canvas></div>' +
         '<div class="mquest"><b id="mQuest"></b><i><em id="mBar"></em></i><span id="mPurse"></span></div>' +
       '</div>' +
       '<div class="mtools">' +
@@ -19045,7 +19300,7 @@ window.CS = window.CS || {};
     if (!shut) q('#mCook').onclick = function () { if (!busy()) act.cook(n); };
   }
   function prompt() {
-    var b = q('#mAct'), word = aim && !talk ? aim.word : '', pad = document.getElementById('tUse'), say = talk ? 'NEXT' : word === 'BLAST OFF' ? 'LAUNCH' : word || 'USE';
+    var b = q('#mAct'), word = aim && !talk ? aim.word : '', pad = document.getElementById('tUse'), say = talk ? 'NEXT' : word || 'USE';
     b.classList.toggle('hidden', !word || !!aim.plate || CS.platform.coarse);
     if (word && b.lastChild.textContent !== word) b.lastChild.textContent = word;
     if (pad && pad.textContent !== say) pad.textContent = say;
@@ -19054,8 +19309,8 @@ window.CS = window.CS || {};
   /* ------------------------------------------------------- the small map */
   var miniBase = null, miniT = 0, miniR = -1;
   function drawMini(dt) {
-    var c = q('#mMini'), x = c.getContext('2d'), st = CS.econ.state, r = CS.worldIndexOf(st.reached), k = c.width / WW;
-    function X(v) { return (v - X0) * k; } function Z(v) { return (v - Z0) * k + 0; }
+    var c = q('#mMini'), x = c.getContext('2d'), st = CS.econ.state, r = CS.worldIndexOf(st.reached), k = MINI;
+    function X(v) { return Math.min(c.width - 16, (v - X0) * k); } function Z(v) { return (v - Z0) * k; }
     if (miniR !== r) {
       miniR = r; miniBase = document.createElement('canvas'); miniBase.width = c.width; miniBase.height = c.height;
       var y = miniBase.getContext('2d');
@@ -19141,9 +19396,9 @@ window.CS = window.CS || {};
   }
   /* Push the whole map about under a finger. */
   function slide(dx, dy) {
-    var h = Math.max(1, CS.platform.size().h), k = 2 * (look ? look.d : 182) * Math.tan(19 * Math.PI / 180) / h, room = 1.15 - farK;
-    farX = CS.clamp(farX - dx * k, -44 * room, 44 * room);
-    farZ = CS.clamp(farZ - dy * k / Math.sin(1.02), -72 * room, 72 * room);
+    var h = Math.max(1, CS.platform.size().h), k = 2 * (look ? look.d : 238) * Math.tan(19 * Math.PI / 180) / h, room = 1.15 - farK;
+    farX = CS.clamp(farX - dx * k, -70 * room, 70 * room);
+    farZ = CS.clamp(farZ - dy * k / Math.sin(0.92), -72 * room, 72 * room);
   }
 
   /* ----------------------------------------------------------- the camera
@@ -19178,7 +19433,7 @@ window.CS = window.CS || {};
     tall = cam.aspect < 1 ? 1 + (1 - cam.aspect) * 0.45 : 1;
     focus.set(P.x, P.y + 0.75, P.z);
     dist = 6.6 * tall * reach; pitch = tilt + Math.max(0, reach - 1.2) * 0.26;       // from further back, look down on more of it
-    if (trip) { dist = trip.by === 'rocket' ? 13 : 9.5; pitch = 0.42; if (trip.by === 'rocket') focus.y += 1.6; }
+    if (trip) { dist = trip.by === 'frog' ? 11 : 9.5; pitch = 0.42; if (trip.by === 'frog') focus.y += 1.6; }
     if (reveal) { s = isles[reveal.i]; focus.set(s.x, s.y + 1, s.z); dist = 27 * (cam.aspect < 1 ? 1 + (1 - cam.aspect) * 0.75 : 1); pitch = 0.6; }
     // anything big between him and the lens? then look over it, or failing that come in close
     if (!reveal && !trip && zoomK < 0.5) {
@@ -19192,8 +19447,9 @@ window.CS = window.CS || {};
       boom += (now - boom) * Math.min(1, dt * (now < boom ? 16 : 1.8));
       pitch += lift; dist *= boom;
     } else { boom = 1; lift = 0; }
-    dist = CS.lerp(dist, 182 * Math.max(1, 0.86 / cam.aspect) * farK, ez); pitch = CS.lerp(pitch, 1.02, ez); cy *= 1 - ez;
-    focus.set(CS.lerp(focus.x, -3 + farX, ez), CS.lerp(focus.y, 2, ez), CS.lerp(focus.z, -42 + farZ, ez));
+    var low = CS.platform.size().h < 480 ? 1 : 0;       // a phone on its side: keep the south clear of the card
+    dist = CS.lerp(dist, 238 * Math.max(1 + low * 0.14, 1.16 / cam.aspect) * farK, ez); pitch = CS.lerp(pitch, 0.92, ez); cy *= 1 - ez;
+    focus.set(CS.lerp(focus.x, -2 + farX, ez), CS.lerp(focus.y, 2, ez), CS.lerp(focus.z, -33 + low * 17 + farZ, ez));
     if (!look) { look = focus.clone(); look.d = dist; }
     var kk = Math.min(1, dt * (reveal ? 2.2 : ez > 0.01 && ez < 0.99 ? 8 : 11));
     look.x += (focus.x - look.x) * kk; look.z += (focus.z - look.z) * kk; look.y += (focus.y - look.y) * Math.min(1, dt * (reveal ? 2.2 : 6));
@@ -19203,7 +19459,7 @@ window.CS = window.CS || {};
     if (where > 9 && P.y > 6) low = Math.max(low, isles[where].y + 0.4);
     if (cam.position.y < low) cam.position.y = low;
     cam.lookAt(look.x, look.y, look.z);
-    cam.fov = CS.lerp(52, 38, ez); cam.updateProjectionMatrix();
+    cam.fov = CS.lerp(52, 38, ez); cam.near = CS.lerp(0.25, 12, ez); cam.updateProjectionMatrix();
     return { ez: ez, dist: dist };
   }
 
@@ -19222,10 +19478,11 @@ window.CS = window.CS || {};
     D.csPuff.value.lerp(tmpC.setHex(L.cave ? 0x7a5068 : L.space ? 0x3a2a80 : L.storm ? 0x7a7ca8 : i === 9 ? 0xc87858 : 0xffffff), kk);
     D.csAmt.value = CS.lerp(D.csAmt.value, L.space ? 0.35 : L.cave ? 0.5 : 0.9, kk); D.csStar.value = CS.lerp(D.csStar.value, L.space || L.cave ? 1 : L.storm ? 0.3 : 0, kk);
     sky.position.copy(cam.position); sky.visible = ez < 0.5;
-    seaC.lerp(CS.linear(0x2c86b4).lerp(CS.linear(L.sea), ez > 0.5 || L.seaGlow || L.cave || L.space ? 0 : 0.3).multiplyScalar(0.8), kk);
-    // out past the sky, space closes in below
+    seaC.lerp(CS.linear(0x1f78b4).lerp(CS.linear(L.sea), ez > 0.5 || L.seaGlow || L.cave || L.space ? 0 : 0.15), kk);
+    // out past the sky, space closes in below: from soon after the frog takes off
     var z = isles[11], nk = nebula.userData.k = CS.lerp(nebula.userData.k, i === 11 && ez < 0.5 ? 1 : 0, kk);
-    nebula.position.set(CS.lerp(z.x, look.x, nk), CS.lerp(z.y - 9, z.y - 10, nk), CS.lerp(z.z, look.z, nk)); nebula.scale.setScalar(CS.lerp(21, 130, nk));
+    nebula.position.set(CS.lerp(z.x, look.x, nk), CS.lerp(z.y - 9, Math.min(z.y, look.y) - 10, nk), CS.lerp(z.z, look.z, nk)); nebula.scale.setScalar(CS.lerp(26, 150, nk));
+    if (z.passing) { z.passing.visible = nk > 0.3; if (nk > 0.3) CS.scenery.animate(z.passing, t); }
     nebula.visible = z.g.visible || i > 9 || ez > 0.02;
     var back = reveal || trip ? 0 : Math.max(0, dist - 12) * (1 - ez), far = (CS.platform.mobile ? 62 : 84) + back * 1.5;       // stood back for a better view: the haze stands back too
     scene.fog.color.copy(bg);
@@ -19346,6 +19603,7 @@ window.CS = window.CS || {};
       aim = look4(); card(); prompt();
 
       var v = follow(dt, vp, speed);
+      if (trip && trip.by === 'frog') i = (trip.k - trip.w.a) / (trip.w.z - trip.w.a) > 0.16 ? 11 : 10;       // it is dark almost as soon as he leaves
       weatherOf(i, v.ez, v.dist, dt);
       drawMini(dt);
     }

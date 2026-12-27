@@ -385,9 +385,20 @@ are tipped, not what you are paid.
 
 ![The map](Images/worlds/map.jpg)
 
-Between shifts Biscuit stands on the **world map**. There are twelve lands in one connected country, joined by
-roads, a boat, a rainbow and a rocket, with five plates on each: four shifts and a boss. It is a place to run about in,
+Between shifts Biscuit stands on the **world map**. Twelve lands, with five plates on each: four shifts and a boss. It is a place to run about in,
 with the camera behind him: over the hills, round the trees, through the shallows and up the rainbow on foot.
+
+| Where | Lands | How you get there |
+| --- | --- | --- |
+| The first continent | Buttercup Farm, Chicken Sandwich City, Swampy Valley | You start here |
+| The second continent | Sunny Shell Beach, Candy Land, Moonmoss Graveyard | By boat |
+| The third continent | The Drowsy Dunes, Frostbite Isle, Thunder Mountain | By boat |
+| A volcano island | The Ember Realm | By boat |
+| Up in the clouds | Fairywisp Heights | Up the rainbow |
+| Across the galaxy | The Gravy Way | On the Big Frog of the Bog, once Madame Gossamer has turned him into a spaceship |
+
+Small islands lie in the ocean between them. The waves roll right across it, and close up the
+water goes from clear shallows over sand to deep dark blue.
 
 | | Keyboard and mouse | Touch |
 | --- | --- | --- |
@@ -396,7 +407,7 @@ with the camera behind him: over the hills, round the trees, through the shallow
 | Zoom | wheel | pinch |
 | Jump, flap, glide | `Space`, again in the air, hold | JUMP |
 | Dash | `Shift` | DASH |
-| Cook, talk, open, sail | `E` | USE (its word changes to suit) |
+| Cook, talk, open, sail, fly | `E` | USE (its word changes to suit) |
 | Whole map | `Tab` | WHOLE MAP, or tap the small map |
 
 * A tall light stands on the newest plate, and the small map shows where he is.
@@ -424,8 +435,8 @@ key of music, and bends the kitchen in one small way.
 | 1 | **Buttercup Farm** | Home. Learn the ropes | **The Henhouse Herd**, Dowager Duchess Bertha and her flock | The Golden Egg: customers wait 5% longer | **Clucky** the hen and **Nibbles** the mouse join |
 | 2 | **Chicken Sandwich City** (underground) | Tips 15% bigger, 5% less patience | **Mayor Clubb**, Lord Mayor, three buns high: fully loaded orders, and **doubles** (two buns, two chicken) that nobody else asks for | The Key to the City: one more customer in the queue | **Spud** the fry cook and **Dilly** the pickle join |
 | 3 | **Swampy Valley** | Food sits 15% longer | **The Big Frog of the Bog** (Old Mirebelly, Baron of the Bulrushes): buries a station in mud | The Lucky Lily: customers wait 5% longer | **Sprout** the lettuce and **Dottie** the ladybird join |
-| 4 | **Candy Land** | Tips 10% bigger | **King Gobstopper**: splats a station with caramel | The Everlasting Lolly: tips 5% bigger | **Dollop** the tomato and **Mallow** the marshmallow join |
-| 5 | **Sunny Shell Beach** | Customers wait 10% longer | **Stella Maris**, Queen of the Coral Opera | The Singing Shell: food sits 8% longer | Stella's Encore: Feather Frenzy recharges 30% faster, plus a skill point. **Squish** and **Barnaby** join |
+| 4 | **Sunny Shell Beach** | Customers wait 10% longer | **Stella Maris**, Queen of the Coral Opera | The Singing Shell: food sits 8% longer | Stella's Encore: Feather Frenzy recharges 30% faster, plus a skill point. **Squish** and **Barnaby** join |
+| 5 | **Candy Land** | Tips 10% bigger | **King Gobstopper**: splats a station with caramel | The Everlasting Lolly: tips 5% bigger | **Dollop** the tomato and **Mallow** the marshmallow join |
 | 6 | **Moonmoss Graveyard** | You fall more gently | **Count Plumwing**, the Midnight Fruit Bat: sends a little ghost to sit on a station | The Golden Fruit: a new power (`R`), 10% more patience, food sits 10% longer | **Button** the runner joins |
 | 7 | **The Drowsy Dunes** | Cooks 8% faster, burns 10% sooner | **Queen Nefertitbit**, the sphinx: long, exact orders | The Sun Hourglass: food sits 10% longer | The Royal Ledger: helpers' wages 20% less |
 | 8 | **Frostbite Isle** | Cooks 8% slower, burns 20% later | **Sir Scoops-a-Lot**, Knight of the Frozen Bridge: freezes a station | The Never-Melt Cherry: a new power that freezes patience (`T`), customers wait 6% longer | Knighthood: every skill one rank higher, plus two skill points |
@@ -451,9 +462,9 @@ it out, and puts it on every other ticket.
 | --- | --- | --- | --- |
 | 1-3 | Fries | 3-1 | Tomato |
 | 1-4 | Lettuce | 3-2 | BBQ sauce |
-| 2-1 | Cheese | 5-1 | Fully loaded sandwiches |
-| 2-2 | Pickles | 6-1 | Ketchup cups, once Squish can be hired |
-| 2-3 | Mayo | 6-2 | BBQ cups, once Barnaby can be hired |
+| 2-1 | Cheese | 5-1 | Fully loaded sandwiches, and ketchup cups once Squish can be hired |
+| 2-2 | Pickles | 5-2 | BBQ cups, once Barnaby can be hired |
+| 2-3 | Mayo | | |
 | | | 11-1 | Hot sauce, the dragon's gift |
 | | | 11-3 | Hot sauce cups |
 
@@ -478,7 +489,8 @@ and wages simply banks nothing. You can cook any shift again to save up, and the
 thing that starts over is `NEW STORY` on the title screen, when you ask for it.
 
 Saves from before the world map are carried over: your wallet, crew, kitchen, chef level
-and trophies are kept, and Biscuit starts on the map about as far along as before.
+and trophies are kept, and Biscuit starts on the map about as far along as before. Saves from
+when Candy Land came before the beach are carried over too, with nothing you had won taken away.
 
 ### The bosses
 
@@ -644,10 +656,10 @@ payroll is named on the day card before you open.
 | **Dilly** the pickle | Pickles | Mayor Clubb | $65 | 2%, min $0.50 | Plays the jars like maracas |
 | **Sprout** the lettuce | Lettuce | The Big Frog of the Bog | $60 | 2%, min $0.50 | Pirouettes, scattering leaves |
 | **Dottie** the ladybird | Tomato | The Big Frog of the Bog | $70 | 2%, min $0.50 | Chops so fast she hovers |
-| **Dollop** the tomato | Plates and buns | King Gobstopper | $65 | 4%, min $1.00 | Flips the bun and jumps to meet it |
-| **Mallow** the marshmallow | Mayo | King Gobstopper | $70 | 2%, min $0.50 | Whisks and wobbles in circles |
 | **Squish** the bottle | Ketchup cups | Stella Maris | $75 | 2%, min $0.50 | Squashes flat, springs up, squirts |
 | **Barnaby** the bear cub | BBQ, sandwiches and cups | Stella Maris | $85 | 2%, min $0.50 | Big smoky brush strokes |
+| **Dollop** the tomato | Plates and buns | King Gobstopper | $65 | 4%, min $1.00 | Flips the bun and jumps to meet it |
+| **Mallow** the marshmallow | Mayo | King Gobstopper | $70 | 2%, min $0.50 | Whisks and wobbles in circles |
 | **Button** the mushroom | Serving | Count Plumwing | $150 | 8%, min $2.00 | Bows low and sweeps the plate through |
 | **Cinder** the baby dragon | Hot sauce, sandwiches and cups | Ignatia | $160 | 2%, min $0.50 | A deep breath, then a whoosh of flame |
 
@@ -772,7 +784,7 @@ src/
   story.js                    the story's cast: Princess Chicken Sandy herself
   sets.js                     the story's sets: skies, lands, deep space, coach and ship
   film.js                     the story scenes: acting, cameras and thought bubbles
-  worldmap.js                 the world map: the country, running about in it, eggs, boat, rocket and fog
+  worldmap.js                 the world map: continents and ocean, running about in it, eggs, boats, the frog ship and fog
   wander.js                   what the locals on the map have to say
   nature.js                   leaves, feathers, water, fog and everything the wind moves
   hens.js                     hens, the princess's face, and soft plush down

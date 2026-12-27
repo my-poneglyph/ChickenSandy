@@ -32,7 +32,7 @@ window.CS = window.CS || {};
      a page says otherwise, a boss's line shows the boss with Biscuit. */
   function tale(look, name, pages) {
     return pages.map(function (p) {
-      var who = p[0] === 'B' ? name : p[0] === 'C' ? 'chef' : p[0] === 'P' ? 'princess' : '', o = p[2] || {};
+      var who = p[0] === 'B' ? name : p[0] === 'C' ? 'chef' : p[0] === 'P' ? 'princess' : p[0], o = p[2] || {};
       if (!o.cast) o.cast = who === '' ? [look] : who === 'princess' ? ['princess'] : ['chef', look];
       return [who, p[1], o];
     });
@@ -93,7 +93,10 @@ window.CS = window.CS || {};
       meet: [
         ['', 'Swampy Valley used to be full of music in the evenings, because the Big Frog of the Bog sang the whole marsh to sleep.', { dusk: true }],
         ['B', 'Blub. Mirebelly had a garden. Lilies, cress, sweet little lettuces. Then came the hot summer. Garden went brown. Mirebelly stopped singing.'],
-        ['B', 'Now Mirebelly just sits. On the road. Being sad. Being hungry. Mostly hungry.'],
+        ['B', 'Mirebelly was not always a frog, you know. Glorp. Mirebelly was a sky captain! Fastest ship in the clouds! Then Mirebelly parked it on Madame Gossamer\'s roses.', { night: true }],
+        ['B', 'She waved her wand. Poof. Frog. "Sit still and learn some manners, Captain," she said. "One day somebody will need carrying a very long way. THEN we shall see."', { sparkle: true, night: true }],
+        ['C', '(A fairy who turns people into frogs? ...I had better say please and thank you to everybody from now on.)'],
+        ['B', 'So Mirebelly sits. By the jetty. Being sad. Being hungry. Mostly hungry.'],
         ['C', 'Baron, nobody can sing on an empty stomach. Let me fix the hungry part. Maybe the rest will follow.'],
         ['B', 'Glorp. Big plates. Lots of sauce. Mirebelly is a BIG frog.']
       ],
@@ -102,7 +105,8 @@ window.CS = window.CS || {};
         ['', '...and sang. The reeds hummed along. The fireflies came out to listen. All over the valley, little frogs climbed onto their lily pads and joined in.', { dusk: true, sparkle: true, hearts: true }],
         ['B', 'Glorrrp. Mirebelly forgot what a full belly sounds like. It sounds like singing.'],
         ['B', 'One green thing kept growing in Mirebelly\'s garden, all through the hot summer. Little Sprout. Too clever for a bog. Take Sprout. Sprout makes salad beautiful.'],
-        ['B', 'Pretty bird flew over, east, to where the air smells of sugar. She left a feather on Mirebelly\'s nose. Said a true chef never gives up.'],
+        ['B', 'Pretty bird flew over, east, across the sea, to where the sand is warm. She left a feather on Mirebelly\'s nose. Funny. She had Madame Gossamer\'s eyes.'],
+        ['B', 'Take the little boat, chef. And if you ever meet Madame up in her clouds... tell her Mirebelly says please now. And thank you. Glorp.'],
         joins('lettuce', 'NEW HELPER: Sprout comes to look after the lettuce. Hire Sprout in the shop.')
       ]
     },
@@ -114,7 +118,7 @@ window.CS = window.CS || {};
         friends: [['mayo', 'Mallow the marshmallow comes to whisk the mayo.']] },
       meet: [
         ['', 'King Gobstopper has ruled Candy Land for ninety-nine years and eaten nothing but sweets. His crown is toffee. His tummy aches something terrible.'],
-        ['B', 'When I was a little prince, Mother made me one savoury thing a year: a hot toastie, on my birthday. Then she went to live by the sea, and the recipe went with her.'],
+        ['B', 'When I was a little prince, Mother made me one savoury thing a year: a hot toastie, on my birthday. Then she went to live by the sea, over at the Coral Opera, and the recipe went with her.'],
         ['B', 'Nobody here can cook anything that is not sugar! I have tried lollies with gravy. Do NOT try lollies with gravy.'],
         ['C', 'Your Majesty, I am a chef who makes things that are SALTY. And crispy. And kind. Shall I?'],
         ['B', 'ROYAL DECREE! Feed me something that is not sweet, and be quick about it, before I eat the throne.']
@@ -123,8 +127,8 @@ window.CS = window.CS || {};
         ['B', '*crunch* ...Oh. Oh my. It is warm and salty, and it tastes exactly like being seven years old on my birthday.', { hearts: true }],
         ['B', 'I shall write to Mother tonight. On proper paper, not a wafer. I shall tell her I finally ate a vegetable. It was a pickle. It counts.'],
         ['B', 'And you shall have Dollop! He laid the table in Mother\'s kitchen. Nobody in the land flips a bun like Dollop. And take Mallow, who minds the sauce cellar. They are inseparable.'],
-        ['B', 'The pretty round one? Her ship went down to the sea. She told my guard she had always wanted to see a beach. She threw me a feather, and told me to eat a vegetable.'],
-        ['C', 'That is four feathers. *tucks it in with the others* Hold on, Princess. I am coming.'],
+        ['B', 'The pretty round one? Her ship went on up the road, to the old graveyard wood where the moon sleeps in the moss. She threw me a feather, and told me to eat a vegetable. Do not be frightened. I hear the Count is a softie.'],
+        ['C', 'That is five feathers. *tucks it in with the others* Hold on, Princess. I am coming.'],
         joins('tomato', 'NEW HELPER: Dollop the tomato comes to set out your plates and flip the buns. Hire him in the shop.')
       ]
     },
@@ -146,7 +150,7 @@ window.CS = window.CS || {};
         ['', 'With a sandwich in every arm, Stella Maris rose up on the tips of her points, and opened her mouth...', { sparkle: true }],
         ['B', 'LAAAAA! *the whole beach holds its breath* ...It is back. My voice is BACK! Biscuit, darling, you have saved the season!', { hearts: true }],
         ['B', 'Let me teach you my trick. One big breath, from the tips of your toes, and the whole house goes quiet and waits for you. It works on a queue as well as a theatre.'],
-        ['B', 'Your princess sang on my beach, you know. A sweet little voice. The ship carried her inland, to the old graveyard wood where the moon sleeps in the moss. Do not be frightened, darling. I hear the Count is a softie.'],
+        ['B', 'Your princess sang on my beach, you know. A sweet little voice. Then the ship carried her off along the shore, to where the air smells of sugar and the hills are made of frosting. Do be kind to the King, darling. He has a tummy ache.'],
         ['C', 'She SANG? On this beach? *sits down in the sand very suddenly*'],
         ['', 'GIFT: Stella\'s Encore. Feather Frenzy recharges 30% faster, and Biscuit has a new skill point to spend.', { cast: ['chef', 'starfish'], sparkle: true }]
       ]
@@ -168,7 +172,7 @@ window.CS = window.CS || {};
         ['B', 'They came for the smell of your cooking. They STAYED for the company. *sniffs* I am not crying. Bats have very shiny eyes.', { hearts: true }],
         ['B', 'Take this: a golden fruit, from the top of the tree. One bite, and the whole kitchen will glow. It grows back, so do not be shy.'],
         ['B', 'And take Button, my footman. He has carried empty trays between these headstones for years. He would much rather carry full ones.'],
-        ['B', 'Your princess waved to me from her ship! It was flying south, to the dunes, where a queen who loves riddles waits for an answer. She was not frightened of me at all. What a splendid hen.'],
+        ['B', 'Your princess waved to me from her ship! It was flying north, over the water to the great dry land, where a queen who loves riddles waits for an answer. She was not frightened of me at all. What a splendid hen.'],
         ['', 'NEW POWER: the Golden Fruit! One bite and food cooks three times as fast, nothing burns, and tips are doubled. Spend skill points in the shop to make it last longer.', { cast: ['chef', 'bat'], sparkle: true }],
         joins('mushroom', 'NEW HELPER: Button the mushroom comes to carry your plates to the window. Hire him in the shop.')
       ]
@@ -234,7 +238,7 @@ window.CS = window.CS || {};
         ['B', 'Full! A full jester is a calm jester! Look: no sparks! ...One spark. Small spark. A festive spark.', { hearts: true }],
         ['B', 'I am going to bake the Storm King a new cake. A careful one. With mittens on.'],
         ['B', 'And your helpers shall have juggling lessons! A jester\'s hands are the quickest in the land. Plates, cups, buns, all in the air at once!'],
-        ['B', 'Zzzt! I saw her ship dive toward the volcano isle. She was shouting something. Sounded like "Biscuit". Or possibly "breakfast".'],
+        ['B', 'Zzzt! I saw her ship dive out to sea, toward the volcano isle. Take the boat! She was shouting something. Sounded like "Biscuit". Or possibly "breakfast".'],
         ['', 'GIFT: Juggling Lessons. Every helper works 20% faster and walks 10% faster.', { cast: ['chef', 'goat'], sparkle: true }]
       ]
     },
@@ -257,7 +261,7 @@ window.CS = window.CS || {};
         ['B', 'Take this fryer, chef. I lit it myself. It will never go cold, and it will never forget you.'],
         ['B', 'And this. Three hundred years I have kept the recipe under my wing. My HOT SAUCE. One drop at a time, little chicken.', { sparkle: true }],
         ['B', 'You will need someone to cook it who does not mind the heat. My youngest, Cinder, has packed a bag already. Mind your eyebrows.', { cast: ['dragon', 'hand:hot'], hearts: true }],
-        ['B', 'I offered to eat the one who took your princess. She said no. She said, "He is only hungry." Remarkable creature. They went up, past the clouds.'],
+        ['B', 'I offered to eat the one who took your princess. She said no. She said, "He is only hungry." Remarkable creature. They went up the rainbow, past the clouds.'],
         ['C', 'Only hungry. *looks up at the sky* Then I know exactly what to do.'],
         ['', 'GIFTS: The Dragon\'s Hearth, a free fryer waiting in your kit to be placed, and Ignatia\'s HOT SAUCE, on the menu from the next island on.', { cast: ['chef', 'dragon'], sparkle: true }]
       ]
@@ -270,16 +274,23 @@ window.CS = window.CS || {};
       meet: [
         ['', 'High in Fairywisp Heights lives Madame Gossamer, the Fairy Godmother of Second Helpings, who has granted ten thousand wishes and never made one of her own.'],
         ['B', 'Every wish that floats up here, I catch, dear. Wishes for cake, for courage, for somebody to come home. I grant them all, and I give my supper away too.'],
-        ['B', 'But nobody has ever asked what I would wish for. And I am getting rather peckish, being so generous.'],
-        ['C', 'Madame... what would you wish for?'],
-        ['B', 'Oh! Nobody has ever... well. Everything, dear. Toppings, sauces, sides and cups. And seconds. ESPECIALLY seconds.']
+        ['B', 'You have come a long way, dear, and with such a brave little pan. Whoever are you looking for?'],
+        ['C', 'Princess Chicken Sandy, Madame. A hungry emperor took her in a ship of starlight. I have followed her feathers across the whole world.'],
+        ['B', '*drops her wand* ...Sandy? MY Sandy? Biscuit, dear, I hatched that girl myself, out of a golden egg and a wish. I am her MOTHER.', { night: true }],
+        ['C', 'Her m-mother? *bows so low that his hat falls off* Madame. I will bring her home. I promise. I only do not know how to cross a galaxy.'],
+        ['B', 'But I do. It will take the biggest spell I have ever cast, and I am quite faint with worry. Feed me, dear. Toppings, sauces, sides and cups. And seconds. ESPECIALLY seconds.']
       ],
       clue: [
         ['', 'Biscuit served her, and then served her again, and the fairy godmother laughed until her wings went pink.', { sparkle: true, hearts: true }],
         ['B', 'A second helping! For ME! Do you know, I think that is the first wish of mine anybody has ever granted.'],
-        ['B', 'Let me string some of my fairy lights through your dining room, dear. Your customers ought to feel looked after, the way you have made me feel.'],
         ['B', 'She made a wish as she passed, you know. I am not supposed to tell. But she wished for a sandwich, and for who makes it.'],
-        ['C', '*falls over* ...I am fine. I am FINE. To the stars!'],
+        ['C', '*falls over* ...I am fine. I am FINE.'],
+        ['B', 'Now! Long ago I turned a very rude sky captain into a frog, and told him that one day somebody would need carrying a very long way. Mirebelly, dear? It is time.', { cast: ['fairy', 'swamp'], says: 'fairy', sparkle: true }],
+        ['The Big Frog of the Bog', 'Glorp! Chef fed Mirebelly when Mirebelly was sad. Mirebelly will carry chef anywhere. Please. And thank you.', { cast: ['chef', 'swamp'], hearts: true }],
+        ['', 'Madame Gossamer raised her wand. Stars came pouring out of it, round and round the Big Frog of the Bog, faster and faster, and then...', { shot: 'frogship' }],
+        ['The Big Frog of the Bog', 'GLORP. Mirebelly is a SPACESHIP. All aboard, chef. Next stop, the other side of the galaxy!', { shot: 'voyage' }],
+        ['B', 'Bring my little girl home, dear. And let me string some of my fairy lights through your dining room, dear. Your customers ought to feel looked after, the way you have made me feel.'],
+        ['', 'NEW RIDE: the Big Frog of the Bog is waiting on his lily pad in the clouds, engines purring. Climb aboard to fly to Emperor Zorp\'s world.', { cast: ['chef', 'swamp'], sparkle: true }],
         ['', 'GIFT: Fairy Lights. Your dining room is six points happier, so customers wait longer and tip more.', { cast: ['chef', 'fairy'], sparkle: true }]
       ]
     },
@@ -289,7 +300,7 @@ window.CS = window.CS || {};
       gift: { name: 'The Princess Comes Home', mod: { patience: 1.1, tips: 1.1 },
         blurb: PRINCESS + ' greets your customers at the door: they wait 10% longer and tip 10% more.' },
       meet: [
-        ['', 'At the very edge of everything, on a throne of gravy-coloured stars, sits Emperor Zorp, the Hungriest Being in the Universe.', { night: true }],
+        ['', 'On another world, at the far edge of everything, on a throne of gravy-coloured stars, sits Emperor Zorp, the Hungriest Being in the Universe.', { night: true }],
         ['B', 'Zorp has eaten moons. Zorp has eaten comets. Zorp has never once been full. Zorp has always, always eaten alone.'],
         ['B', 'Zorp smelled a sandwich across the whole galaxy. Zorp took the princess so she would make it. She said only the chef knows how. So Zorp waited.'],
         ['P', 'Biscuit! He is not wicked. He is only hungry, and very lonely. Feed him well, my brave chef. I will be right here.', { hearts: true }],
@@ -325,5 +336,7 @@ window.CS = window.CS || {};
   // the galaxy's thank-you is told in the finale, just before THE END
   CS.FINALE.splice(CS.FINALE.length - 1, 0,
     ['Emperor Zorp', 'Zorp will visit. Zorp will bring friends. Zorp will sit at a table and eat with other people, like a person. Zorp will PAY.', { world: 'galaxy', cast: ['chef', 'alien'], hearts: true }],
+    ['Madame Gossamer', 'My little girl! *hugs everybody at once* And you, chef. You must call me Mother. Mirebelly, dear, you have been marvellous. Shall I turn you back into a captain?', { world: 'clouds', cast: ['princess', 'fairy'], hearts: true }],
+    ['The Big Frog of the Bog', 'Glorp. No thank you. Mirebelly has songs, and lunch, and friends. Mirebelly likes being a frog. *very quietly* ...Please may Mirebelly keep the rockets?', { world: 'clouds', cast: ['swamp', 'chef'], hearts: true }],
     ['', 'GIFT: The Princess Comes Home. ' + PRINCESS + ' greets your customers at the door: they wait 10% longer and tip 10% more.', { world: 'farm', cast: ['princess'], sparkle: true }]);
 })(window.CS);

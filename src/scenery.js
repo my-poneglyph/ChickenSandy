@@ -54,17 +54,66 @@ window.CS = window.CS || {};
      to a ragged line. `flat` is how wide the crater is. */
   function peakGeo(v, hex, cap, capHex, flat) {
     return geo(['peak', v, hex, cap, capHex, flat].join(), function () {
-      var A = 40, H = 18, pos = [], col = [], uv = [], idx = [], a = CS.linear(hex), b = CS.linear(capHex), c = new THREE.Color();
+      var fine = flat > 0, A = fine ? 96 : 40, H = fine ? 40 : 18, pos = [], col = [], uv = [], idx = [], a = CS.linear(hex), b = CS.linear(capHex), c = new THREE.Color();
       for (var j = 0; j <= H; j++) for (var i = 0; i <= A; i++) {
         var t = j / H, an = i % A / A * 6.28318, ridge = Math.abs(Math.sin(an * 2.5 + v + t * 1.3)) * 0.5 + Math.abs(Math.sin(an * 5.5 + v * 2.1 - t * 2)) * 0.3 + Math.sin(an * 12 + v) * 0.1;
+        if (fine) ridge += (Math.abs(Math.sin(an * 9.5 + t * 5 + Math.sin(t * 9 + an * 3))) - 0.5) * 0.22 + (hash(i % A * 1.7 + j * 5.3) - 0.5) * 0.12;
         var r = (flat + (1 - flat) * Math.pow(1 - t, 1.25)) * (0.82 + ridge * 0.34 * Math.sin(Math.min(1, t * 1.1 + 0.15) * 3.0)), y = t + (j === H ? 0 : wob(Math.sin(an) * 2, t * 5, Math.cos(an) * 2, v) * 0.05 * (1 - t));
         pos.push(Math.sin(an) * r, y, Math.cos(an) * r); uv.push(i / A, t);
         var k = cap ? CS.clamp((t - (1 - cap) + (ridge - 0.4) * 0.28 + Math.sin(an * 9 + v) * 0.04) * 9, 0, 1) : 0;
-        c.copy(a).multiplyScalar(0.72 + ridge * 0.5 + t * 0.15).lerp(b, k); col.push(c.r, c.g, c.b);
+        c.copy(a).multiplyScalar((0.72 + ridge * 0.5 + t * 0.15) * (fine ? 0.82 + 0.3 * Math.abs(Math.sin(t * 34 + Math.sin(an * 4) * 1.5)) : 1)).lerp(b, k); col.push(c.r, c.g, c.b);
         if (i < A && j < H) { var q = j * (A + 1) + i; idx.push(q, q + 1, q + A + 2, q, q + A + 2, q + A + 1); }
       }
       var g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+      return g;
+    });
+  }
+
+  /* A proper mountain, one unit each way: a summit with lesser ones on its
+     shoulders, sharp ridges running down between gullies, bands of rock,
+     scree at the foot, and snow (or embers) lying wherever it is high enough
+     and flat enough to settle. `slope` is how tall it will be for its width,
+     which is what decides where the snow can lie. */
+  function vnoise(x, y, s) {
+    var i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b);
+    function r(p, q) { var h = Math.sin(p * 127.1 + q * 311.7 + s * 74.7) * 43758.5453; return h - Math.floor(h); }
+    return (r(i, j) * (1 - a) + r(i + 1, j) * a) * (1 - b) + (r(i, j + 1) * (1 - a) + r(i + 1, j + 1) * a) * b;
+  }
+  function massifGeo(v, hex, cap, capHex, slope, big) {
+    return geo(['massif', v, hex, cap, capHex, slope, big].join(), function () {
+      var low = CS.platform && CS.platform.mobile, A = big ? low ? 64 : 112 : low ? 30 : 46, J = big ? low ? 28 : 50 : low ? 14 : 20, i, j, k, pos = [], col = [], uv = [], idx = [], rid = [];
+      var tops = [[0, 0, 1, 1]];
+      for (k = 0; k < 4; k++) { var an = v * 1.7 + k * 1.571 + hash(v * 9 + k) * 0.7, e = 0.34 + hash(v * 5 + k * 3) * 0.16; tops.push([Math.sin(an) * e, Math.cos(an) * e, 0.44 + hash(v * 3 + k * 7) * 0.26, 0.6]); }
+      function ridged(x, z) { var s = 0, a = 0.55, f = 3.1; for (var o = 0; o < (big ? 4 : 3); o++) { var q = 1 - Math.abs(vnoise(x * f + 20, z * f + 20, v + o) * 2 - 1); s += q * q * a; a *= 0.5; f *= 2.05; } return s; }
+      function up(x, z) {
+        var wx = x + (vnoise(x * 3 + 9, z * 3 + 9, v + 7) - 0.5) * 0.24, wz = z + (vnoise(x * 3 + 30, z * 3 + 9, v + 8) - 0.5) * 0.24, near = Math.max(0, 1 - Math.hypot(x, z) * 7), h = 0;
+        wx += (x - wx) * near; wz += (z - wz) * near;               // the summit stays where it was put
+        tops.forEach(function (t) { var d = Math.hypot(wx - t[0], wz - t[1]) / t[3]; if (d < 1) h = Math.max(h, t[2] * Math.pow(1 - d, 0.96)); });
+        var R = ridged(x, z), rim = Math.min(1, (1 - Math.hypot(x, z)) * 4);
+        rid.last = R;
+        var an = Math.atan2(wx, wz), spur = Math.pow(1 - Math.abs(Math.sin(an * 2.5 + v * 1.3 + Math.hypot(x, z) * 1.6)), 1.4);        // long ridges running down from the top
+        h *= 1 + (spur - 0.45) * 0.22 * Math.min(1, Math.hypot(x, z) * 4);
+        return Math.max(0, h * (0.82 + R * 0.26) + (R - 0.35) * 0.16 * Math.min(1, h * 5) * (1 - h * 0.7)) * rim;
+      }
+      for (j = 0; j <= J; j++) for (i = 0; i <= A; i++) {
+        var a2 = (i % A) / A * 6.28318, r = Math.pow(j / J, 1.15), x = Math.sin(a2) * r, z = Math.cos(a2) * r;
+        pos.push(x, up(x, z), z); rid.push(rid.last); uv.push(i / A, j / J);
+        if (i < A && j < J) { var q = j * (A + 1) + i; idx.push(q, q + A + 1, q + A + 2, q, q + A + 2, q + 1); }
+      }
+      var peak = pos[1]; for (i = 1; i < pos.length; i += 3) { peak = Math.max(peak, pos[i]); } for (i = 1; i < pos.length; i += 3) pos[i] /= peak;
+      var g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      var nm = g.attributes.normal, base = CS.linear(hex), warm = CS.linear(CS.shade(hex, 26)), dark = CS.linear(CS.shade(hex, -34)), top = CS.linear(capHex), c = new THREE.Color();
+      for (i = 0; i < nm.count; i++) {
+        var X = pos[i * 3], y = pos[i * 3 + 1], Z = pos[i * 3 + 2], nx = nm.getX(i) * slope, ny = nm.getY(i), nz = nm.getZ(i) * slope, flat = ny / Math.sqrt(nx * nx + ny * ny + nz * nz), wob2 = vnoise(X * 9 + 40, Z * 9 + 40, v);
+        var band = Math.sin((y * 15 + wob2 * 1.6 + X * 2) * 2.2) * 0.5 + 0.5;
+        c.copy(base).lerp(warm, band * 0.8).lerp(dark, CS.clamp((0.62 - rid[i]) * 1.7, 0, 0.75)).multiplyScalar(0.8 + rid[i] * 0.45);
+        if (y < 0.16) c.lerp(warm, (0.16 - y) * 3.5);                                                                          // scree
+        var snow = cap ? CS.clamp((y - (1 - cap) + (wob2 - 0.5) * 0.16) * 11, 0, 1) * CS.clamp((flat - 0.24 - (1 - y) * 0.16) * 7 + (y > 0.86 ? 1 : 0), 0, 1) : 0;
+        c.lerp(top, snow); col.push(c.r, c.g, c.b);
+      }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       return g;
     });
   }
@@ -123,6 +172,12 @@ window.CS = window.CS || {};
     var m = new THREE.Mesh(peakGeo(Math.floor(hash(v || 0) * 4), hex, cap, capHex, flat || 0));
     m.position.set(x, y, z); m.scale.set(r, h, r);
     this.push(m, 0xffffff, { stone: true });
+    return m;
+  };
+  Bag.prototype.massif = function (r, h, hex, cap, capHex, v) {
+    var m = new THREE.Mesh(massifGeo(Math.floor(hash(v || 0) * 4), hex, cap, capHex, Math.round(h / r * 2) / 2, r >= 4));
+    m.scale.set(r * 1.12, h, r * 1.12); m.rotation.y = 0;
+    this.push(m, 0xffffff, { stone: true, ry: hash((v || 0) + 3) * 6.283 });
     return m;
   };
   Bag.prototype.cyl = function (rt, rb, h, hex, x, y, z, o) {
@@ -304,8 +359,12 @@ window.CS = window.CS || {};
       c.ball(r * 0.15, r * 0.08, r * 0.15, spots, Math.sin(a) * r * k, h + r * 0.5, Math.cos(a) * r * k, { glow: glow });
     }
   }
+  CS.mountain = function (c, i, id) {                  // one of a range, for the map: see worldmap.js
+    var q = { thunder: [of([0x5c5e76, 0x666880, 0x54566e], i), 0.52, 0xeef0ff], ice: [of([0x8fb4d2, 0xa4cce8, 0x7fa6c8], i), 0.62, 0xffffff], fire: [of([0x4c3838, 0x5a403c], i), 0.3, 0xd8541e] }[id];
+    mountain(c, 6.4 + hash(i) * 0.9, 7.6 + hash(i * 2 + 1) * 3.6, q[0], q[1], q[2]);
+  };
   function mountain(c, r, h, hex, cap, capHex) {
-    c.peak(r, h, hex, cap || 0, capHex || hex, 0, 0, 0, r + h);
+    c.massif(r, h, hex, cap || 0, capHex || hex, r + h);
   }
 
   /* ---------------------------------------------------------- the kits
