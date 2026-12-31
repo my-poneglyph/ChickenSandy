@@ -1530,6 +1530,9 @@ window.CS = window.CS || {};
     debug: function () { return { reach: reach, zoom: zoom, farK: farK, farX: farX, farZ: farZ, P: P, isles: isles, plates: plates, eggs: eggs, chests: chests, folk: folk, floor: floor, water: water, blocked: blocked, clear: clear, crossing: crossing, span: span, place: place, trip: function () { return trip; }, aim: function () { return aim; }, look: function (y, p) { camYaw = y; if (p != null) tilt = p; dragT = -9; }, near: function () { return near; } }; },
 
     /* a: { cook(n), shop(), menu(), story(i), arrive(i) } */
+    /* It is a big drawing, so it is made the first time it is wanted. */
+    ready: function () { return built; },
+    warm: function () { build(); },
     show: function (a) {
       build(); dom();
       act = a;

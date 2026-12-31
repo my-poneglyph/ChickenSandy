@@ -12,7 +12,7 @@ window.CS = window.CS || {};
   var renderer, scene, camera, clock;
   var world, stations, chef, heldMesh = null, highlight, chefShadow;
   var camTarget = new THREE.Vector3(0, 0.6, -1.5);
-  var pixelStep = 2;
+  var pixelStep = 2, sharp = 1;       // `sharp` drops below 1 on a machine that cannot keep up, see pace.js
 
   var keys = {}, mouse = new THREE.Vector2(), raycaster = new THREE.Raycaster();
   var pendingClick = null;
@@ -125,7 +125,9 @@ window.CS = window.CS || {};
   /* ------------------------------------------------------------- helpers */
   function setPixelStep(n) {
     pixelStep = n;
-    renderer.setPixelRatio(1 / n);
+    renderer.setPixelRatio(sharp / n);
+    // chunky pixels are for when they were asked for; a softened picture is scaled smoothly
+    renderer.domElement.style.imageRendering = n === 1 && sharp < 1 ? 'auto' : '';
     var vp = CS.platform.size();
     renderer.setSize(vp.w, vp.h);
     CS.ui.setPixLabel(n);
@@ -1031,6 +1033,7 @@ window.CS = window.CS || {};
     stations = world.stations;
     stations.forEach(function (st) { st.group.userData.station = st; });
     CS.grounds.sync();          // a wing you just bought clears its garden
+    CS.pace.stale();
     S.target = null;
     CS.staff.clear();
     CS.bosses.clear();
@@ -1054,7 +1057,14 @@ window.CS = window.CS || {};
      clouds lift off the one after. Any plate already open can be cooked again
      as often as you like, and the money from it is just as good. */
   function openMap() {
+    if (!CS.worldmap.ready()) {          // the first look at it takes a moment to draw up
+      S.phase = 'story';
+      CS.ui.hideScreen();
+      curtain('UNROLLING THE MAP', function () { CS.worldmap.warm(); openMap(); });
+      return;
+    }
     S.phase = 'map';
+    CS.pace.stale();
     CS.tutorial.stop();
     CS.touch.release();
     CS.bosses.clear();
@@ -1066,7 +1076,10 @@ window.CS = window.CS || {};
     CS.audio.setWorld(CS.worldIndexOf(CS.econ.state.at));
     CS.audio.startMusic('calm');
     CS.worldmap.show({
-      cook: function (n) { leaveMap(); CS.econ.save(); moveTo(CS.worldIndexOf(n)); rebuildKitchen(); showIntro(n); },
+      cook: function (n) {
+        leaveMap(); CS.econ.save();
+        curtain('SETTING UP THE KITCHEN', function () { moveTo(CS.worldIndexOf(n)); rebuildKitchen(); showIntro(n); });
+      },
       shop: function () { leaveMap(); moveTo(CS.worldIndexOf(CS.econ.state.at)); openShop(); },
       menu: function () { leaveMap(); CS.econ.save(); quitRun(); },
       arrive: function (i) { leaveMap(); tell('arrive', i, openMap); },
@@ -1081,6 +1094,24 @@ window.CS = window.CS || {};
     });
   }
   function leaveMap() { CS.worldmap.hide(); S.phase = 'story'; }
+
+  /* Do something slow behind the loading screen: put it up, let it be seen,
+     do the work, and lift it once the first frame of the result is drawn. */
+  function curtain(label, work) {
+    CS.touch.release();
+    CS.ui.showLoading(label);
+    nextPaint(function () {
+      try { work(); } finally { nextPaint(function () { CS.ui.hideLoading(); }); }
+    });
+  }
+  /* After the browser has had a chance to paint. A hidden tab never gets an
+     animation frame, so do not wait on one for ever. */
+  function nextPaint(fn) {
+    var done = false;
+    function once() { if (done) return; done = true; fn(); }
+    requestAnimationFrame(function () { setTimeout(once, 0); });
+    setTimeout(once, 120);
+  }
 
   /* Play one of the story's scenes, then carry on with `next`. */
   function tell(what, i, next) {
@@ -1522,8 +1553,17 @@ window.CS = window.CS || {};
     return x || y ? [x, y] : [touchX, touchY];
   }
 
+  /* Screens where nothing is being steered do not need drawing flat out. */
+  var CALM = { menu: 1, shop: 1, editor: 1, pause: 1, over: 1 };
+  var lastFrame = 0;
+
   function loop() {
     requestAnimationFrame(loop);
+    var now = performance.now(), gap = now - lastFrame;
+    // half speed behind a card; and a 120Hz phone is only made hot by 120
+    if (gap < (CALM[S.phase] ? 29 : CS.platform.mobile ? 10 : 0)) return;
+    lastFrame = now;
+    if (S.phase === 'play' || S.phase === 'map') CS.pace.note(gap);
     // Self-healing viewport: Telegram expands the webview after load, and a
     // backgrounded tab reports 0x0, so re-fit whenever the size really changes.
     var vp = CS.platform.size();
@@ -1538,12 +1578,17 @@ window.CS = window.CS || {};
     if (S.phase === 'map') {
       var m = steer();
       CS.worldmap.update(dt, m[0], m[1], CS.platform.size(), !!keys[' ']);
-      if (S.phase === 'map') renderer.render(CS.worldmap.scene(), CS.worldmap.camera());
+      if (S.phase === 'map') {
+        renderer.shadowMap.autoUpdate = CS.pace.shadows(now);
+        renderer.render(CS.worldmap.scene(), CS.worldmap.camera());
+      }
       return;
     }
     update(dt);
     if (inspect.obj) inspect.obj.rotation.y += dt * 0.7;
-    CS.mirror.render(renderer, scene, camera);
+    var fresh = CS.pace.shadows(now);
+    if (CS.pace.mirror(now, fresh)) CS.mirror.render(renderer, scene, camera);
+    renderer.shadowMap.autoUpdate = fresh;
     renderer.render(scene, camera);
     peekThrough(dt);
     CS.tutorial.update(dt);
@@ -1585,7 +1630,26 @@ window.CS = window.CS || {};
   }
 
   /* ------------------------------------------------------------- startup */
+  /* Built in stages with a breath between each, so the loading screen can
+     move along instead of the whole page freezing until it is all done. */
   function init() {
+    var stages = [
+      [0.45, 'LIGHTING THE STOVES', setStage],
+      [0.55, 'BUILDING THE KITCHEN', setKitchen],
+      [0.72, 'PLANTING THE ISLAND', setIsland],
+      [0.88, 'WAKING BISCUIT', setChef],
+      [0.96, 'TYING APRON STRINGS', firstLook]
+    ];
+    (function next() {
+      var s = stages.shift();
+      if (!s) { opened(); return; }
+      CS.ui.progress(s[0], s[1]);
+      nextPaint(function () { try { s[2](); next(); } catch (err) { failed(err); } });
+    })();
+  }
+
+  var lowSpec = false;
+  function setStage() {
     var host = document.getElementById('app');
     renderer = new THREE.WebGLRenderer({ antialias: !CS.platform.mobile, powerPreference: 'high-performance' });
     // Colour-managed and tone-mapped: every colour is authored in sRGB and
@@ -1594,7 +1658,7 @@ window.CS = window.CS || {};
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.92;
-    var lowSpec = CS.platform.mobile;
+    lowSpec = CS.platform.mobile;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = lowSpec ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     renderer.setClearColor(0x2a2638);
@@ -1607,6 +1671,9 @@ window.CS = window.CS || {};
     camera.layers.enable(1);      // layer 1 is "seen, but not in the floor": see mirror.js
     clock = new THREE.Clock();
 
+  }
+
+  function setKitchen() {
     // The save has to land before the world is built: it is what decides how
     // big the kitchen is and where everything in it stands.
     CS.econ.load();
@@ -1623,9 +1690,14 @@ window.CS = window.CS || {};
     CS.orders.init(scene);
     CS.staff.init(scene);
     CS.bosses.init(scene, { lowSpec: lowSpec });
+  }
+
+  function setIsland() {
     // the island outside: put up again only when the shop moves, see moveTo()
     CS.grounds.build(scene, { lowSpec: lowSpec });
+  }
 
+  function setChef() {
     chef = CS.models.chef();
     chef.group.scale.setScalar(1.25);
     scene.add(chef.group);
@@ -1637,7 +1709,6 @@ window.CS = window.CS || {};
     highlight.visible = false;
     scene.add(highlight);
 
-    CS.ui.init();
     initInspect();
     CS.ui.setMuteLabel(false);
     bindInput();
@@ -1646,6 +1717,11 @@ window.CS = window.CS || {};
     // resolution like the desktop; PIXEL in the pause menu still backs it off
     // for a phone that cannot keep up.
     setPixelStep(1);
+    var polished = CS.mirror.enabled();
+    CS.pace.init(polished ? 0 : 1, function (r) {
+      CS.mirror.setEnabled(polished && r.mirror);
+      if (sharp !== r.res) { sharp = r.res; setPixelStep(pixelStep); }
+    });
     onResize();
     placePlayer(CS.SPAWN.col, CS.SPAWN.row);
     refreshHeld();
@@ -1660,7 +1736,16 @@ window.CS = window.CS || {};
     S.n = CS.econ.state.at;
     S.level = CS.levelFor(S.n);
     CS.ui.setLevel(S.level);
+  }
 
+  /* Draw it all once out of sight, so the graphics card has its programs and
+     pictures ready before anybody is looking. */
+  function firstLook() {
+    update(0);
+    renderer.render(scene, camera);
+  }
+
+  function opened() {
     CS.ui.hideLoading();
     // a shop worth carrying on is one that has actually traded
     var saved = CS.econ.state.career.days > 0 ? CS.econ.state : null;
@@ -1718,17 +1803,20 @@ window.CS = window.CS || {};
     debug: function () { return { scene: scene, camera: camera, chef: chef, player: P, cams: CAMS, view: V }; }
   };
 
+  function failed(err) {
+    document.getElementById('loading').innerHTML =
+      '<div style="max-width:600px;text-align:center;line-height:1.8">COULD NOT START<br><br>' +
+      String(err && err.message ? err.message : err) + '</div>';
+    document.getElementById('loading').classList.remove('hidden');
+    throw err;
+  }
+
   window.addEventListener('DOMContentLoaded', function () {
     try {
       CS.platform.init();
+      CS.ui.init();
       init();
-    } catch (err) {
-      document.getElementById('loading').innerHTML =
-        '<div style="max-width:600px;text-align:center;line-height:1.8">COULD NOT START<br><br>' +
-        String(err && err.message ? err.message : err) + '</div>';
-      document.getElementById('loading').classList.remove('hidden');
-      throw err;
-    }
+    } catch (err) { failed(err); }
   });
 })(window.CS);
 

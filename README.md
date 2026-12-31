@@ -773,6 +773,7 @@ src/
   textures.js                 procedural painted textures (stone, oak, oil, breading…)
   models.js                   smooth-primitive builders: chef, customers, staff, food, signs
   mirror.js                   the polished floor: a planar reflection with Fresnel falloff
+  pace.js                     frame pacing: shadows and reflection take turns, quality steps down if slow
   crew.js                     the specialist helpers, and every helper's cooking quirk
   dining.js                   the dining room: decor, tables and seats, slushie bar and Pom
   world.js                    kitchen construction, stations, lighting, sparks and steam

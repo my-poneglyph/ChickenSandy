@@ -71,13 +71,18 @@ window.CS = window.CS || {};
      normal pointed straight out of it -- so the faces stay flat, the edges
      are genuinely curved, and the shading across them is smooth. */
   var geoCache = {};
-  var STEPS = 3;                               // grid lines per rounded edge
+  /* Grid lines per rounded edge. The normals are smooth whatever the count, so
+     a small edge looks just as round with one as with three -- and costs a
+     fifth of the triangles, which for the dining room's nine hundred wall
+     stones is the difference between a light room and a very heavy one. */
+  function stepsFor(r) { return r < 0.09 ? 1 : 2; }
 
   function roundedBox(w, h, d, r, long) {
     var key = 'b' + w.toFixed(3) + ',' + h.toFixed(3) + ',' + d.toFixed(3) + ',' + r.toFixed(3) + (long ? 'l' : '');
     if (geoCache[key]) return geoCache[key];
     var hw = w / 2, hh = h / 2, hd = d / 2;
     r = Math.max(0, Math.min(r, hw * 0.999, hh * 0.999, hd * 0.999));
+    var STEPS = stepsFor(r);
     // `long`: extra divisions down the middle, so scenery can bend (see warp)
     function mid(l) { return long ? Math.max(1, Math.min(8, Math.round(l / 0.7))) : 1; }
     var geo = new THREE.BoxGeometry(w, h, d, STEPS * 2 + mid(w), STEPS * 2 + mid(h), STEPS * 2 + mid(d));
@@ -107,6 +112,18 @@ window.CS = window.CS || {};
       }
       pos.setXYZ(k, p[0], p[1], p[2]);
     }
+    /* The patterns were painted to suit a mapping that gives each rounded edge
+       three shares of the picture and each division between them one, so keep
+       to that however few lines the edge is really drawn with. */
+    var uv = geo.attributes.uv, at = 0;
+    function share(i, l) {
+      var m = mid(l), S = STEPS * 2 + m, e = 3 / STEPS;
+      return (i <= STEPS ? i * e : i >= S - STEPS ? 6 + m - (S - i) * e : 3 + i - STEPS) / (6 + m);
+    }
+    [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]].forEach(function (f) {
+      var nx = STEPS * 2 + mid(f[0]), ny = STEPS * 2 + mid(f[1]);
+      for (var y = 0; y <= ny; y++) for (var x = 0; x <= nx; x++) uv.setXY(at++, share(x, f[0]), 1 - share(y, f[1]));
+    });
     geoCache[key] = geo;
     return geo;
   }
@@ -127,7 +144,9 @@ window.CS = window.CS || {};
 
   /* An ellipsoid with radii rx, ry, rz. */
   CS.ball = function (rx, ry, rz, m, x, y, z) {
-    var g = cached('s', function () { return new THREE.SphereGeometry(1, 24, 16); });
+    // an eye or a crumb does not need the facets a belly does
+    var R = Math.max(rx, ry, rz), a = R < 0.05 ? 14 : R < 0.13 ? 18 : 24, b = R < 0.05 ? 10 : R < 0.13 ? 12 : 16;
+    var g = cached('s' + a, function () { return new THREE.SphereGeometry(1, a, b); });
     var mesh = finishMesh(new THREE.Mesh(g, toMat(m)), x, y, z);
     mesh.scale.set(rx, ry, rz);
     return mesh;
@@ -150,9 +169,9 @@ window.CS = window.CS || {};
     var P = [], N = [], U = [], I = [], slope = Math.atan2(rb - rt, h), hh = h / 2;
     var et = tip ? rt * 0.96 : Math.min(rt * 0.34, h * 0.36, 0.09), eb = Math.min(rb * 0.34, h * 0.3, 0.09), rows = [];      // [r, y, angle up, cap?]
     rows.push([0, hh, 1.5708, 1], [rt - et, hh, 1.5708, 1]);
-    var k, a, lo = -1.5708, cs = Math.cos(slope), sn = Math.sin(slope);
-    for (k = 0; k <= 3; k++) { a = 1.5708 + (slope - 1.5708) * k / 3; rows.push([rt - et + Math.cos(a) * et, hh - et + Math.sin(a) * et, a, 0]); }
-    for (k = 0; k <= 3; k++) { a = slope + (lo - slope) * k / 3; rows.push([rb - eb + Math.cos(a) * eb, -hh + eb + Math.sin(a) * eb, a, 0]); }
+    var k, a, lo = -1.5708, E = Math.max(rt, rb) < 0.2 ? 2 : 3;      // facets round each rim
+    for (k = 0; k <= E; k++) { a = 1.5708 + (slope - 1.5708) * k / E; rows.push([rt - et + Math.cos(a) * et, hh - et + Math.sin(a) * et, a, 0]); }
+    for (k = 0; k <= E; k++) { a = slope + (lo - slope) * k / E; rows.push([rb - eb + Math.cos(a) * eb, -hh + eb + Math.sin(a) * eb, a, 0]); }
     rows.push([rb - eb, -hh, lo, -1], [0, -hh, lo, -1]);
     rows.forEach(function (w, j) {
       var ca = Math.cos(w[2]), sa = Math.sin(w[2]), R = w[3] > 0 ? rt : rb;
@@ -186,7 +205,7 @@ window.CS = window.CS || {};
   /* A ring, or an arc of one: TorusGeometry(R, tube, ..., arc). */
   CS.torus = function (R, tube, arc, m, x, y, z) {
     var key = 't' + R.toFixed(3) + ',' + tube.toFixed(3) + ',' + (arc || 6.2832).toFixed(3);
-    var g = cached(key, function () { return new THREE.TorusGeometry(R, tube, 10, 28, arc || Math.PI * 2); });
+    var g = cached(key, function () { return new THREE.TorusGeometry(R, tube, tube < 0.05 ? 8 : 10, 28, arc || Math.PI * 2); });
     return finishMesh(new THREE.Mesh(g, toMat(m)), x, y, z);
   };
 
@@ -208,9 +227,17 @@ window.CS = window.CS || {};
   }
 
   CS.merge = function (meshes, material) {
-    var pos = [], nor = [], uv = [], col = [], idx = [], base = 0;
-    var surf = material && material.userData.surf ? [] : null;      // what each piece is made of, see nature.js
-    var v = new THREE.Vector3(), n = new THREE.Vector3(), nm = new THREE.Matrix3();
+    // Sized up front and written straight into typed arrays: an island is a
+    // million-odd numbers, and this is most of what a loading screen waits for.
+    var nv = 0, ni = 0;
+    meshes.forEach(function (m) {
+      var g = m.geometry, n = g.attributes.position.count;
+      nv += n; ni += g.index ? g.index.count : n;
+    });
+    var pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Float32Array(nv * 3);
+    var idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), base = 0, w = 0;
+    var surf = material && material.userData.surf ? new Float32Array(nv * 4) : null;      // what each piece is made of, see nature.js
+    var v = new THREE.Vector3(), nm = new THREE.Matrix3();
     var white = new THREE.Color(1, 1, 1);
     meshes.forEach(function (m) {
       m.updateMatrix();
@@ -219,35 +246,45 @@ window.CS = window.CS || {};
       var C = g.attributes.color;            // an already-merged piece keeps its tints
       var c = m.userData.tint || white;
       var A = surf && g.attributes.aL, ls = m.userData.ls || m.scale, sw = m.userData.sw || 0, off = m.userData.off || 0, kind = m.userData.k || 0;
-      for (var i = 0; i < P.count; i++) {
-        v.fromBufferAttribute(P, i).applyMatrix4(m.matrix);
-        if (m.userData.warp) warp(v, m.userData.warp);
-        n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
-        pos.push(v.x, v.y, v.z);
-        nor.push(n.x, n.y, n.z);
-        uv.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0);
-        if (C) col.push(C.getX(i) * c.r, C.getY(i) * c.g, C.getZ(i) * c.b);
-        else col.push(c.r, c.g, c.b);
-        if (A) surf.push(A.getX(i), A.getY(i), A.getZ(i), A.getW(i));
-        else if (surf) {
-          var lx = P.getX(i) * ls.x, ly = P.getY(i) * ls.y + off, lz = P.getZ(i) * ls.z;
-          if (sw === 1) surf.push(ly, lx, lz, kind); else if (sw === 2) surf.push(lx, lz, ly, kind); else surf.push(lx, ly, lz, kind);
+      var e = m.matrix.elements, f = nm.elements, bend = m.userData.warp, n = P.count;
+      var p = P.array, q = N.array, u = U && U.array, k = C && C.array, ks = C && C.itemSize;
+      for (var i = 0; i < n; i++) {
+        var o = base + i, o3 = o * 3, i3 = i * 3, x = p[i3], y = p[i3 + 1], z = p[i3 + 2];
+        v.x = e[0] * x + e[4] * y + e[8] * z + e[12];
+        v.y = e[1] * x + e[5] * y + e[9] * z + e[13];
+        v.z = e[2] * x + e[6] * y + e[10] * z + e[14];
+        if (bend) warp(v, bend);
+        pos[o3] = v.x; pos[o3 + 1] = v.y; pos[o3 + 2] = v.z;
+        var a = q[i3], b = q[i3 + 1], d = q[i3 + 2];
+        var nx = f[0] * a + f[3] * b + f[6] * d, ny = f[1] * a + f[4] * b + f[7] * d, nz = f[2] * a + f[5] * b + f[8] * d;
+        var l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+        nor[o3] = nx / l; nor[o3 + 1] = ny / l; nor[o3 + 2] = nz / l;
+        if (u) { uv[o * 2] = u[i * 2]; uv[o * 2 + 1] = u[i * 2 + 1]; }
+        if (k) { col[o3] = k[i * ks] * c.r; col[o3 + 1] = k[i * ks + 1] * c.g; col[o3 + 2] = k[i * ks + 2] * c.b; }
+        else { col[o3] = c.r; col[o3 + 1] = c.g; col[o3 + 2] = c.b; }
+        if (surf) {
+          var s = o * 4;
+          if (A) { surf[s] = A.getX(i); surf[s + 1] = A.getY(i); surf[s + 2] = A.getZ(i); surf[s + 3] = A.getW(i); }
+          else {
+            var lx = x * ls.x, ly = y * ls.y + off, lz = z * ls.z;
+            surf[s] = sw === 1 ? ly : lx; surf[s + 1] = sw === 1 ? lx : sw === 2 ? lz : ly; surf[s + 2] = sw === 2 ? ly : lz; surf[s + 3] = kind;
+          }
         }
       }
       if (g.index) {
-        for (var j = 0; j < g.index.count; j++) idx.push(g.index.getX(j) + base);
+        for (var j = 0, ix = g.index.array, nj = g.index.count; j < nj; j++) idx[w++] = ix[j] + base;
       } else {
-        for (var k = 0; k < P.count; k++) idx.push(k + base);
+        for (var h = 0; h < n; h++) idx[w++] = h + base;
       }
-      base += P.count;
+      base += n;
     });
     var geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    if (surf) geo.setAttribute('aL', new THREE.Float32BufferAttribute(surf, 4));
-    geo.setIndex(idx);
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    if (surf) geo.setAttribute('aL', new THREE.BufferAttribute(surf, 4));
+    geo.setIndex(new THREE.BufferAttribute(idx, 1));
     geo.computeBoundingSphere();
     return finishMesh(new THREE.Mesh(geo, material), 0, 0, 0);
   };

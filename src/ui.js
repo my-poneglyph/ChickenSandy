@@ -220,6 +220,18 @@ window.CS = window.CS || {};
     },
 
     setHudVisible: function (v) { el.hud.style.display = v ? '' : 'none'; },
+    /* The loading screen: how far along (0..1) and what is being done. The
+       page itself fills the first stretch as the files arrive. */
+    progress: function (k, label) {
+      var b = document.getElementById('loadBar'), t = document.getElementById('loadText');
+      if (b) b.style.transform = 'scaleX(' + k + ')';
+      if (t && label) t.textContent = label + '\u2026';
+    },
+    showLoading: function (label) {
+      el.loading.classList.add('brief');          // no bar: there is only the one wait
+      CS.ui.progress(1, label);
+      el.loading.classList.remove('hidden');
+    },
     hideLoading: function () { el.loading.classList.add('hidden'); },
     setMuteLabel: function (m) { el.btnMute.textContent = 'SOUND: ' + (m ? 'OFF' : 'ON'); },
     setPixLabel: function (n) { el.btnPix.textContent = 'PIXEL: ' + n + 'X'; },
