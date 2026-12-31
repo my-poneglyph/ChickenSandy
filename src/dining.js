@@ -299,14 +299,13 @@ window.CS = window.CS || {};
   }
   D.slushieCup = slushieCup;
 
-  /* Pom, the bunny behind the bar, in a little red waistcoat. */
+  /* Pom, the bunny behind the bar, in a little red neckerchief. */
   function makeServer(scene, x, z) {
-    var c = CS.models.customer(CS.folkIndex('Bunny'), 7);
+    var c = CS.models.customer(CS.folkIndex('Bunny'), 7, { bib: 0xc8302e, flower: null, bow: 0xc8302e });
     if (c.parts.mark) c.parts.mark.visible = false;
-    c.group.add(CS.box(0.5, 0.3, 0.06, { color: 0xc8302e, rough: 0.7 }, 0, 0.5, 0.27));   // waistcoat
     var tray = slushieCup(0x9fd84a);
     tray.visible = false;
-    tray.position.set(0.3, 0.55, 0.3);
+    tray.position.set(0.32, 0.28, 0.3);
     c.group.add(tray);
     c.group.position.set(x, 0, z);
     scene.add(c.group);
@@ -486,7 +485,7 @@ window.CS = window.CS || {};
     o.left = Math.min(o.limit, o.left + o.limit * CS.SLUSHIE.patience);
     o.beeped = false;
     var cup = slushieCup([0xe8546a, 0x5fb0e8, 0x9fd84a][o.id % 3]);
-    cup.position.set(0.32, 0.5, 0.22);
+    cup.position.set(0.36, 0.28, 0.24);
     o.cust.group.add(cup);
     var cp = o.cust.group.position;
     if (CS.fx) CS.fx.burst(cp.x, 1.6, cp.z, 10, { color: 0xff8ab0, life: 0.8, vy: 1.8 });
