@@ -5,7 +5,12 @@
    thirty a second nobody can tell, so they take turns. Second, watch how long
    frames really take, and if this machine cannot keep up, quietly give up the
    dearest things first -- the reflection, then a little sharpness -- until it
-   can. A screen that simply runs at thirty is spotted and left alone. */
+   can. A screen that simply runs at thirty is spotted and left alone.
+
+   And third, warm(): the graphics card needs a small program written for each
+   kind of surface, and on Windows each one takes a tenth of a second or so.
+   Left to itself the game stops dead for every one, the first time it is seen.
+   warm() asks for the lot at once and waits politely until they are done. */
 window.CS = window.CS || {};
 (function (CS) {
   'use strict';
@@ -75,6 +80,34 @@ window.CS = window.CS || {};
       mirrorAt = now;
       return true;
     },
+    /* Get everything in a scene ready to draw without stopping the page, then
+       call done(). tick(0..1) hears how it is getting on. */
+    warm: function (renderer, scene, camera, done, tick) {
+      CS.pace.ask(renderer, scene, camera);
+      CS.pace.settled(renderer, done, tick);
+    },
+    ask: function (renderer, scene, camera) {
+      renderer.debug.checkShaderErrors = false;      // asking how each one went means waiting for it
+      renderer.compile(scene, camera);
+    },
+    waiting: function (renderer) {
+      var gl = renderer.getContext(), ext = gl.getExtension('KHR_parallel_shader_compile'), n = 0;
+      if (ext && !gl.isContextLost()) renderer.info.programs.forEach(function (p) {
+        if (p.ready) return;
+        if (gl.getProgramParameter(p.program, ext.COMPLETION_STATUS_KHR)) p.ready = true; else n++;
+      });
+      return n;
+    },
+    settled: function (renderer, done, tick) {
+      var first = 0, until = performance.now() + 20000;
+      (function look() {
+        var n = CS.pace.waiting(renderer);
+        first = Math.max(first, n);
+        if (tick) tick(first ? 1 - n / first : 1);
+        if (!n || performance.now() > until) done(); else setTimeout(look, 30);
+      })();
+    },
+
     /* Something was just rebuilt, so the last picture of it is no good. */
     stale: function () { shadowAt = mirrorAt = -1e9; }
   };

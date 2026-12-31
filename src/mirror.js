@@ -53,7 +53,7 @@ window.CS = window.CS || {};
     '  c += texture2D(tMirror, uv - vec2(0.0, texel.y)) * 0.1;',
     '  c += texture2D(tMirror, uv + vec2(texel.x, 0.0)) * 0.10;',
     '  c += texture2D(tMirror, uv - vec2(texel.x, 0.0)) * 0.10;',
-    '  vec3 col = c.rgb / max(c.a, 0.001);',
+    '  vec3 col = sRGBToLinear(vec4(c.rgb / max(c.a, 0.001), 1.0)).rgb;',
     '  float cosV = clamp(normalize(cameraPosition - vWorld).y, 0.0, 1.0);',
     '  float fres = 0.3 + 0.7 * pow(1.0 - cosV, 1.5);',
     '  gl_FragColor = vec4(col * 0.9, c.a * strength * fres);',
@@ -80,7 +80,8 @@ window.CS = window.CS || {};
     if (!rt) {
       rt = new THREE.WebGLRenderTarget(w, h, {
         minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
-        format: THREE.RGBAFormat, generateMipmaps: false
+        format: THREE.RGBAFormat, generateMipmaps: false,
+        encoding: THREE.sRGBEncoding       // the same as the screen, so both views share one set of shaders
       });
     } else if (rt.width !== w || rt.height !== h) {
       rt.setSize(w, h);

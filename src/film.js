@@ -479,9 +479,27 @@ window.CS = window.CS || {};
   function stageDirections(s) { return s.replace(/\*([^*]+)\*/g, '<i>$1</i>'); }
   var playing = null, last = 0;
 
+  /* A new scene is set and handed to the graphics card, and the old picture
+     stays up until the card is ready for it, rather than everything stopping. */
+  var due = 0;
+  function rehearse() {
+    var r = st.r, real = r.render;
+    r.debug.checkShaderErrors = false;
+    r.render = function (sc, cam) { r.compile(sc, cam); };
+    try { draw(0); } finally { r.render = real; }
+    due = performance.now() + 15000;
+  }
+
   function frame(now) {
     if (!playing) return;
     requestAnimationFrame(frame);
+    if (due) {
+      if (CS.pace.waiting(st.r) && performance.now() < due) return;
+      due = 0; last = now;
+      draw(0);
+      CS.ui.hideLoading();
+      return;
+    }
     var dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
     last = now;
     draw(dt);
@@ -493,6 +511,7 @@ window.CS = window.CS || {};
     p.i = i;
     var l = p.lines[i], o = l[2] || {}, q = function (c) { return p.card.querySelector(c); };
     setPage(l[0], l[1], o, p.def);
+    rehearse();
     CS.audio.page();
     if (!o.shot && (o.hearts || show.moony)) setTimeout(function () { if (playing === p && p.i === i) CS.audio.heart(); }, 350);
     var cut = q('.stcut'); cut.style.animation = 'none'; void cut.offsetWidth; cut.style.animation = '';        // a blink between scenes
@@ -507,7 +526,8 @@ window.CS = window.CS || {};
   function stop() {
     var p = playing, k;
     if (!p) return;
-    playing = null; show = null;
+    playing = null; show = null; due = 0;
+    CS.ui.hideLoading();
     // the bosses are only passing through, and the big sets go back in the van
     for (k in st.cast) if (st.cast[k].boss || st.cast[k].hand) { st.sc.remove(st.cast[k].group); CS.dispose(st.cast[k].group); delete st.cast[k]; }
     for (k in st.sets) { st.sc.remove(st.sets[k]); CS.dispose(st.sets[k]); delete st.sets[k]; }
@@ -519,6 +539,7 @@ window.CS = window.CS || {};
     /* lines: [[who, text, picture], ...]. def: { world, boss, title, end }. */
     play: function (lines, def, done) {
       if (!lines || !lines.length) { if (done) done(); return; }
+      if (!st) CS.ui.showLoading('OPENING THE STORYBOOK');
       stage();
       var card = CS.ui.showScreen(
         '<div class="stpic"><div class="stcut"></div></div>' +
@@ -537,6 +558,7 @@ window.CS = window.CS || {};
     },
     next: function () { if (playing) page(playing.i + 1); },
     active: function () { return !!playing; },
+    loading: function () { return !!playing && due > 0; },
     /* For looking at: the stage itself, and page i held at time t. */
     set: function () { return st; },
     peek: function (i, t) { if (!playing) return; page(i); for (var k = 0; k < 2; k++) { show.t = t - 0.01; draw(0.005); } }

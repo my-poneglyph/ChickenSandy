@@ -227,7 +227,7 @@ window.CS = window.CS || {};
      and the road, cobble by cobble. */
   var X0 = -76, Z0 = -78, WW = 152, DD = 124, MINI = 1.4;
   function css(h, a) { return 'rgba(' + (h >> 16 & 255) + ',' + (h >> 8 & 255) + ',' + (h & 255) + ',' + a + ')'; }
-  function paintLand() {
+  function paintLand(steps, done) {
     var px = CS.platform.mobile ? 13 : 26, c = document.createElement('canvas'), x = c.getContext('2d');
     c.width = WW * px; c.height = DD * px;
     function tile(ctx, id, size) {
@@ -235,9 +235,16 @@ window.CS = window.CS || {};
       m.width = m.height = n; m.getContext('2d').drawImage(im, 0, 0, n, n);
       return ctx.createPattern(m, 'repeat');
     }
+    var spots;
+    steps.push(function () {
     x.fillStyle = tile(x, 'beach', 9); x.fillRect(0, 0, c.width, c.height);
-    var spots = isles.map(function () { return []; });
-    for (var gz = Z0; gz < Z0 + DD; gz += 1.3) for (var gx = X0; gx < X0 + WW; gx += 1.3) {
+    spots = isles.map(function () { return []; });
+    });
+    // row by row, a handful of rows to a step
+    var rows = [];
+    for (var gz = Z0; gz < Z0 + DD; gz += 1.3) rows.push(gz);
+    while (rows.length) (function (some) { steps.push(function () { some.forEach(sow); }); })(rows.splice(0, 16));
+    function sow(gz) { for (var gx = X0; gx < X0 + WW; gx += 1.3) {
       var qx = gx + (rnd(gx, gz) - 0.5) * 1.1, qz = gz + (rnd(gz, gx) - 0.5) * 1.1;
       var sd = shoreGap(qx, qz, roadGap(qx, qz)), it = isletGap(qx, qz);
       if (it.d < -0.7 && it.d < sd) { var like = ISLETS[it.k][3]; spots[isles.filter(function (s) { return s.id === like; })[0].i].push([qx, qz, 1.3 + rnd(qx, qz) * 0.7]); continue; }
@@ -245,10 +252,10 @@ window.CS = window.CS || {};
       var wx = qx + (fbm(qx * 0.25, qz * 0.25) - 0.5) * 9, wz = qz + (fbm(qx * 0.25 + 40, qz * 0.25) - 0.5) * 9, bi = 0, bd = 1e9;
       isles.forEach(function (s) { var e = s.sky ? 1e9 : Math.hypot(wx - s.x, wz - s.z); if (e < bd) { bd = e; bi = s.i; } });
       spots[bi].push([qx, qz, 1.75 + rnd(qx, qz) * 0.9]);
-    }
+    } }
     var cut = document.createElement('canvas'), y = cut.getContext('2d');
-    isles.forEach(function (s) {
-      var l = spots[s.i]; if (!l.length || s.w.id === 'beach') return;
+    CS.WORLDS.forEach(function (_, si) { steps.push(function () {
+      var s = isles[si], l = spots[s.i]; if (!l.length || s.w.id === 'beach') return;
       var ax = 1e9, az = 1e9, bx = -1e9, bz = -1e9;
       l.forEach(function (p) { ax = Math.min(ax, p[0] - 3); az = Math.min(az, p[1] - 3); bx = Math.max(bx, p[0] + 3); bz = Math.max(bz, p[1] + 3); });
       ax = Math.floor((ax - X0) * px); az = Math.floor((az - Z0) * px);
@@ -259,8 +266,9 @@ window.CS = window.CS || {};
       });
       y.globalCompositeOperation = 'source-in'; y.fillStyle = tile(y, s.w.id, 6.5); y.fillRect(0, 0, cut.width, cut.height);
       x.drawImage(cut, ax, az);
-    });
+    }); });
     // the road
+    steps.push(function () {
     var P = new THREE.Vector3(), way = [], n = 0;
     for (var k = 1; k <= isles[10].w.first - 0.01; k += 0.02) {
       var i = Math.floor((k - 1) / CS.SPOTS), f = k - i * CS.SPOTS - 1;
@@ -285,21 +293,27 @@ window.CS = window.CS || {};
     var mc = mini.getContext('2d'); mc.fillStyle = '#4aa4c4'; mc.fillRect(0, 0, mini.width, mini.height); mc.drawImage(c, 0, 0, mini.width, mini.height);
     for (var my = 0; my < mini.height; my++) for (var mx = 0; mx < mini.width; mx++) { var mg = ground(X0 + mx / MINI, Z0 + my / MINI); if (mg < SEA) { mc.fillStyle = mg > -2.3 ? '#7ad4d6' : mg > -4.5 ? '#3f9fc4' : '#2f7fb0'; mc.fillRect(mx, my, 1, 1); } }
     var tx = CS.srgb(new THREE.CanvasTexture(c)); tx.anisotropy = 16;
-    return tx;
+    done(tx);
+    });
   }
   function mesh(pos, uv, idx, mat) {
     var g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     return new THREE.Mesh(g, mat);
   }
-  function buildLand() {
-    dig();
+  function planLand(steps) {
     var st = CS.platform.mobile ? 1.15 : 0.82, A = Math.round(WW / st), B = Math.round(DD / st), pos = [], uv = [], idx = [], i, j, H = [];
-    for (j = 0; j <= B; j++) for (i = 0; i <= A; i++) {
-      var x = X0 + i / A * WW, z = Z0 + j / B * DD, y = land(x, z);
-      H.push(y); pos.push(x, y, z); uv.push(i / A, 1 - j / B);
-    }
-    GX = A; GZ = B; GH = H;
+    steps.push(dig);
+    for (j = 0; j <= B; j += 20) (function (from, to) {
+      steps.push(function () {
+        for (var j = from; j < to; j++) for (var i = 0; i <= A; i++) {
+          var x = X0 + i / A * WW, z = Z0 + j / B * DD, y = land(x, z);
+          H.push(y); pos.push(x, y, z); uv.push(i / A, 1 - j / B);
+        }
+      });
+    })(j, Math.min(B + 1, j + 20));
+    steps.push(function () { GX = A; GZ = B; GH = H; });
+    paintLand(steps, function (painted) {
     // and, over the edges of it, the shallows: a skin of water that knows how deep it is and how far out, for the light to go down into and the surf to run up
     var sp = [], su = [], si = [], map = {};
     function v(q) { if (map[q] == null) { map[q] = sp.length / 3; sp.push(pos[q * 3], SEA + 0.03, pos[q * 3 + 2]); su.push(offshore(pos[q * 3], pos[q * 3 + 2]), SEA - H[q]); } return map[q]; }
@@ -308,9 +322,10 @@ window.CS = window.CS || {};
       if (hi > -2.6) idx.push(a, c, b, b, c, d);
       if (hi > -6.2 && lo < SEA + 0.1) si.push(v(a), v(c), v(b), v(b), v(c), v(d));
     }
-    var m = mesh(pos, uv, idx, N.terrain(paintLand()));
+    var m = mesh(pos, uv, idx, N.terrain(painted));
     m.receiveShadow = true; scene.add(m);
     var w = mesh(sp, su, si, N.shallows()); w.renderOrder = 1; scene.add(w);
+    });
   }
   /* The two places with no country under them: a raft of cloud, and a rock. */
   function buildFloat(s) {
@@ -603,9 +618,20 @@ window.CS = window.CS || {};
   }
 
   /* --------------------------------------------------------------- build */
-  function build() {
-    if (built) return;
-    built = true;
+  /* It is a big drawing, so it is made in a dozen or two short steps: a few
+     at a time behind the front page, or all at once if somebody cannot wait. */
+  var steps = null, waiters = [];
+  function step() { var f = steps.shift(); if (f) f(); if (!steps.length) built = true; }
+  function build() { if (built) return; if (!steps) plan(); while (steps.length) step(); }
+  function plan() {
+    steps = [setUp, lay];
+    // each kind of ground is a picture of its own, painted once and kept
+    CS.WORLDS.forEach(function (w) { steps.push(function () { N.groundMap(w.id, CS.scenery.turf(w.id)); }); });
+    planLand(steps);
+    CS.WORLDS.forEach(function (w, i) { steps.push(function () { buildIsle(isles[i], i); }); });
+    steps.push(buildIslets, buildRides, finish);
+  }
+  function setUp() {
     hash = CS.scenery.hash; N = CS.nature;
     scene = new THREE.Scene();
     scene.environment = N.sky || null;
@@ -632,11 +658,8 @@ window.CS = window.CS || {};
     for (k in skyU) su[k] = skyU[k];
     sky.material = new THREE.ShaderMaterial({ uniforms: su, vertexShader: sm.vertexShader, fragmentShader: sm.fragmentShader.replace('#include <tonemapping_fragment>', '').replace('#include <encodings_fragment>', ''), side: THREE.BackSide, depthWrite: false });
     scene.add(sky);
-    lay();
-    buildLand();
-    isles.forEach(buildIsle);
-    buildIslets();
-    buildRides();
+  }
+  function finish() {
     for (var n = 1; n <= CS.LEVEL_COUNT; n++) {
       plates[n] = { at: curve(n, new THREE.Vector3()) };
       plates[n].at.y -= 0.04;
@@ -1532,7 +1555,17 @@ window.CS = window.CS || {};
     /* a: { cook(n), shop(), menu(), story(i), arrive(i) } */
     /* It is a big drawing, so it is made the first time it is wanted. */
     ready: function () { return built; },
-    warm: function () { build(); },
+    /* Draw it up bit by bit and call done() when it is ready to be seen. */
+    warm: function (done) {
+      if (done) waiters.push(done);
+      if (waiters.busy) return;
+      if (!steps) plan();
+      waiters.busy = true;
+      (function next() {
+        if (built) { waiters.busy = false; waiters.splice(0).forEach(function (f) { f(); }); return; }
+        step(); setTimeout(next, 12);
+      })();
+    },
     show: function (a) {
       build(); dom();
       act = a;
