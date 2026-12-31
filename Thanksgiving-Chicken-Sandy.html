@@ -12,10 +12,12 @@
 <!-- The Telegram Mini App SDK, loaded the way Telegram asks: in the head,
      before anything else, so ready(), expand() and requestFullscreen() can run
      the moment the page opens instead of seconds later. Written in only when
-     served over http(s): opened straight off the filesystem the game makes no
-     network requests at all. -->
+     Telegram is what opened us (it says so in the address), because everyone
+     else would sit looking at a blank page until it arrived; platform.js still
+     fetches it in the background for them, in case. Opened straight off the
+     filesystem the game makes no network requests at all. -->
 <script>
-  if (location.protocol !== 'file:') {
+  if (location.protocol !== 'file:' && (/tgWebApp/.test(location.href) || window.TelegramWebviewProxy)) {
     document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
   }
 </script>
@@ -403,8 +405,23 @@
   .scoreline{display:flex;justify-content:space-between;font-size:13px;padding:5px 2px;border-bottom:2px dashed #b8862e66;}
   .scoreline span:last-child{color:var(--gold);}
   .rank{font-size:40px;color:var(--gold);text-shadow:3px 3px 0 #14203d;margin:10px 0 2px;}
-  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#1a1d2e;z-index:40;font-size:13px;color:var(--gold);}
-  #loading.hidden{display:none;}
+  /* The loading screen: Biscuit asleep on a cloud under the stars. Everything
+     that moves is a transform or an opacity, so it keeps moving even while
+     the page behind it is busy building the kitchen. */
+  #loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:40;
+    background:radial-gradient(ellipse at 50% 38%,#5a4a8c 0%,#33345f 45%,#1a1d2e 100%);font-size:13px;color:var(--gold);transition:opacity .35s,visibility .35s;}
+  #loading.hidden{opacity:0;visibility:hidden;pointer-events:none;}
+  #loading svg{width:min(56vw,230px);height:auto;overflow:visible;}
+  #loading .t{font-size:24px;letter-spacing:3px;color:var(--cream);text-shadow:0 3px 0 #14203d;}
+  #loading .track{width:min(64vw,260px);height:12px;border-radius:8px;overflow:hidden;background:#14203d;border:2px solid #c9a04a;}
+  #loadBar{height:100%;background:linear-gradient(180deg,#ffe08a,#f2a93e);transform:scaleX(.04);transform-origin:0 50%;transition:transform .3s ease-out;}
+  #loading.brief .track{visibility:hidden;}
+  #loading .bob{animation:lbob 2.6s ease-in-out infinite;will-change:transform;}
+  #loading .star{animation:ltwinkle 2.2s ease-in-out infinite;will-change:opacity;}
+  #loading .star.b{animation-delay:-.8s;} #loading .star.c{animation-delay:-1.5s;}
+  @keyframes lbob{50%{transform:translateY(-7px);}}
+  @keyframes ltwinkle{50%{opacity:.25;}}
+  @media (prefers-reduced-motion:reduce){#loading .bob,#loading .star{animation:none;}}
 
   /* ---------------------------------------------------- touch controls ---- */
   #touch{display:none;}
@@ -835,7 +852,41 @@
 
 <div id="toasts"></div>
 <div id="screen"></div>
-<div id="loading">HEATING THE FRYERS…</div>
+<div id="loading" role="status">
+  <svg viewBox="0 0 200 150" aria-hidden="true">
+    <g fill="#ffe9a8">
+      <path class="star" d="M28 34l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+      <path class="star b" d="M172 22l2.5 7 7 2.5-7 2.5-2.5 7-2.5-7-7-2.5 7-2.5z"/>
+      <path class="star c" d="M158 70l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
+    </g>
+    <g class="bob">
+      <path d="M74 44c-12-2-15-19-1-23 3-13 23-16 29-6 11-6 26 3 22 14 8 5 4 15-5 15z" fill="#fffaf0"/>
+      <path d="M74 42h46v11q-23 7-46 0z" fill="#3f62ad"/>
+      <path d="M97 50c30 0 45 21 45 43 0 21-19 31-45 31s-45-10-45-31c0-22 15-43 45-43z" fill="#ffcf3a"/>
+      <path d="M56 88c-9 5-10 16-3 22 9-1 14-9 13-18zM138 88c9 5 10 16 3 22-9-1-14-9-13-18z" fill="#f5b92e"/>
+      <path d="M73 79q7 7 14 0M107 79q7 7 14 0" fill="none" stroke="#4a2f20" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M90 85q7-5 14 0-2 9-7 9t-7-9z" fill="#f59a3c"/>
+      <ellipse cx="72" cy="91" rx="7" ry="4.5" fill="#ff9d8a" opacity=".65"/><ellipse cx="122" cy="91" rx="7" ry="4.5" fill="#ff9d8a" opacity=".65"/>
+      <path d="M74 103q23 9 46 0l3 19q-26 7-52 0z" fill="#fffaf0"/>
+    </g>
+    <path d="M30 140c-17 0-17-22 0-22 2-14 25-16 31-5 9-9 29-8 34 3 9-10 31-8 35 3 9-6 25-2 26 8 18-2 20 13 4 13z" fill="#e9e4ff"/>
+  </svg>
+  <div class="t">CHICKEN SANDY</div>
+  <div class="track"><div id="loadBar"></div></div>
+  <div id="loadText">HEATING THE FRYERS…</div>
+</div>
+<script>
+  /* The first stretch of the bar is the files arriving. */
+  (function () {
+    var got = 0, bar = document.getElementById('loadBar');
+    document.addEventListener('load', function (e) {
+      if (!e.target || e.target.tagName !== 'SCRIPT' || got < 0) return;
+      got++;
+      bar.style.transform = 'scaleX(' + Math.min(0.4, 0.04 + got * 0.009) + ')';
+    }, true);
+    document.addEventListener('DOMContentLoaded', function () { got = -1; });
+  })();
+</script>
 
 <script>
 /* ---- vendor/three.min.js ---- */
@@ -5862,13 +5913,18 @@ window.CS = window.CS || {};
      normal pointed straight out of it -- so the faces stay flat, the edges
      are genuinely curved, and the shading across them is smooth. */
   var geoCache = {};
-  var STEPS = 3;                               // grid lines per rounded edge
+  /* Grid lines per rounded edge. The normals are smooth whatever the count, so
+     a small edge looks just as round with one as with three -- and costs a
+     fifth of the triangles, which for the dining room's nine hundred wall
+     stones is the difference between a light room and a very heavy one. */
+  function stepsFor(r) { return r < 0.09 ? 1 : 2; }
 
   function roundedBox(w, h, d, r, long) {
     var key = 'b' + w.toFixed(3) + ',' + h.toFixed(3) + ',' + d.toFixed(3) + ',' + r.toFixed(3) + (long ? 'l' : '');
     if (geoCache[key]) return geoCache[key];
     var hw = w / 2, hh = h / 2, hd = d / 2;
     r = Math.max(0, Math.min(r, hw * 0.999, hh * 0.999, hd * 0.999));
+    var STEPS = stepsFor(r);
     // `long`: extra divisions down the middle, so scenery can bend (see warp)
     function mid(l) { return long ? Math.max(1, Math.min(8, Math.round(l / 0.7))) : 1; }
     var geo = new THREE.BoxGeometry(w, h, d, STEPS * 2 + mid(w), STEPS * 2 + mid(h), STEPS * 2 + mid(d));
@@ -5898,6 +5954,18 @@ window.CS = window.CS || {};
       }
       pos.setXYZ(k, p[0], p[1], p[2]);
     }
+    /* The patterns were painted to suit a mapping that gives each rounded edge
+       three shares of the picture and each division between them one, so keep
+       to that however few lines the edge is really drawn with. */
+    var uv = geo.attributes.uv, at = 0;
+    function share(i, l) {
+      var m = mid(l), S = STEPS * 2 + m, e = 3 / STEPS;
+      return (i <= STEPS ? i * e : i >= S - STEPS ? 6 + m - (S - i) * e : 3 + i - STEPS) / (6 + m);
+    }
+    [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]].forEach(function (f) {
+      var nx = STEPS * 2 + mid(f[0]), ny = STEPS * 2 + mid(f[1]);
+      for (var y = 0; y <= ny; y++) for (var x = 0; x <= nx; x++) uv.setXY(at++, share(x, f[0]), 1 - share(y, f[1]));
+    });
     geoCache[key] = geo;
     return geo;
   }
@@ -5918,7 +5986,9 @@ window.CS = window.CS || {};
 
   /* An ellipsoid with radii rx, ry, rz. */
   CS.ball = function (rx, ry, rz, m, x, y, z) {
-    var g = cached('s', function () { return new THREE.SphereGeometry(1, 24, 16); });
+    // an eye or a crumb does not need the facets a belly does
+    var R = Math.max(rx, ry, rz), a = R < 0.05 ? 14 : R < 0.13 ? 18 : 24, b = R < 0.05 ? 10 : R < 0.13 ? 12 : 16;
+    var g = cached('s' + a, function () { return new THREE.SphereGeometry(1, a, b); });
     var mesh = finishMesh(new THREE.Mesh(g, toMat(m)), x, y, z);
     mesh.scale.set(rx, ry, rz);
     return mesh;
@@ -5941,9 +6011,9 @@ window.CS = window.CS || {};
     var P = [], N = [], U = [], I = [], slope = Math.atan2(rb - rt, h), hh = h / 2;
     var et = tip ? rt * 0.96 : Math.min(rt * 0.34, h * 0.36, 0.09), eb = Math.min(rb * 0.34, h * 0.3, 0.09), rows = [];      // [r, y, angle up, cap?]
     rows.push([0, hh, 1.5708, 1], [rt - et, hh, 1.5708, 1]);
-    var k, a, lo = -1.5708, cs = Math.cos(slope), sn = Math.sin(slope);
-    for (k = 0; k <= 3; k++) { a = 1.5708 + (slope - 1.5708) * k / 3; rows.push([rt - et + Math.cos(a) * et, hh - et + Math.sin(a) * et, a, 0]); }
-    for (k = 0; k <= 3; k++) { a = slope + (lo - slope) * k / 3; rows.push([rb - eb + Math.cos(a) * eb, -hh + eb + Math.sin(a) * eb, a, 0]); }
+    var k, a, lo = -1.5708, E = Math.max(rt, rb) < 0.2 ? 2 : 3;      // facets round each rim
+    for (k = 0; k <= E; k++) { a = 1.5708 + (slope - 1.5708) * k / E; rows.push([rt - et + Math.cos(a) * et, hh - et + Math.sin(a) * et, a, 0]); }
+    for (k = 0; k <= E; k++) { a = slope + (lo - slope) * k / E; rows.push([rb - eb + Math.cos(a) * eb, -hh + eb + Math.sin(a) * eb, a, 0]); }
     rows.push([rb - eb, -hh, lo, -1], [0, -hh, lo, -1]);
     rows.forEach(function (w, j) {
       var ca = Math.cos(w[2]), sa = Math.sin(w[2]), R = w[3] > 0 ? rt : rb;
@@ -5977,7 +6047,7 @@ window.CS = window.CS || {};
   /* A ring, or an arc of one: TorusGeometry(R, tube, ..., arc). */
   CS.torus = function (R, tube, arc, m, x, y, z) {
     var key = 't' + R.toFixed(3) + ',' + tube.toFixed(3) + ',' + (arc || 6.2832).toFixed(3);
-    var g = cached(key, function () { return new THREE.TorusGeometry(R, tube, 10, 28, arc || Math.PI * 2); });
+    var g = cached(key, function () { return new THREE.TorusGeometry(R, tube, tube < 0.05 ? 8 : 10, 28, arc || Math.PI * 2); });
     return finishMesh(new THREE.Mesh(g, toMat(m)), x, y, z);
   };
 
@@ -5999,9 +6069,17 @@ window.CS = window.CS || {};
   }
 
   CS.merge = function (meshes, material) {
-    var pos = [], nor = [], uv = [], col = [], idx = [], base = 0;
-    var surf = material && material.userData.surf ? [] : null;      // what each piece is made of, see nature.js
-    var v = new THREE.Vector3(), n = new THREE.Vector3(), nm = new THREE.Matrix3();
+    // Sized up front and written straight into typed arrays: an island is a
+    // million-odd numbers, and this is most of what a loading screen waits for.
+    var nv = 0, ni = 0;
+    meshes.forEach(function (m) {
+      var g = m.geometry, n = g.attributes.position.count;
+      nv += n; ni += g.index ? g.index.count : n;
+    });
+    var pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Float32Array(nv * 3);
+    var idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), base = 0, w = 0;
+    var surf = material && material.userData.surf ? new Float32Array(nv * 4) : null;      // what each piece is made of, see nature.js
+    var v = new THREE.Vector3(), nm = new THREE.Matrix3();
     var white = new THREE.Color(1, 1, 1);
     meshes.forEach(function (m) {
       m.updateMatrix();
@@ -6010,35 +6088,45 @@ window.CS = window.CS || {};
       var C = g.attributes.color;            // an already-merged piece keeps its tints
       var c = m.userData.tint || white;
       var A = surf && g.attributes.aL, ls = m.userData.ls || m.scale, sw = m.userData.sw || 0, off = m.userData.off || 0, kind = m.userData.k || 0;
-      for (var i = 0; i < P.count; i++) {
-        v.fromBufferAttribute(P, i).applyMatrix4(m.matrix);
-        if (m.userData.warp) warp(v, m.userData.warp);
-        n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
-        pos.push(v.x, v.y, v.z);
-        nor.push(n.x, n.y, n.z);
-        uv.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0);
-        if (C) col.push(C.getX(i) * c.r, C.getY(i) * c.g, C.getZ(i) * c.b);
-        else col.push(c.r, c.g, c.b);
-        if (A) surf.push(A.getX(i), A.getY(i), A.getZ(i), A.getW(i));
-        else if (surf) {
-          var lx = P.getX(i) * ls.x, ly = P.getY(i) * ls.y + off, lz = P.getZ(i) * ls.z;
-          if (sw === 1) surf.push(ly, lx, lz, kind); else if (sw === 2) surf.push(lx, lz, ly, kind); else surf.push(lx, ly, lz, kind);
+      var e = m.matrix.elements, f = nm.elements, bend = m.userData.warp, n = P.count;
+      var p = P.array, q = N.array, u = U && U.array, k = C && C.array, ks = C && C.itemSize;
+      for (var i = 0; i < n; i++) {
+        var o = base + i, o3 = o * 3, i3 = i * 3, x = p[i3], y = p[i3 + 1], z = p[i3 + 2];
+        v.x = e[0] * x + e[4] * y + e[8] * z + e[12];
+        v.y = e[1] * x + e[5] * y + e[9] * z + e[13];
+        v.z = e[2] * x + e[6] * y + e[10] * z + e[14];
+        if (bend) warp(v, bend);
+        pos[o3] = v.x; pos[o3 + 1] = v.y; pos[o3 + 2] = v.z;
+        var a = q[i3], b = q[i3 + 1], d = q[i3 + 2];
+        var nx = f[0] * a + f[3] * b + f[6] * d, ny = f[1] * a + f[4] * b + f[7] * d, nz = f[2] * a + f[5] * b + f[8] * d;
+        var l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+        nor[o3] = nx / l; nor[o3 + 1] = ny / l; nor[o3 + 2] = nz / l;
+        if (u) { uv[o * 2] = u[i * 2]; uv[o * 2 + 1] = u[i * 2 + 1]; }
+        if (k) { col[o3] = k[i * ks] * c.r; col[o3 + 1] = k[i * ks + 1] * c.g; col[o3 + 2] = k[i * ks + 2] * c.b; }
+        else { col[o3] = c.r; col[o3 + 1] = c.g; col[o3 + 2] = c.b; }
+        if (surf) {
+          var s = o * 4;
+          if (A) { surf[s] = A.getX(i); surf[s + 1] = A.getY(i); surf[s + 2] = A.getZ(i); surf[s + 3] = A.getW(i); }
+          else {
+            var lx = x * ls.x, ly = y * ls.y + off, lz = z * ls.z;
+            surf[s] = sw === 1 ? ly : lx; surf[s + 1] = sw === 1 ? lx : sw === 2 ? lz : ly; surf[s + 2] = sw === 2 ? ly : lz; surf[s + 3] = kind;
+          }
         }
       }
       if (g.index) {
-        for (var j = 0; j < g.index.count; j++) idx.push(g.index.getX(j) + base);
+        for (var j = 0, ix = g.index.array, nj = g.index.count; j < nj; j++) idx[w++] = ix[j] + base;
       } else {
-        for (var k = 0; k < P.count; k++) idx.push(k + base);
+        for (var h = 0; h < n; h++) idx[w++] = h + base;
       }
-      base += P.count;
+      base += n;
     });
     var geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    if (surf) geo.setAttribute('aL', new THREE.Float32BufferAttribute(surf, 4));
-    geo.setIndex(idx);
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    if (surf) geo.setAttribute('aL', new THREE.BufferAttribute(surf, 4));
+    geo.setIndex(new THREE.BufferAttribute(idx, 1));
     geo.computeBoundingSphere();
     return finishMesh(new THREE.Mesh(geo, material), 0, 0, 0);
   };
@@ -9946,6 +10034,91 @@ window.CS = window.CS || {};
 
 </script>
 <script>
+/* ---- src/pace.js ---- */
+/* Keeping the game smooth on whatever it is running on.
+
+   Two jobs. First, not everything needs drawing every frame: the shadows and
+   the floor's reflection are each a second look at the whole scene, and at
+   thirty a second nobody can tell, so they take turns. Second, watch how long
+   frames really take, and if this machine cannot keep up, quietly give up the
+   dearest things first -- the reflection, then a little sharpness -- until it
+   can. A screen that simply runs at thirty is spotted and left alone. */
+window.CS = window.CS || {};
+(function (CS) {
+  'use strict';
+
+  // each rung is a cheaper way to draw the same kitchen
+  var RUNGS = [
+    { mirror: true, hz: 30, res: 1 },
+    { mirror: false, hz: 30, res: 1 },
+    { mirror: false, hz: 20, res: 0.85 },
+    { mirror: false, hz: 15, res: 0.7 },
+    { mirror: false, hz: 12, res: 0.6 }
+  ];
+  var SAMPLE = 45;              // frames looked at before deciding anything
+  var SLOW = 21, FINE = 17.6;   // milliseconds a frame
+
+  var top = 0, rung = 0, apply = null;
+  var times = [], settle = 0, locked = false, before = 0, from = 0, goodFor = 0, tries = 0;
+  var shadowAt = -1e9, mirrorAt = -1e9;
+
+  function go(n) { rung = n; times.length = 0; settle = 20; goodFor = 0; apply(RUNGS[n]); }
+
+  function judge(ms) {
+    if (ms > SLOW) {
+      goodFor = 0;
+      if (rung < RUNGS.length - 1) {
+        if (!before) { before = ms; from = rung; }
+        go(rung + 1);
+      } else {
+        // all the way down and no better for it: it was never the drawing
+        // (a battery saver, a 30Hz screen), so put the good looks back
+        locked = true;
+        if (before && ms > before * 0.88) go(from);
+      }
+      return;
+    }
+    before = 0;
+    goodFor += ms * SAMPLE;
+    // a passing hiccup should not cost the whole day its looks
+    if (rung > top && ms < FINE && goodFor > 30000 && tries < 2) { tries++; go(rung - 1); }
+  }
+
+  CS.pace = {
+    /* `first` is the best rung this device should ever try; fn(rung) puts
+       one into effect. */
+    init: function (first, fn) { top = first; apply = fn; go(first); },
+    rung: function () { return rung; },
+
+    /* Tell it how long the last frame took, on screens that are drawn flat out. */
+    note: function (ms) {
+      if (locked || !apply || ms > 250) return;          // a hidden tab or a loading pause is not a slow frame
+      if (settle > 0) { settle--; return; }
+      times.push(ms);
+      if (times.length < SAMPLE) return;
+      var mid = times.sort(function (a, b) { return a - b; })[SAMPLE >> 1];
+      times = [];
+      judge(mid);
+    },
+
+    /* Is it time to redraw the shadows / the reflection? Never both at once. */
+    shadows: function (now) {
+      if (now - shadowAt < 1000 / RUNGS[rung].hz - 4) return false;
+      shadowAt = now;
+      return true;
+    },
+    mirror: function (now, busy) {
+      if (now - mirrorAt < (busy ? 60 : 29)) return false;
+      mirrorAt = now;
+      return true;
+    },
+    /* Something was just rebuilt, so the last picture of it is no good. */
+    stale: function () { shadowAt = mirrorAt = -1e9; }
+  };
+})(window.CS);
+
+</script>
+<script>
 /* ---- src/dining.js ---- */
 /* The dining room: everything you buy for the front of house.
 
@@ -11419,7 +11592,7 @@ window.CS = window.CS || {};
 
     function get() {
       if (pool.length) return pool.pop();
-      var m = CS.ball(1, 1, 1, CS.mat({ color: 0xffffff, basic: true }));
+      var m = CS.ball(0.04, 0.04, 0.04, CS.mat({ color: 0xffffff, basic: true }));      // scaled as it is spawned
       m.castShadow = false; m.receiveShadow = false;
       root.add(m);
       return m;
@@ -15588,6 +15761,18 @@ window.CS = window.CS || {};
     },
 
     setHudVisible: function (v) { el.hud.style.display = v ? '' : 'none'; },
+    /* The loading screen: how far along (0..1) and what is being done. The
+       page itself fills the first stretch as the files arrive. */
+    progress: function (k, label) {
+      var b = document.getElementById('loadBar'), t = document.getElementById('loadText');
+      if (b) b.style.transform = 'scaleX(' + k + ')';
+      if (t && label) t.textContent = label + '\u2026';
+    },
+    showLoading: function (label) {
+      el.loading.classList.add('brief');          // no bar: there is only the one wait
+      CS.ui.progress(1, label);
+      el.loading.classList.remove('hidden');
+    },
     hideLoading: function () { el.loading.classList.add('hidden'); },
     setMuteLabel: function (m) { el.btnMute.textContent = 'SOUND: ' + (m ? 'OFF' : 'ON'); },
     setPixLabel: function (n) { el.btnPix.textContent = 'PIXEL: ' + n + 'X'; },
@@ -19505,6 +19690,9 @@ window.CS = window.CS || {};
     debug: function () { return { reach: reach, zoom: zoom, farK: farK, farX: farX, farZ: farZ, P: P, isles: isles, plates: plates, eggs: eggs, chests: chests, folk: folk, floor: floor, water: water, blocked: blocked, clear: clear, crossing: crossing, span: span, place: place, trip: function () { return trip; }, aim: function () { return aim; }, look: function (y, p) { camYaw = y; if (p != null) tilt = p; dragT = -9; }, near: function () { return near; } }; },
 
     /* a: { cook(n), shop(), menu(), story(i), arrive(i) } */
+    /* It is a big drawing, so it is made the first time it is wanted. */
+    ready: function () { return built; },
+    warm: function () { build(); },
     show: function (a) {
       build(); dom();
       act = a;
@@ -19997,7 +20185,7 @@ window.CS = window.CS || {};
   var renderer, scene, camera, clock;
   var world, stations, chef, heldMesh = null, highlight, chefShadow;
   var camTarget = new THREE.Vector3(0, 0.6, -1.5);
-  var pixelStep = 2;
+  var pixelStep = 2, sharp = 1;       // `sharp` drops below 1 on a machine that cannot keep up, see pace.js
 
   var keys = {}, mouse = new THREE.Vector2(), raycaster = new THREE.Raycaster();
   var pendingClick = null;
@@ -20110,7 +20298,9 @@ window.CS = window.CS || {};
   /* ------------------------------------------------------------- helpers */
   function setPixelStep(n) {
     pixelStep = n;
-    renderer.setPixelRatio(1 / n);
+    renderer.setPixelRatio(sharp / n);
+    // chunky pixels are for when they were asked for; a softened picture is scaled smoothly
+    renderer.domElement.style.imageRendering = n === 1 && sharp < 1 ? 'auto' : '';
     var vp = CS.platform.size();
     renderer.setSize(vp.w, vp.h);
     CS.ui.setPixLabel(n);
@@ -21016,6 +21206,7 @@ window.CS = window.CS || {};
     stations = world.stations;
     stations.forEach(function (st) { st.group.userData.station = st; });
     CS.grounds.sync();          // a wing you just bought clears its garden
+    CS.pace.stale();
     S.target = null;
     CS.staff.clear();
     CS.bosses.clear();
@@ -21039,7 +21230,14 @@ window.CS = window.CS || {};
      clouds lift off the one after. Any plate already open can be cooked again
      as often as you like, and the money from it is just as good. */
   function openMap() {
+    if (!CS.worldmap.ready()) {          // the first look at it takes a moment to draw up
+      S.phase = 'story';
+      CS.ui.hideScreen();
+      curtain('UNROLLING THE MAP', function () { CS.worldmap.warm(); openMap(); });
+      return;
+    }
     S.phase = 'map';
+    CS.pace.stale();
     CS.tutorial.stop();
     CS.touch.release();
     CS.bosses.clear();
@@ -21051,7 +21249,10 @@ window.CS = window.CS || {};
     CS.audio.setWorld(CS.worldIndexOf(CS.econ.state.at));
     CS.audio.startMusic('calm');
     CS.worldmap.show({
-      cook: function (n) { leaveMap(); CS.econ.save(); moveTo(CS.worldIndexOf(n)); rebuildKitchen(); showIntro(n); },
+      cook: function (n) {
+        leaveMap(); CS.econ.save();
+        curtain('SETTING UP THE KITCHEN', function () { moveTo(CS.worldIndexOf(n)); rebuildKitchen(); showIntro(n); });
+      },
       shop: function () { leaveMap(); moveTo(CS.worldIndexOf(CS.econ.state.at)); openShop(); },
       menu: function () { leaveMap(); CS.econ.save(); quitRun(); },
       arrive: function (i) { leaveMap(); tell('arrive', i, openMap); },
@@ -21066,6 +21267,24 @@ window.CS = window.CS || {};
     });
   }
   function leaveMap() { CS.worldmap.hide(); S.phase = 'story'; }
+
+  /* Do something slow behind the loading screen: put it up, let it be seen,
+     do the work, and lift it once the first frame of the result is drawn. */
+  function curtain(label, work) {
+    CS.touch.release();
+    CS.ui.showLoading(label);
+    nextPaint(function () {
+      try { work(); } finally { nextPaint(function () { CS.ui.hideLoading(); }); }
+    });
+  }
+  /* After the browser has had a chance to paint. A hidden tab never gets an
+     animation frame, so do not wait on one for ever. */
+  function nextPaint(fn) {
+    var done = false;
+    function once() { if (done) return; done = true; fn(); }
+    requestAnimationFrame(function () { setTimeout(once, 0); });
+    setTimeout(once, 120);
+  }
 
   /* Play one of the story's scenes, then carry on with `next`. */
   function tell(what, i, next) {
@@ -21507,8 +21726,17 @@ window.CS = window.CS || {};
     return x || y ? [x, y] : [touchX, touchY];
   }
 
+  /* Screens where nothing is being steered do not need drawing flat out. */
+  var CALM = { menu: 1, shop: 1, editor: 1, pause: 1, over: 1 };
+  var lastFrame = 0;
+
   function loop() {
     requestAnimationFrame(loop);
+    var now = performance.now(), gap = now - lastFrame;
+    // half speed behind a card; and a 120Hz phone is only made hot by 120
+    if (gap < (CALM[S.phase] ? 29 : CS.platform.mobile ? 10 : 0)) return;
+    lastFrame = now;
+    if (S.phase === 'play' || S.phase === 'map') CS.pace.note(gap);
     // Self-healing viewport: Telegram expands the webview after load, and a
     // backgrounded tab reports 0x0, so re-fit whenever the size really changes.
     var vp = CS.platform.size();
@@ -21523,12 +21751,17 @@ window.CS = window.CS || {};
     if (S.phase === 'map') {
       var m = steer();
       CS.worldmap.update(dt, m[0], m[1], CS.platform.size(), !!keys[' ']);
-      if (S.phase === 'map') renderer.render(CS.worldmap.scene(), CS.worldmap.camera());
+      if (S.phase === 'map') {
+        renderer.shadowMap.autoUpdate = CS.pace.shadows(now);
+        renderer.render(CS.worldmap.scene(), CS.worldmap.camera());
+      }
       return;
     }
     update(dt);
     if (inspect.obj) inspect.obj.rotation.y += dt * 0.7;
-    CS.mirror.render(renderer, scene, camera);
+    var fresh = CS.pace.shadows(now);
+    if (CS.pace.mirror(now, fresh)) CS.mirror.render(renderer, scene, camera);
+    renderer.shadowMap.autoUpdate = fresh;
     renderer.render(scene, camera);
     peekThrough(dt);
     CS.tutorial.update(dt);
@@ -21570,7 +21803,26 @@ window.CS = window.CS || {};
   }
 
   /* ------------------------------------------------------------- startup */
+  /* Built in stages with a breath between each, so the loading screen can
+     move along instead of the whole page freezing until it is all done. */
   function init() {
+    var stages = [
+      [0.45, 'LIGHTING THE STOVES', setStage],
+      [0.55, 'BUILDING THE KITCHEN', setKitchen],
+      [0.72, 'PLANTING THE ISLAND', setIsland],
+      [0.88, 'WAKING BISCUIT', setChef],
+      [0.96, 'TYING APRON STRINGS', firstLook]
+    ];
+    (function next() {
+      var s = stages.shift();
+      if (!s) { opened(); return; }
+      CS.ui.progress(s[0], s[1]);
+      nextPaint(function () { try { s[2](); next(); } catch (err) { failed(err); } });
+    })();
+  }
+
+  var lowSpec = false;
+  function setStage() {
     var host = document.getElementById('app');
     renderer = new THREE.WebGLRenderer({ antialias: !CS.platform.mobile, powerPreference: 'high-performance' });
     // Colour-managed and tone-mapped: every colour is authored in sRGB and
@@ -21579,7 +21831,7 @@ window.CS = window.CS || {};
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.92;
-    var lowSpec = CS.platform.mobile;
+    lowSpec = CS.platform.mobile;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = lowSpec ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     renderer.setClearColor(0x2a2638);
@@ -21592,6 +21844,9 @@ window.CS = window.CS || {};
     camera.layers.enable(1);      // layer 1 is "seen, but not in the floor": see mirror.js
     clock = new THREE.Clock();
 
+  }
+
+  function setKitchen() {
     // The save has to land before the world is built: it is what decides how
     // big the kitchen is and where everything in it stands.
     CS.econ.load();
@@ -21608,9 +21863,14 @@ window.CS = window.CS || {};
     CS.orders.init(scene);
     CS.staff.init(scene);
     CS.bosses.init(scene, { lowSpec: lowSpec });
+  }
+
+  function setIsland() {
     // the island outside: put up again only when the shop moves, see moveTo()
     CS.grounds.build(scene, { lowSpec: lowSpec });
+  }
 
+  function setChef() {
     chef = CS.models.chef();
     chef.group.scale.setScalar(1.25);
     scene.add(chef.group);
@@ -21622,7 +21882,6 @@ window.CS = window.CS || {};
     highlight.visible = false;
     scene.add(highlight);
 
-    CS.ui.init();
     initInspect();
     CS.ui.setMuteLabel(false);
     bindInput();
@@ -21631,6 +21890,11 @@ window.CS = window.CS || {};
     // resolution like the desktop; PIXEL in the pause menu still backs it off
     // for a phone that cannot keep up.
     setPixelStep(1);
+    var polished = CS.mirror.enabled();
+    CS.pace.init(polished ? 0 : 1, function (r) {
+      CS.mirror.setEnabled(polished && r.mirror);
+      if (sharp !== r.res) { sharp = r.res; setPixelStep(pixelStep); }
+    });
     onResize();
     placePlayer(CS.SPAWN.col, CS.SPAWN.row);
     refreshHeld();
@@ -21645,7 +21909,16 @@ window.CS = window.CS || {};
     S.n = CS.econ.state.at;
     S.level = CS.levelFor(S.n);
     CS.ui.setLevel(S.level);
+  }
 
+  /* Draw it all once out of sight, so the graphics card has its programs and
+     pictures ready before anybody is looking. */
+  function firstLook() {
+    update(0);
+    renderer.render(scene, camera);
+  }
+
+  function opened() {
     CS.ui.hideLoading();
     // a shop worth carrying on is one that has actually traded
     var saved = CS.econ.state.career.days > 0 ? CS.econ.state : null;
@@ -21703,17 +21976,20 @@ window.CS = window.CS || {};
     debug: function () { return { scene: scene, camera: camera, chef: chef, player: P, cams: CAMS, view: V }; }
   };
 
+  function failed(err) {
+    document.getElementById('loading').innerHTML =
+      '<div style="max-width:600px;text-align:center;line-height:1.8">COULD NOT START<br><br>' +
+      String(err && err.message ? err.message : err) + '</div>';
+    document.getElementById('loading').classList.remove('hidden');
+    throw err;
+  }
+
   window.addEventListener('DOMContentLoaded', function () {
     try {
       CS.platform.init();
+      CS.ui.init();
       init();
-    } catch (err) {
-      document.getElementById('loading').innerHTML =
-        '<div style="max-width:600px;text-align:center;line-height:1.8">COULD NOT START<br><br>' +
-        String(err && err.message ? err.message : err) + '</div>';
-      document.getElementById('loading').classList.remove('hidden');
-      throw err;
-    }
+    } catch (err) { failed(err); }
   });
 })(window.CS);
 

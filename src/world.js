@@ -968,7 +968,7 @@ window.CS = window.CS || {};
 
     function get() {
       if (pool.length) return pool.pop();
-      var m = CS.ball(1, 1, 1, CS.mat({ color: 0xffffff, basic: true }));
+      var m = CS.ball(0.04, 0.04, 0.04, CS.mat({ color: 0xffffff, basic: true }));      // scaled as it is spawned
       m.castShadow = false; m.receiveShadow = false;
       root.add(m);
       return m;

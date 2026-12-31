@@ -11,10 +11,12 @@
 <!-- The Telegram Mini App SDK, loaded the way Telegram asks: in the head,
      before anything else, so ready(), expand() and requestFullscreen() can run
      the moment the page opens instead of seconds later. Written in only when
-     served over http(s): opened straight off the filesystem the game makes no
-     network requests at all. -->
+     Telegram is what opened us (it says so in the address), because everyone
+     else would sit looking at a blank page until it arrived; platform.js still
+     fetches it in the background for them, in case. Opened straight off the
+     filesystem the game makes no network requests at all. -->
 <script>
-  if (location.protocol !== 'file:') {
+  if (location.protocol !== 'file:' && (/tgWebApp/.test(location.href) || window.TelegramWebviewProxy)) {
     document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script>');
   }
 </script>
@@ -402,8 +404,23 @@
   .scoreline{display:flex;justify-content:space-between;font-size:13px;padding:5px 2px;border-bottom:2px dashed #b8862e66;}
   .scoreline span:last-child{color:var(--gold);}
   .rank{font-size:40px;color:var(--gold);text-shadow:3px 3px 0 #14203d;margin:10px 0 2px;}
-  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#1a1d2e;z-index:40;font-size:13px;color:var(--gold);}
-  #loading.hidden{display:none;}
+  /* The loading screen: Biscuit asleep on a cloud under the stars. Everything
+     that moves is a transform or an opacity, so it keeps moving even while
+     the page behind it is busy building the kitchen. */
+  #loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:40;
+    background:radial-gradient(ellipse at 50% 38%,#5a4a8c 0%,#33345f 45%,#1a1d2e 100%);font-size:13px;color:var(--gold);transition:opacity .35s,visibility .35s;}
+  #loading.hidden{opacity:0;visibility:hidden;pointer-events:none;}
+  #loading svg{width:min(56vw,230px);height:auto;overflow:visible;}
+  #loading .t{font-size:24px;letter-spacing:3px;color:var(--cream);text-shadow:0 3px 0 #14203d;}
+  #loading .track{width:min(64vw,260px);height:12px;border-radius:8px;overflow:hidden;background:#14203d;border:2px solid #c9a04a;}
+  #loadBar{height:100%;background:linear-gradient(180deg,#ffe08a,#f2a93e);transform:scaleX(.04);transform-origin:0 50%;transition:transform .3s ease-out;}
+  #loading.brief .track{visibility:hidden;}
+  #loading .bob{animation:lbob 2.6s ease-in-out infinite;will-change:transform;}
+  #loading .star{animation:ltwinkle 2.2s ease-in-out infinite;will-change:opacity;}
+  #loading .star.b{animation-delay:-.8s;} #loading .star.c{animation-delay:-1.5s;}
+  @keyframes lbob{50%{transform:translateY(-7px);}}
+  @keyframes ltwinkle{50%{opacity:.25;}}
+  @media (prefers-reduced-motion:reduce){#loading .bob,#loading .star{animation:none;}}
 
   /* ---------------------------------------------------- touch controls ---- */
   #touch{display:none;}
@@ -834,7 +851,41 @@
 
 <div id="toasts"></div>
 <div id="screen"></div>
-<div id="loading">HEATING THE FRYERS…</div>
+<div id="loading" role="status">
+  <svg viewBox="0 0 200 150" aria-hidden="true">
+    <g fill="#ffe9a8">
+      <path class="star" d="M28 34l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+      <path class="star b" d="M172 22l2.5 7 7 2.5-7 2.5-2.5 7-2.5-7-7-2.5 7-2.5z"/>
+      <path class="star c" d="M158 70l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
+    </g>
+    <g class="bob">
+      <path d="M74 44c-12-2-15-19-1-23 3-13 23-16 29-6 11-6 26 3 22 14 8 5 4 15-5 15z" fill="#fffaf0"/>
+      <path d="M74 42h46v11q-23 7-46 0z" fill="#3f62ad"/>
+      <path d="M97 50c30 0 45 21 45 43 0 21-19 31-45 31s-45-10-45-31c0-22 15-43 45-43z" fill="#ffcf3a"/>
+      <path d="M56 88c-9 5-10 16-3 22 9-1 14-9 13-18zM138 88c9 5 10 16 3 22-9-1-14-9-13-18z" fill="#f5b92e"/>
+      <path d="M73 79q7 7 14 0M107 79q7 7 14 0" fill="none" stroke="#4a2f20" stroke-width="3.2" stroke-linecap="round"/>
+      <path d="M90 85q7-5 14 0-2 9-7 9t-7-9z" fill="#f59a3c"/>
+      <ellipse cx="72" cy="91" rx="7" ry="4.5" fill="#ff9d8a" opacity=".65"/><ellipse cx="122" cy="91" rx="7" ry="4.5" fill="#ff9d8a" opacity=".65"/>
+      <path d="M74 103q23 9 46 0l3 19q-26 7-52 0z" fill="#fffaf0"/>
+    </g>
+    <path d="M30 140c-17 0-17-22 0-22 2-14 25-16 31-5 9-9 29-8 34 3 9-10 31-8 35 3 9-6 25-2 26 8 18-2 20 13 4 13z" fill="#e9e4ff"/>
+  </svg>
+  <div class="t">CHICKEN SANDY</div>
+  <div class="track"><div id="loadBar"></div></div>
+  <div id="loadText">HEATING THE FRYERS…</div>
+</div>
+<script>
+  /* The first stretch of the bar is the files arriving. */
+  (function () {
+    var got = 0, bar = document.getElementById('loadBar');
+    document.addEventListener('load', function (e) {
+      if (!e.target || e.target.tagName !== 'SCRIPT' || got < 0) return;
+      got++;
+      bar.style.transform = 'scaleX(' + Math.min(0.4, 0.04 + got * 0.009) + ')';
+    }, true);
+    document.addEventListener('DOMContentLoaded', function () { got = -1; });
+  })();
+</script>
 
 <script src="./vendor/three.min.js"></script>
 <script src="./src/platform.js"></script>
@@ -856,6 +907,7 @@
 <script src="./src/life.js"></script>
 <script src="./src/folk.js"></script>
 <script src="./src/mirror.js"></script>
+<script src="./src/pace.js"></script>
 <script src="./src/dining.js"></script>
 <script src="./src/world.js"></script>
 <script src="./src/interact.js"></script>
