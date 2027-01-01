@@ -622,10 +622,8 @@ window.CS = window.CS || {};
           b.cone(0.16, 0.42, hex, cx, 0.7, cz, { seg: 6 });
           b.ball(0.09, 0.09, 0.09, open ? 0xfff2b0 : 0xc0c0cc, cx, 0.95, cz);
         }
-      } else if (open) {                           // a sandwich
-        b.cyl(0.4, 0.38, 0.12, 0xc98f42, 0, 0.2, 0, { seg: 16 });
-        b.cyl(0.46, 0.46, 0.06, 0x6fbf3a, 0, 0.27, 0, { seg: 10 });
-        b.ball(0.4, 0.2, 0.4, 0xd9a35a, 0, 0.36, 0);
+      } else if (open) {                           // a sandwich, grander at every stop
+        p.tall = CS.scenery.snack(b, CS.worldOf(n).id, CS.spotOf(n), 0.145);
       } else {                                     // a padlock
         b.box(0.46, 0.36, 0.2, 0x6a6a78, 0, 0.34, 0);
         b.ring(0.15, 0.05, Math.PI, 0x6a6a78, 0, 0.5, 0);
@@ -1648,10 +1646,13 @@ window.CS = window.CS || {};
       // a tall light stands on the newest plate, and a pin bounces over it
       var rp = plates[st.reached].at, off = Math.hypot(rp.x - P.x, rp.z - P.z);
       pin.visible = !reveal && off > 1.2;
-      pin.position.set(rp.x, rp.y + 1.9 + Math.abs(Math.sin(t * 3)) * 0.35, rp.z); pin.rotation.y = t * 2; pin.scale.setScalar(CS.lerp(0.62, 2.6, ease(zoomK)));
+      pin.position.set(rp.x, rp.y + Math.max(1.9, (plates[st.reached].tall || 0) + 0.75) + Math.abs(Math.sin(t * 3)) * 0.35, rp.z); pin.rotation.y = t * 2; pin.scale.setScalar(CS.lerp(0.62, 2.6, ease(zoomK)));
       beam.visible = pin.visible && zoomK < 0.5; beam.position.set(rp.x, rp.y, rp.z); beam.rotation.y = camYaw; beam.material.opacity = (0.72 + Math.sin(t * 2.4) * 0.12) * CS.clamp((off - 1) / 4, 0, 1);
-      for (n = 1; n <= CS.LEVEL_COUNT; n++) plates[n].top.visible = zoomK > 0.3 || Math.hypot(plates[n].at.x - P.x, plates[n].at.z - P.z) > 1.1 || P.y - plates[n].at.y > 1.4;
-      for (n = 1; n <= CS.LEVEL_COUNT; n++) if (plates[n].star) { var sk = CS.lerp(0.5, 1, zoomK); plates[n].star.scale.set(1.8 * sk, 0.6 * sk, 1); plates[n].star.position.y = (CS.isBossLevel(n) ? 1.45 : 0.75) + zoomK * 0.35; }
+      for (n = 1; n <= CS.LEVEL_COUNT; n++) {
+        var pd = Math.hypot(plates[n].at.x - P.x, plates[n].at.z - P.z);      // off the plate for Biscuit, and not drawn once the haze has it
+        plates[n].top.visible = zoomK > 0.02 || !!reveal || !!trip || pd < 75 && (pd > 1.1 || P.y - plates[n].at.y > 1.4);
+      }
+      for (n = 1; n <= CS.LEVEL_COUNT; n++) if (plates[n].star) { var sk = CS.lerp(0.5, 1, zoomK); plates[n].star.scale.set(1.8 * sk, 0.6 * sk, 1); plates[n].star.position.y = (CS.isBossLevel(n) ? 1.45 : plates[n].tall + 0.2) + zoomK * 0.35; }
       folk.forEach(function (f) { stroll(f, dt); });
       gather(dt);
 
