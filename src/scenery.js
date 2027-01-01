@@ -37,9 +37,9 @@ window.CS = window.CS || {};
   function geo(key, make) { return geos[key] || (geos[key] = make()); }
   function wob(x, y, z, s) { return Math.sin(x * 3.1 + s) * Math.sin(y * 2.7 + s * 1.7) * 0.5 + Math.sin(z * 3.7 + x * 1.9 + s * 2.3) * 0.32 + Math.sin(x * 7.3 + y * 6.1 + z * 5.7 + s) * 0.18; }
   /* A boulder: a ball with its sides knocked off and its surface roughed up. */
-  function lumpGeo(v) {
-    return geo('lump' + v, function () {
-      var g = new THREE.SphereGeometry(1, 26, 18), p = g.attributes.position, q = new THREE.Vector3(), cuts = [];
+  function lumpGeo(v, small) {
+    return geo('lump' + v + (small ? 's' : ''), function () {
+      var g = small ? new THREE.SphereGeometry(1, 15, 10) : new THREE.SphereGeometry(1, 26, 18), p = g.attributes.position, q = new THREE.Vector3(), cuts = [];
       for (var k = 0; k < 9; k++) cuts.push(new THREE.Vector3(hash(v * 9 + k) - 0.5, hash(v * 5 + k * 3) - 0.35, hash(v * 7 + k * 5) - 0.5).normalize());
       for (var i = 0; i < p.count; i++) {
         q.fromBufferAttribute(p, i);
@@ -160,12 +160,20 @@ window.CS = window.CS || {};
     this.push(m, hex, o);
     m.scale.set(rx, ry, rz);
     if (m.userData.ls) m.userData.ls.set(rx, ry, rz);
+    m.userData.lod = { ball: 1 };
+    return m;
+  };
+  /* A ball that is mostly buried in something. */
+  Bag.prototype.pearl = function (rx, ry, rz, hex, x, y, z, o) {
+    var m = this.ball(rx, ry, rz, hex, x, y, z, o);
+    m.geometry = geo('ball11', function () { return new THREE.SphereGeometry(1, 11, 7); }); m.userData.lod = null;
     return m;
   };
   Bag.prototype.lump = function (rx, ry, rz, hex, x, y, z, v, o) {
     var q = o || {}; q.stone = !q.k;
     var m = this.ball(rx, ry, rz, hex, x, y, z, q);
-    m.geometry = lumpGeo(Math.floor(hash(v || 0) * 5));
+    var n = Math.floor(hash(v || 0) * 5);
+    m.geometry = lumpGeo(n); m.userData.lod = { lump: n };
     return m;
   };
   Bag.prototype.peak = function (r, h, hex, cap, capHex, x, y, z, v, flat) {
@@ -181,7 +189,9 @@ window.CS = window.CS || {};
     return m;
   };
   Bag.prototype.cyl = function (rt, rb, h, hex, x, y, z, o) {
-    return this.push(CS.cyl(rt, rb, h, {}, x, y, z, (o && o.seg) || 14), hex, o);
+    var m = this.push(CS.cyl(rt, rb, h, {}, x, y, z, (o && o.seg) || 14), hex, o);
+    m.userData.lod = { rt: rt, rb: rb, h: h };
+    return m;
   };
   Bag.prototype.gem = function (r, h, hex, x, y, z, v, rz) {
     var m = new THREE.Mesh(gemGeo(Math.floor(hash(v) * 6)));
@@ -195,6 +205,7 @@ window.CS = window.CS || {};
   Bag.prototype.ring = function (R, tube, arc, hex, x, y, z, o) {
     var m = this.push(CS.torus(R, tube, arc, {}, x, y, z), hex, o);
     m.userData.warp = 0;                  // a hoop bent out of true just looks broken
+    m.userData.lod = { R: R, tube: tube, arc: arc || 6.2832 };
     return m;
   };
   /* Anything with leaves, or a flag: see GROW in nature.js. */
@@ -267,19 +278,53 @@ window.CS = window.CS || {};
     mesh.customDepthMaterial = N.leafDepth();
     return mesh;
   }
+  /* A pearl does not need as many corners as a boulder. Now that everything
+     has its final size (`k` is the scale of whatever it will hang on), swap
+     what is small for a plainer shape: nobody can count the sides. */
+  function lighten(m, k) {
+    var L = m.userData.lod, s = m.scale, r = Math.max(s.x, s.y, s.z) * k, n;
+    if (!L) return;
+    if (L.ball) {
+      n = r < 0.06 ? 8 : r < 0.16 ? 11 : 0;
+      if (n) m.geometry = geo('ball' + n, function () { return new THREE.SphereGeometry(1, n, n === 8 ? 5 : 7); });
+    } else if (L.lump != null) {
+      if (r < 0.3) m.geometry = lumpGeo(L.lump, true);
+    } else if (L.h) {
+      var R = Math.max(L.rt, L.rb) * Math.max(s.x, s.z) * k;
+      n = R < 0.05 ? 7 : R < 0.1 ? 10 : 0;
+      if (n) m.geometry = geo(['rod', L.rt, L.rb, L.h, n].join(), function () { return new THREE.CylinderGeometry(L.rt, L.rb, L.h, n); });
+    } else if (L.tube * r < 0.07) m.geometry = geo(['hoop', L.R, L.tube, L.arc].join(), function () { return new THREE.TorusGeometry(L.R, L.tube, 6, Math.max(5, Math.round(L.arc * 3.6)), L.arc); });
+  }
+  /* Sort pieces into squares `cell` across, each to be a mesh of its own, so
+     that what the camera cannot see need not be drawn. Squares with hardly
+     anything in them are lumped together. */
+  function tiles(list, cell) {
+    if (!cell) return [list];
+    var by = {}, out = [], rest = [];
+    list.forEach(function (m) { var k = Math.floor(m.position.x / cell) + ',' + Math.floor(m.position.z / cell); (by[k] = by[k] || []).push(m); });
+    for (var k in by) {
+      if (by[k].reduce(function (n, m) { return n + m.geometry.attributes.position.count; }, 0) > 2500) out.push(by[k]); else rest = rest.concat(by[k]);
+    }
+    if (rest.length) out.push(rest);
+    return out;
+  }
   /* Bake it all down and hang it on `root`. Anything that moves is listed in
      root.userData.movers, for CS.scenery.animate(). */
-  Bag.prototype.bake = function (root, receive) {
+  Bag.prototype.bake = function (root, receive, cell, k) {
+    k = k || 1;
     var M = mats(), out = [], self = this, movers = root.userData.movers = root.userData.movers || [];
-    function hang(m, rec) { m.castShadow = false; m.receiveShadow = rec; m.geometry.userData.baked = true; root.add(m); out.push(m); }   // baked: so CS.dispose() frees it
-    ['paint', 'glow'].forEach(function (n) { if (self[n].length) hang(CS.merge(self[n], M[n]), !!receive && n !== 'glow'); });
-    if (this.leaf.length) hang(mergeLeaves(this.leaf), !!receive);
+    function hang(m, rec) { m.castShadow = false; m.receiveShadow = rec; m.geometry.userData.baked = true; m.userData.tile = !!cell; root.add(m); out.push(m); }   // baked: so CS.dispose() frees it
+    ['paint', 'glow'].forEach(function (n) {
+      self[n].forEach(function (m) { lighten(m, k); });
+      if (self[n].length) tiles(self[n], n === 'paint' && cell).forEach(function (l) { hang(CS.merge(l, M[n]), !!receive && n !== 'glow'); });
+    });
+    if (this.leaf.length) tiles(this.leaf, cell).forEach(function (l) { hang(mergeLeaves(l), !!receive); });
     if (this.fogs.length) root.add(N.fog(this.fogs.map(function (m) { return [m.position.x, m.position.y, m.position.z, m.scale.x, m.userData.d]; }), this.air));
     this.smokes.forEach(function (m) { var s = m.scale.x; root.add(N.plumeOf(m.position.x, m.position.y, m.position.z, s, s * m.userData.h, m.userData.o)); });
     this.mover.forEach(function (m, k) {
       var g = new THREE.Group(), q = new THREE.Group();
       g.position.copy(m.position); g.quaternion.copy(m.quaternion); g.scale.copy(m.scale); g.add(q); root.add(g);
-      m.userData.bag.bake(q, receive).forEach(function (x) { out.push(x); });
+      m.userData.bag.bake(q, receive, 0, k * m.scale.x).forEach(function (x) { out.push(x); });
       movers.push({ o: q, f: m.userData.anim, k: k + m.position.x });
     });
     this.clear();
@@ -437,7 +482,7 @@ window.CS = window.CS || {};
     c.cyl(0.09, 0.09, h, 0xffffff, 0, h / 2, 0, { seg: 8 });
     c.move(0, h + r * 0.7, 0, function (b) {       // a swirl, slowly turning
       b.cyl(r, r, r * 0.34, of(SWEETS, i), 0, 0, 0, { rx: 1.5708, seg: 28, k: 'gloss' }); b.ring(r, r * 0.17, 0, CS.shade(of(SWEETS, i), -16), 0, 0, 0, { k: 'gloss' });
-      for (var s = 0; s < 26; s++) { var a = s * 0.5, q = r * (0.08 + s * 0.034); [-1, 1].forEach(function (f) { b.ball(r * 0.13, r * 0.1, r * 0.05, 0xffffff, Math.cos(a) * q, Math.sin(a) * q, f * r * 0.17, { rz: a + 1.57, k: 'gloss' }); }); }
+      for (var s = 0; s < 26; s++) { var a = s * 0.5, q = r * (0.08 + s * 0.034); [-1, 1].forEach(function (f) { b.pearl(r * 0.13, r * 0.1, r * 0.05, 0xffffff, Math.cos(a) * q, Math.sin(a) * q, f * r * 0.17, { rz: a + 1.57, k: 'gloss' }); }); }
     }, SPIN.z(0.25));
     c.plant('flag', CS.shade(of(SWEETS, i + 2), 20), 0, h * 0.8, 0.08, [0.7, 0.3, 1]);
   }
@@ -445,6 +490,431 @@ window.CS = window.CS || {};
     for (var k = 0; k < 8; k++) c.cyl(0.16, 0.16, h / 8, k % 2 ? 0xffffff : 0xe8304a, 0, h / 16 + k * h / 8, 0, { seg: 16, k: 'gloss' });
     c.ring(0.5, 0.16, Math.PI, 0xe8304a, 0.5, h, 0, { k: 'gloss' }); for (var q = 0; q < 4; q++) c.ring(0.5, 0.163, 0.32, 0xffffff, 0.5, h, 0, { rz: 0.3 + q * 0.75, k: 'gloss' });
     if (hook) c.ball(0.22, 0.26, 0.22, 0xfff0a0, 1.0, h - 0.35, 0, { glow: true });
+  }
+  /* ------------------------------------------------- the castle cake
+     Candy Land's palace: four tiers of real cake, with ice-cream-cone
+     turrets, piped cream along every ledge and fruit wherever it will sit.
+     Angles run from the front (0) round to the right. */
+
+  /* A skin of A by J squares; at(u, v) says where each corner goes, and what
+     colour it is if it has one. `shut` when it runs all the way round. */
+  function skin(A, J, shut, at) {
+    var pos = [], uv = [], col = [], idx = [], g = new THREE.BufferGeometry(), i, j;
+    for (j = 0; j <= J; j++) for (i = 0; i <= A; i++) {
+      var p = at(shut ? i % A / A : i / A, j / J, i, j);
+      pos.push(p[0], p[1], p[2]); uv.push(i / A, j / J);
+      if (p[3]) col.push(p[3].r, p[3].g, p[3].b);
+      if (i < A && j < J) { var q = j * (A + 1) + i; idx.push(q, q + 1, q + A + 2, q, q + A + 2, q + A + 1); }
+    }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    if (col.length) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    if (shut) {                       // no seam down the back
+      var n = g.attributes.normal, a = new THREE.Vector3(), b = new THREE.Vector3();
+      for (j = 0; j <= J; j++) { var s = j * (A + 1), e = s + A; a.fromBufferAttribute(n, s).add(b.fromBufferAttribute(n, e)).normalize(); n.setXYZ(s, a.x, a.y, a.z); n.setXYZ(e, a.x, a.y, a.z); }
+    }
+    return g;
+  }
+  var TAU = 6.28318;
+  function lite(a, b) { return CS.platform && CS.platform.mobile ? b : a; }
+  function tinted(a, b, t) { return CS.linear(a).clone().lerp(CS.linear(b), CS.clamp(t, 0, 1)); }
+  /* A squeeze of whipped cream from a star nozzle, one unit across and up. */
+  function kissGeo(small) {            // the little ones get by on less; 2 is for those you can walk right up to
+    var A = 15, J = small ? 5 : 6;
+    return geo('kiss' + small, function () {
+      if (small === 2) { A = lite(24, 15); J = lite(8, 5); }
+      return skin(A, J, true, function (u, v) {
+        var r = v < 0.12 ? 0.8 + v * 1.7 : Math.pow(1 - (v - 0.12) / 0.88, 0.72), a = u * TAU, k = 1 + 0.15 * Math.cos(5 * (a + v * 2.4)) * Math.min(1, (1 - v) * 3);
+        return [Math.sin(a) * r * k + v * v * 0.06, v * 1.12, Math.cos(a) * r * k];
+      });
+    });
+  }
+  function strawberryGeo() {          // point up, as they sit on a cake
+    return geo('strawberry', function () {
+      return skin(lite(24, 16), lite(14, 9), true, function (u, v, i, j) {
+        var a = u * TAU, r = Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + v * 0.9)), 0.62) * (1 - v * 0.44), seed = (i + (j % 4 < 2 ? 0 : 2)) % 4 === 0 && j % 2 === 0 && j > 1;
+        return [Math.sin(a) * r * 0.92, v * 1.75, Math.cos(a) * r * 0.92, seed ? tinted(0xe02030, 0xffd870, 0.62) : tinted(0xd8142c, 0xf0283a, v)];
+      });
+    });
+  }
+  function raspberryGeo() {
+    return geo('raspberry', function () {
+      return skin(21, 12, true, function (u, v) {
+        var a = u * TAU, b = Math.sqrt(Math.abs(Math.sin(a * 3.5 + (Math.floor(v * 3.999) % 2) * 1.5708)) * Math.abs(Math.sin(v * 4 * Math.PI))), w = Math.sin(Math.PI * (0.2 + v * 0.8)), r = Math.pow(Math.max(0, w), 0.6) * (0.84 + b * 0.24);
+        return [Math.sin(a) * r, v * 1.6 + b * 0.05, Math.cos(a) * r, tinted(0x8c0c3a, 0xf04a80, b)];
+      });
+    });
+  }
+  /* A round slice of fruit, facing +z: what the middle looks like is `kind`. */
+  function sliceGeo(kind) {
+    return geo('slice' + kind, function () {
+      return skin(40, 8, true, function (u, v, i, j) {
+        var a = u * TAU, r = j > 6 ? 1 : j / 6 * 0.98, z = j > 7 ? -0.12 : j > 6 ? 0.06 : 0.12, c;
+        if (kind === 'kiwi') c = j < 2 ? tinted(0xf4f6c8, 0xe0eca0, j) : j === 3 && i % 3 === 0 ? CS.linear(0x2a2418) : j > 6 ? CS.linear(0x8a6a34) : tinted(0xb4dc50, 0x74b82a, (j - 2) / 4);
+        else c = j > 5 ? CS.linear(j > 6 ? 0xf08a18 : 0xfff0c8) : i % 5 === 0 || j < 1 ? CS.linear(0xffe6a8) : tinted(0xffb02e, 0xff9420, hash(i));
+        return [Math.sin(a) * r, Math.cos(a) * r, z, c];
+      });
+    });
+  }
+  /* An ice-cream cone the wrong way up: crossed ridges, toasted between. */
+  function waffleGeo(small) {
+    return geo('waffle' + small, function () {
+      return skin(small ? 32 : 48, small ? lite(14, 11) : 20, true, function (u, v) {
+        var a = u * TAU, t = Math.max(0, v), k = Math.max(Math.pow(Math.abs(Math.cos(a * 4 + v * 9)), 7), Math.pow(Math.abs(Math.cos(a * 4 - v * 9)), 7)), r = (1 - t * 0.97) * (1 + k * 0.05);
+        return [Math.sin(a) * r, v, Math.cos(a) * r, tinted(0xc47a2c, 0xf6c470, k)];
+      });
+    });
+  }
+  /* The side and top of a tier, edges rounded over; from angle a0, round `arc`. */
+  function tierGeo(R, h, a0, arc) {
+    return geo(['tier', R, h, a0, arc].join(), function () {
+      var e = 0.24, P = [[R - 0.05, 0], [R, 0.12], [R, h * 0.5], [R, h - e], [R - e * 0.3, h - e * 0.3], [R - e, h], [R * 0.5, h], [0.01, h]];
+      return skin(64, P.length - 1, arc > 6.28, function (u, v, i, j) { var a = a0 + u * arc; return [Math.sin(a) * P[j][0], P[j][1], Math.cos(a) * P[j][0]]; });
+    });
+  }
+  /* Icing poured over the top of one, running down in drips of all lengths. */
+  function dripGeo(R, n, long, a0, arc, v) {
+    return geo(['drip', R, n, long, a0, arc, v].join(), function () {
+      var w = 0.1;
+      return skin(n * 8, 8, arc > 6.28, function (u, q, i, j) {
+        var a = a0 + u * arc, d = Math.floor(u * n) % n, f = u * n - Math.floor(u * n), hump = Math.pow(Math.sin(f * Math.PI), 0.7);
+        var L = 0.32 + hump * long * (0.3 + hash(d * 3 + v) * 0.7), r = R + w * (0.55 + hump * 0.6), k = 7 - j;
+        var p = j === 8 ? [R * 0.4, 0.08] : j === 7 ? [R - 0.3, 0.08] : j === 6 ? [r - 0.06, 0.02] : j === 5 ? [r, -0.14] : j === 4 ? [r, -L * 0.45] : j === 3 ? [r, -L * 0.75] : j === 2 ? [r + 0.06 * hump, -L * 0.92] : j === 1 ? [r - 0.02, -L] : [R - 0.04, -L - 0.03];
+        return [Math.sin(a) * p[0], p[1], Math.cos(a) * p[0]];
+      });
+    });
+  }
+  function set(c, g, hex, x, y, z, s, o) {
+    var m = new THREE.Mesh(g); m.position.set(x, y, z);
+    c.push(m, hex, o); m.userData.warp = 0;           // iced with a steady hand
+    if (s.length) m.scale.set(s[0], s[1], s[2]); else m.scale.setScalar(s);
+    if (m.userData.ls) m.userData.ls.copy(m.scale);
+    return m;
+  }
+  /* Plain rounds with no more corners than a cake needs. */
+  function rod(c, r, h, hex, x, y, z, seg, o) { return set(c, geo('rod' + seg, function () { return new THREE.CylinderGeometry(1, 1, 1, seg); }), hex, x, y, z, [r, h, r], o); }
+  function dab(c, rx, ry, rz, hex, x, y, z, o) { return set(c, geo('dab', function () { return new THREE.SphereGeometry(1, lite(14, 10), lite(8, 6)); }), hex, x, y, z, [rx, ry, rz], o); }
+  var CREAM = 0xfffaf0, VANILLA = 0xffedc4, CHOC = 0x54290f, BERRY = 0xe0315e;
+  function kiss(c, x, y, z, r, hex, near) { set(c, kissGeo(near ? 2 : r < 0.55), hex || CREAM, x, y, z, [r, r * 1.15, r], { k: 'gloss', ry: x * 5 + z }); }
+  function fruit(c, kind, x, y, z, s) {
+    var t = hash(x * 3 + z * 7 + y);
+    if (kind === 'straw') set(c, strawberryGeo(), 0xffffff, x, y, z, s, { k: 'gloss', ry: t * 6, rx: (t - 0.5) * 0.3, rz: (hash(t * 9) - 0.5) * 0.3 });
+    if (kind === 'straw') [0.5, 2.4].forEach(function (d) { var a = t * 6 + d; dab(c, s * 0.28, s * 0.07, s * 0.62, 0x4fae3e, x + Math.sin(a) * s * 0.95, y + s * 0.12, z + Math.cos(a) * s * 0.95, { ry: a, rx: -0.3, k: 'plain' }); });
+    if (kind === 'rasp') set(c, raspberryGeo(), 0xffffff, x, y, z, s * 0.72, { k: 'gloss', ry: t * 6 });
+    if (kind === 'blue') { dab(c, s * 0.62, s * 0.56, s * 0.62, 0x4256b0, x, y + s * 0.5, z, { k: 'gloss' }); set(c, geo('crown', function () { return new THREE.TorusGeometry(1, 0.4, 5, 10); }), 0x232c68, x, y + s * 1.03, z, s * 0.18, { rx: 1.5708, k: 'plain' }); }
+  }
+  function round(n, r, fn, off) { for (var k = 0; k < n; k++) { var a = (k + (off || 0)) / n * TAU; fn(Math.sin(a) * r, Math.cos(a) * r, a, k); } }
+  function near(a, b) { return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))); }
+  /* A wafer-roll turret under a waffle cone, with a pennant. */
+  function turret(c, x, y, z, r, h, stripe, flag) {
+    rod(c, r, h, CREAM, x, y + h / 2, z, 22, { k: 'gloss' });
+    set(c, geo('candystripe', function () {      // one ribbon, wound round and round
+      return skin(72, 1, false, function (u, v) { var a = u * TAU * 3.5, w = Math.min(1, u * 9, (1 - u) * 9); return [Math.sin(a) * 1.045, u * 0.86 + 0.065 + (v - 0.5) * 0.13 * w, Math.cos(a) * 1.045]; });
+    }), stripe, x, y, z, [r, h, r], { k: 'gloss' });
+    set(c, waffleGeo(true), 0xffffff, x, y + h, z, [r * 1.5, r * 3.5, r * 1.5], { k: 'plain' });
+    round(9, r * 1.2, function (dx, dz) { kiss(c, x + dx, y + h - r * 0.3, z + dz, r * 0.5); });
+    kiss(c, x, y + h + r * 3.12, z, r * 0.4);
+    rod(c, 0.05, 1.3, 0xffffff, x, y + h + r * 3.5 + 0.55, z, 8, { k: 'plain' });
+    c.plant('flag', flag, x, y + h + r * 3.5 + 0.95, z, [1.5, 0.85, 1], { point: true });
+    set(c, geo('win', arched), 0xffe48a, x, y + h * 0.42, z + r * 0.98, [r * 0.34, r * 0.62, 0.1], { k: 'gloss' });
+  }
+  function arched() {               // an arched pane, one unit across and up, facing +z
+    var s = new THREE.Shape(); s.moveTo(-1, 0); s.lineTo(1, 0); s.lineTo(1, 1); s.absarc(0, 1, 1, 0, Math.PI, false);
+    return new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false, curveSegments: 14 });
+  }
+  function castleCake(c) {
+    var CUT = [0.6, 1.14], full = TAU + 0.01, open = TAU - (CUT[1] - CUT[0]), k;
+    function cut(a) { return near(a, (CUT[0] + CUT[1]) / 2) < 0.33; }
+    // a gold cake stand with a lace doily, tall enough for bumpy ground
+    rod(c, 7.6, 0.26, 0xf2c04a, 0, 0.13, 0, 56, { k: 'gloss' }); rod(c, 7.2, 1.7, 0xff9cc0, 0, -0.8, 0, 56, { k: 'gloss' });
+    round(40, 7.25, function (x, z) { dab(c, 0.34, 0.34, 0.34, CREAM, x, -0.12, z, { k: 'gloss' }); });
+    [[8.0, -0.1], [8.6, -0.5], [9.2, -0.9]].forEach(function (t) { rod(c, 1.5, t[1] + 1.65, 0xe6ac58, 0, (t[1] - 1.65) / 2, t[0], 28, { k: 'snow' }); });      // biscuit steps
+    rod(c, 6.9, 0.1, 0xffffff, 0, 0.3, 0, 56, { k: 'plain' });
+    round(36, 6.85, function (x, z) { rod(c, 0.42, 0.09, 0xffffff, x, 0.3, z, 12, { k: 'plain' }); });
+
+    // ---- bottom tier: vanilla buttercream under dark chocolate, one slice gone
+    set(c, tierGeo(5.6, 3.4, CUT[1], open), VANILLA, 0, 0.35, 0, 1, { k: 'gloss' });
+    set(c, dripGeo(5.6, 27, 1.5, CUT[1], open, 1), CHOC, 0, 3.75, 0, 1, { k: 'gloss' });
+    [[0xe8b765, 0.86], [CREAM, 0.2], [0xe23a5c, 0.16], [0xe8b765, 0.86], [CREAM, 0.2], [0xe23a5c, 0.16], [0xe8b765, 0.86]].reduce(function (y, l) {      // sponge, cream, jam, sponge ...
+      var soft = l[1] > 0.5, r = soft ? 4.0 : 4.06, o = { k: soft ? 'snow' : 'gloss' };
+      rod(c, r, l[1], l[0], 0, y + l[1] / 2, 0, 40, { k: o.k });
+      CUT.forEach(function (a, s) { var t = a + (s ? 0.05 : -0.05) * 0.4; c.box(0.2, l[1], 1.7, l[0], Math.sin(t) * 4.72, y + l[1] / 2, Math.cos(t) * 4.72, { ry: a, round: 0.02, k: o.k }).userData.warp = 0; });
+      return y + l[1];
+    }, 0.38);
+    round(34, 5.72, function (x, z, a, k) { if (near(a, 0) < 0.55 || cut(a)) return; kiss(c, x, 0.3, z, 0.6, k % 2 ? CREAM : 0xffb3cf); });
+    round(30, 5.02, function (x, z, a, k) {
+      if (cut(a) || near(a, 1.5708) < 0.2 || near(a, -1.5708) < 0.2 || near(a, 2.55) < 0.2 || near(a, -2.55) < 0.2) return;
+      kiss(c, x, 3.8, z, 0.64); if (k % 3 !== 2) fruit(c, of(['straw', 'blue', 'straw', 'rasp'], k), x, 4.24, z, k % 2 ? 0.36 : 0.42);
+    });
+    // iced hearts and pearls round the wall
+    [-0.72, -1.15, -1.95, 1.95, 2.6, -2.6, 3.14].forEach(function (a) { var x = Math.sin(a) * 5.6, z = Math.cos(a) * 5.6; set(c, geo('win', arched), 0xffffff, x, 1.0, z, [0.5, 0.75, 0.08], { ry: a, k: 'plain' }); set(c, geo('win', arched), 0xffd76a, x, 1.1, z, [0.36, 0.62, 0.14], { ry: a, k: 'gloss' }); });
+
+    // ---- second tier: a charlotte, walled in sponge fingers tied with a ribbon
+    rod(c, 3.85, 2.5, VANILLA, 0, 5.0, 0, 40, { k: 'plain' });
+    round(30, 3.92, function (x, z, a, k) { rod(c, 0.4, 2.5, k % 2 ? 0xf2c67c : 0xeab968, x, 5.0, z, 12, { k: 'snow' }); dab(c, 0.4, 0.34, 0.4, 0xfadca0, x, 6.25, z, { k: 'snow' }); });
+    rod(c, 4.36, 0.55, BERRY, 0, 4.95, 0, 48, { k: 'gloss' });
+    [-1, 1].forEach(function (s) { dab(c, 0.62, 0.42, 0.2, BERRY, s * 0.6, 5.05, 4.45, { rz: s * 0.35, k: 'gloss' }); c.box(0.32, 1.0, 0.1, CS.shade(BERRY, -14), s * 0.34, 4.45, 4.42, { rz: s * 0.3, k: 'gloss' }); }); dab(c, 0.26, 0.26, 0.24, 0xff6a90, 0, 5.02, 4.55, { k: 'gloss' });
+    for (k = 0; k < 58; k++) { var ha = k * 2.4, hr = 2.75 + hash(k * 3) * 0.75; if (near(ha, 0.785) > 0.22 && near(ha, -0.785) > 0.22) fruit(c, of(['straw', 'blue', 'rasp', 'blue', 'straw'], k), Math.sin(ha) * hr, 6.2 + hash(k * 7) * 0.12, Math.cos(ha) * hr, k % 5 ? 0.36 : 0.46); }
+
+    // ---- third tier: strawberry buttercream, white drips, slices of fruit
+    set(c, tierGeo(2.75, 2.7, 0, full), 0xff7fae, 0, 6.2, 0, 1, { k: 'gloss' });
+    set(c, dripGeo(2.75, 17, 1.0, 0, full, 4), CREAM, 0, 8.9, 0, 1, { k: 'gloss' });
+    round(9, 2.8, function (x, z, a, k) { set(c, sliceGeo(k % 2 ? 'kiwi' : 'orange'), 0xffffff, x, 7.45, z, 0.46, { ry: a, k: 'gloss' }); }, 0.5);
+    round(16, 2.3, function (x, z, a, k) { kiss(c, x, 8.95, z, 0.5); if (k % 2) fruit(c, k % 4 === 1 ? 'rasp' : 'straw', x, 9.32, z, 0.36); });
+
+    // ---- top tier and the great spire
+    set(c, tierGeo(1.65, 2.2, 0, full), VANILLA, 0, 8.9, 0, 1, { k: 'gloss' });
+    set(c, dripGeo(1.65, 11, 0.9, 0, full, 9), BERRY, 0, 11.1, 0, 1, { k: 'gloss' });
+    set(c, geo('win', arched), 0xffd76a, 0, 9.3, 1.62, [0.3, 0.55, 0.1], { k: 'gloss' });
+    set(c, waffleGeo(false), 0xffffff, 0, 11.2, 0, [1.5, 4.2, 1.5], { k: 'plain' });
+    round(12, 1.38, function (x, z) { kiss(c, x, 11.12, z, 0.36); });
+    kiss(c, 0, 14.75, 0, 0.62); dab(c, 0.46, 0.44, 0.46, 0xd8102c, 0.02, 15.65, 0, { k: 'gloss' }); rod(c, 0.03, 0.7, 0x5a8a34, 0.1, 16.2, 0, 6, { rz: -0.25, k: 'plain' });
+
+    // ---- turrets on the ledges
+    [[1.5708, 4.95, 3.75, 0.68, 3.9, 0xff5a8c, 0x6ac8ff], [-1.5708, 4.95, 3.75, 0.68, 3.9, 0xff5a8c, 0xffd24a], [2.55, 4.95, 3.75, 0.68, 4.8, 0x6ac0e8, 0xff6a9a], [-2.55, 4.95, 3.75, 0.68, 4.8, 0x6ac0e8, 0xff6a9a],
+      [0.785, 3.3, 6.2, 0.52, 2.9, 0x8ad0a0, 0xff6a9a], [-0.785, 3.3, 6.2, 0.52, 2.9, 0x8ad0a0, 0x6ac8ff]].forEach(function (t) { turret(c, Math.sin(t[0]) * t[1], t[2], Math.cos(t[0]) * t[1], t[3], t[4], t[5], t[6]); });
+    // ---- the gatehouse: a chocolate-bar door in a biscuit arch
+    [-1, 1].forEach(function (s) { turret(c, s * 2.0, 0.3, 5.75, 0.85, 4.3, 0xff5a8c, s > 0 ? 0xffd24a : 0x6ac8ff); });
+    set(c, geo('win', arched), 0xe6ac58, 0, 0.35, 5.3, [1.25, 1.55, 0.75], { k: 'snow' }); set(c, geo('win', arched), CHOC, 0, 0.35, 5.4, [0.95, 1.4, 0.75], { k: 'gloss' });
+    for (k = 0; k < 6; k++) c.box(0.72, 0.52, 0.12, 0x6e3a18, k % 2 ? 0.42 : -0.42, 0.75 + Math.floor(k / 2) * 0.62, 6.17, { k: 'gloss', round: 0.05 });
+    dab(c, 0.1, 0.1, 0.1, 0xffd24a, 0.14, 1.36, 6.3, { k: 'gloss' });
+    for (k = 0; k < 7; k++) { var ka = (k / 6 - 0.5) * 2.7; kiss(c, Math.sin(ka) * 1.12, 1.9 + Math.cos(ka) * 1.35, 5.95, 0.24); }
+    fruit(c, 'straw', 0, 3.4, 5.9, 0.42);
+    // fruit left over on the board
+    [[-3.9, 5.2, 'straw', 0.6], [-3.2, 5.9, 'blue', 0.5], [3.7, 5.4, 'straw', 0.62], [4.5, 5.0, 'rasp', 0.6], [5.1, 4.2, 'blue', 0.5], [-5.0, 4.5, 'rasp', 0.6], [6.4, 1.6, 'straw', 0.6], [-6.5, 1.4, 'straw', 0.6]].forEach(function (f) { fruit(c, f[2], f[0], 0.32, f[1], f[3]); });
+  }
+
+  /* The sandwiches on the map. Every plate's is a little grander than the one
+     before: each land bakes a bun of its own, each shop along its road adds to
+     what is inside, the third has a paper flag and the fourth a fancy topper.
+     `lay` is read from the bottom up, a letter a layer: c fried chicken,
+     l lettuce, h cheese, t tomato, p pickles, o onion ring, b bacon, e egg,
+     s sauce and m another slice of bun. */
+  var SNACKS = {
+    farm: { bun: [0xf0c078, 0xc98238], seed: [0xfff3d6], sauce: 0xf6c84a, flag: 0x7cc04a, lay: ['cl', 'clt', 'chlt', 'chlte'] },
+    city: { bun: [0xf2c070, 0xb86a2a], seed: [0xfff3d6, 0x4a3424], sauce: 0xd8402c, flag: 0xe0523a, lay: ['chlmc', 'chlmct', 'chlmcbt', 'chlmchbt'] },
+    swamp: { bun: [0xcfd88a, 0x7a9c46], seed: [0xe8f0b0, 0x4a7030], sauce: 0xa8c83a, flag: 0x4a9a5a, lay: ['chpmcl', 'chpmcpl', 'chpmchplt', 'chpmchbplt'] },
+    beach: { bun: [0xf8dca0, 0xdca85c], seed: [0xffffff, 0xffc4b0], sauce: 0xff9a7a, flag: 0x3ab4d0, lay: ['chlmcot', 'chlmchotl', 'chlmchbotl', 'chlomchbotl'] },
+    candy: { bun: [0xf6cc8c, 0xd89848], ice: 0xff9cc8, seed: [0xffffff, 0x6ad0f0, 0xffe060, 0x9ae07a], sauce: 0xff6aa4, flag: 0xff6aa8, lay: ['chsmchtl', 'chsmchbtl', 'chosmchbtl', 'chosmchsbtl'] },
+    forest: { bun: [0xa890c8, 0x5c4686], seed: [0xe8e0ff], sauce: 0x8ae070, flag: 0x8a6ad8, lay: ['chlmcsmct', 'chlmcsmchtl', 'chlmcsmchbtl', 'chlmchsmchbptl'] },
+    desert: { bun: [0xf4cc7c, 0xc88a34], band: 0x8a4c20, seed: [0xffe9a8], sauce: 0xe08a2a, flag: 0xe8a838, lay: ['chlmchsmctl', 'chlmchsmchtl', 'chlmchbsmchtl', 'chlmchbsmchotl'] },
+    ice: { bun: [0xd8ecf8, 0x8cc0e0], ice: 0xffffff, seed: [0x7ac8f0, 0xbce8ff], sauce: 0x8ad8f8, flag: 0x5ab8e8, lay: ['chlmchsmchtl', 'chlmchbsmchtl', 'chlmchbsmchotl', 'chlmchbsmchostl'] },
+    thunder: { bun: [0x9a92c8, 0x4c4680], band: 0xffd83a, seed: [0xfff08a], sauce: 0xffd02a, flag: 0xffc82a, lay: ['chltmchbsmchtl', 'chltmchbsmchotl', 'chltmchbsmchostl', 'chltmchbsmchosbtl'] },
+    fire: { bun: [0xb05038, 0x4a2420], ice: 0xf0401c, seed: [0xffc03a, 0xffe890], sauce: 0xff5a1a, flag: 0xff7a2a, lay: ['chsltmchbsmchotl', 'chsltmchbsmchostl', 'chsltmchbsmchosbtl', 'chsltmchbosmchosbtl'] },
+    clouds: { bun: [0xfff0f8, 0xf0c0e4], ice: 0xd0b8ff, seed: [0xffffff, 0xffe070, 0x9ae8e0, 0xff9ac8], sauce: 0xff9ad0, flag: 0xc890f0, lay: ['chsltmchbosmchotl', 'chsltmchbosmchostl', 'chsltmchbosmchosbtl', 'chsltmchbosmchosbptl'] },
+    galaxy: { bun: [0x7a5cc8, 0x2e2470], ice: 0x6a3ad8, seed: [0xffffff, 0xffe070, 0x8af0ff], glow: true, sauce: 0x5ae8d0, flag: 0xffd24a, lay: ['chsltmchbosmchosbtl', 'chsltmchbosmchosbptl', 'chsltpmchbosmchosbptl', 'chsltpmchbosmchosbhptl'] }
+  };
+  function crustGeo(id, B) {           // the lid of the bun, toasted darker towards the top
+    return geo('crust' + id, function () {
+      var P = [[0.3, 0], [0.96, 0], [1.03, 0.14], [1, 0.36], [0.87, 0.64], [0.62, 0.87], [0.32, 0.98], [0.01, 1]];
+      return skin(lite(24, 18), 7, true, function (u, v, i, j) {
+        var a = u * TAU, c = tinted(B.bun[0], B.bun[1], (j - 0.6) / 3);
+        if (B.band && j > 2 && i % lite(4, 3) === 0) c = CS.linear(B.band);
+        return [Math.sin(a) * P[j][0], P[j][1], Math.cos(a) * P[j][0], c];
+      });
+    });
+  }
+  function glazeGeo() {                // icing over the lid, running down in drips
+    return geo('glaze', function () {
+      return skin(28, 4, true, function (u, v, i, j) {
+        var a = u * TAU, low = 0.5 - 0.17 * Math.sin(a * 7) - 0.08 * Math.sin(a * 3 + 1), h = [low - 0.03, low, 0.73, 0.97, 1.1][j], r = [0.9, 1.07, 0.88, 0.6, 0.01][j];
+        if (j < 2) r = (j ? 1.07 : 0.96) * Math.pow(1 - Math.pow(Math.max(0, h - 0.1) / 0.95, 2.2), 0.5);
+        return [Math.sin(a) * r, h, Math.cos(a) * r];
+      });
+    });
+  }
+  function slabGeo(pale, dark) {      // a slice of bun, rounded at the rim
+    return geo(['slab', pale, dark].join(), function () {
+      var P = [[0.9, 0], [1, 0.25], [1, 0.72], [0.93, 1], [0.01, 1]];
+      return skin(lite(26, 18), 4, true, function (u, v, i, j) { var a = u * TAU; return [Math.sin(a) * P[j][0], P[j][1], Math.cos(a) * P[j][0], tinted(dark, pale, j / 2.4)]; });
+    });
+  }
+  function cutletGeo(v) {             // fried chicken: knobbly, crisp, no two alike
+    return geo('cutlet' + v, function () {
+      var P = [[0.86, 0], [1.03, 0.3], [1.05, 0.66], [0.9, 1], [0.01, 1]];
+      return skin(lite(28, 20), 4, true, function (u, q, i, j) {
+        var a = u * TAU, n = hash(i * 7 + j * 3 + v * 11), r = P[j][0] * (1 + 0.06 * Math.sin(a * 3 + v) + (n - 0.5) * 0.13);
+        return [Math.sin(a) * r, P[j][1] + (n - 0.5) * 0.16, Math.cos(a) * r, tinted(0xa85a1c, 0xf2ae4c, n * 0.8 + 0.1)];
+      });
+    });
+  }
+  function leafGeo() {
+    return geo('leaf', function () {
+      return skin(lite(44, 30), 3, true, function (u, v, i, j) {
+        var a = u * TAU, w = Math.sin(a * 11) * 0.5 + Math.sin(a * 5 + 1) * 0.5, r = [0.7, 1.16 + w * 0.06, 0.95, 0.01][j], y = [0, -0.02 + w * 0.045, 0.03 + w * 0.01, 0.03][j];
+        return [Math.sin(a) * r, y, Math.cos(a) * r, j === 1 ? tinted(0x8ed04a, 0xc4ec7a, w * 0.5 + 0.5) : CS.linear(0x58a832)];
+      });
+    });
+  }
+  function cheeseGeo() {              // a square slice, its corners melting over the side
+    return geo('cheese', function () {
+      return skin(24, 3, true, function (u, v, i, j) {
+        var a = u * TAU, q = Math.min(1.24, 0.98 / Math.max(Math.abs(Math.sin(a)), Math.abs(Math.cos(a)))), r = [q, q + 0.02, 0.92, 0.01][j], d = Math.max(0, q - 1) * 0.7;
+        return [Math.sin(a) * r, [-d - 0.05, -d, 0.03, 0.03][j], Math.cos(a) * r];
+      });
+    });
+  }
+  function baconGeo() {
+    return geo('bacon', function () {
+      return skin(18, 5, false, function (u, v, i, j) {
+        var x = (u * 2 - 1) * 1.2, z = [-0.2, 0.2, 0.2, 0.07, -0.07, -0.2][j] + Math.sin(u * 15) * 0.025, y = Math.sin(u * 19) * 0.045 - Math.max(0, Math.abs(x) - 1) * 0.35;
+        return [x, y + (j < 2 ? 0 : 0.04), z, CS.linear(j === 3 ? 0xffc4a4 : j === 4 ? 0xd86048 : 0xa83426)];
+      });
+    });
+  }
+  function oozeGeo() {
+    return geo('ooze', function () {
+      return skin(32, 3, true, function (u, v, i, j) {
+        var a = u * TAU, n = i % 4, run = n === 2 ? 0.1 + hash(i) * 0.2 : n ? 0.07 : 0.02, r = [1.05, 1.1, 1.05, 0.01][j];
+        return [Math.sin(a) * r, [-run - 0.03, -run, 0.03, 0.04][j], Math.cos(a) * r];
+      });
+    });
+  }
+  function cut(name, depth, pts) {    // a flat shape with some thickness, facing +z
+    return geo(name, function () {
+      var s = new THREE.Shape(); pts.forEach(function (p, i) { s[i ? 'lineTo' : 'moveTo'](p[0], p[1]); });
+      var g = new THREE.ExtrudeGeometry(s, { depth: depth, bevelEnabled: false }); g.translate(0, 0, -depth / 2); return g;
+    });
+  }
+  var STAR5 = []; for (var sp5 = 0; sp5 < 10; sp5++) STAR5.push([Math.sin(sp5 * Math.PI / 5) * (sp5 % 2 ? 0.48 : 1), Math.cos(sp5 * Math.PI / 5) * (sp5 % 2 ? 0.48 : 1)]);
+  /* What stands on top of the fourth one; y is the crown of the bun. Each says how tall it is. */
+  var TOPPERS = {
+    farm: function (c, y) {            // a buttercup, just picked
+      c.at(0, 0.05, 1, 0, function () {
+        round(7, 0.13, function (x, z, a) { dab(c, 0.07, 0.025, 0.11, 0xffd83a, x, 0.05, z, { ry: a, rx: -0.35, k: 'gloss' }); });
+        dab(c, 0.075, 0.05, 0.075, 0xf09a20, 0, 0.04, 0, { k: 'plain' });
+        [1.2, -1.3].forEach(function (a) { dab(c, 0.06, 0.02, 0.13, 0x5cae3a, Math.sin(a) * 0.19, 0.0, Math.cos(a) * 0.19, { ry: a, rx: 0.25, k: 'plain' }); });
+      }, y);
+      return 0.14;
+    },
+    city: function (c, y) {            // a chef's hat
+      rod(c, 0.13, 0.15, 0xffffff, 0, y + 0.05, 0, 16, { k: 'plain' }); rod(c, 0.135, 0.035, 0xe0523a, 0, y + 0.01, 0, 16, { k: 'plain' });
+      round(5, 0.085, function (x, z) { dab(c, 0.105, 0.09, 0.105, 0xffffff, x, y + 0.17, z, { k: 'plain' }); }); dab(c, 0.12, 0.1, 0.12, 0xffffff, 0, y + 0.22, 0, { k: 'plain' });
+      return 0.32;
+    },
+    swamp: function (c, y) {           // a water lily on its pad
+      rod(c, 0.27, 0.025, 0x4c9a44, 0, y, 0, 18, { k: 'gloss' });
+      [[8, 0.12, 0.5, 0xff9ac4], [5, 0.06, 0.95, 0xffd0e4]].forEach(function (q) { round(q[0], q[1], function (x, z, a) { dab(c, 0.045, 0.02, 0.1, q[3], x, y + 0.05 + q[2] * 0.06, z, { ry: a, rx: -q[2], k: 'gloss' }); }); });
+      dab(c, 0.045, 0.05, 0.045, 0xffd84a, 0, y + 0.08, 0, { k: 'plain' });
+      return 0.2;
+    },
+    beach: function (c, y) {           // a paper parasol
+      rod(c, 0.016, 0.44, 0xe8c48a, 0.02, y + 0.16, 0, 6, { rz: -0.22, k: 'plain' });
+      set(c, geo('parasol', function () {
+        return skin(24, 2, true, function (u, v, i, j) { var a = u * TAU, r = [0.96, 1, 0.01][j] * (j < 2 && i % 3 === 0 ? 1.05 : 1); return [Math.sin(a) * r, [-0.03, 0, 0.5][j], Math.cos(a) * r, CS.linear(Math.floor(i / 3) % 2 ? 0xfff6e0 : 0xff6a6a)]; });
+      }), 0xffffff, 0.055, y + 0.28, 0, 0.3, { rz: -0.22, k: 'plain' });
+      dab(c, 0.022, 0.03, 0.022, 0xffd24a, 0.095, y + 0.44, 0, { k: 'gloss' });
+      return 0.46;
+    },
+    candy: function (c, y) { kiss(c, 0, y - 0.03, 0, 0.19, CREAM, true); fruit(c, 'straw', 0, y + 0.13, 0, 0.12); return 0.34; },
+    forest: function (c, y) {          // a small, friendly ghost
+      set(c, geo('boo', function () {
+        return skin(24, 7, true, function (u, v, i, j) { var a = u * TAU, r = [0.9, 1.05, 0.9, 0.84, 0.8, 0.66, 0.38, 0.01][j], w = j < 2 ? Math.sin(a * 6) * 0.09 : 0; return [Math.sin(a) * r * (1 + w), [0, 0.1, 0.5, 0.95, 1.35, 1.72, 1.93, 2][j] + (j < 2 ? w : 0), Math.cos(a) * r * (1 + w)]; });
+      }), 0xf6f2ff, 0, y - 0.02, 0, [0.16, 0.16, 0.16], { k: 'gloss' });
+      [-1, 1].forEach(function (d) { dab(c, 0.019, 0.03, 0.012, 0x2c2444, d * 0.05, y + 0.2, 0.127, { k: 'gloss' }); dab(c, 0.022, 0.012, 0.01, 0xffb0cc, d * 0.085, y + 0.155, 0.112, { ry: d * 0.6, k: 'plain' }); });
+      return 0.32;
+    },
+    desert: function (c, y) {          // a little gold pyramid
+      function pyramid(hex, h, r) { set(c, geo('pyramid', function () { var g = new THREE.ConeGeometry(1, 1, 4, 1, true).toNonIndexed(); g.translate(0, 0.5, 0); g.computeVertexNormals(); return g; }), hex, 0, y - 0.05 + h, 0, [r, r * 1.25, r], { k: 'gloss', ry: 0.35 }); }
+      pyramid(0xf0b838, 0, 0.27); pyramid(0xfff0b0, 0.215, 0.1);
+      return 0.28;
+    },
+    ice: function (c, y) {             // an ice cream, dropped on its head
+      dab(c, 0.2, 0.15, 0.2, 0xffc4d8, 0, y + 0.06, 0, { k: 'gloss' }); round(9, 0.17, function (x, z, a, n) { dab(c, 0.05, 0.03 + hash(n) * 0.02, 0.05, 0xffc4d8, x, y, z, { k: 'gloss' }); });
+      set(c, waffleGeo(true), 0xffffff, 0.02, y + 0.12, 0, [0.15, 0.34, 0.15], { rz: -0.14, k: 'plain' });
+      return 0.48;
+    },
+    thunder: function (c, y) {
+      set(c, cut('bolt', 0.3, [[0.15, 1.9], [-0.55, 0.85], [-0.08, 0.85], [-0.32, 0], [0.55, 1.15], [0.1, 1.15], [0.5, 1.9]]), 0xffd42a, 0, y - 0.04, 0, 0.24, { k: 'gloss', ry: 0.12 });
+      return 0.44;
+    },
+    fire: function (c, y) {            // a lick of flame
+      function lick(hex, x, z, r, h) {
+        set(c, geo('lick', function () { return skin(14, 7, true, function (u, v, i, j) { var a = u * TAU, r = [0.5, 0.9, 1, 0.86, 0.6, 0.34, 0.14, 0.01][j]; return [Math.sin(a) * r + Math.sin(v * 5) * 0.22 * v, v, Math.cos(a) * r]; }); }), hex, x, y - 0.03, z, [r, h, r], { glow: true });
+      }
+      lick(0xff6a1a, 0, 0, 0.15, 0.44); lick(0xff8a22, -0.12, 0.02, 0.09, 0.26); lick(0xff8a22, 0.12, 0.02, 0.09, 0.22); lick(0xffd84a, 0, 0.09, 0.085, 0.24);
+      return 0.42;
+    },
+    clouds: function (c, y) {          // the fairy's wand
+      [[-0.11, 0, 0.1], [0.11, 0.02, 0.1], [0, 0.07, 0.12], [0, -0.08, 0.1]].forEach(function (p) { dab(c, p[2], p[2] * 0.75, p[2], 0xffffff, p[0], y + 0.02, p[1], { k: 'plain' }); });
+      rod(c, 0.018, 0.3, 0xffffff, 0, y + 0.2, 0, 6, { k: 'gloss' }); set(c, cut('star5', 0.34, STAR5), 0xffd84a, 0, y + 0.42, 0, 0.16, { k: 'gloss' });
+      return 0.58;
+    },
+    galaxy: function (c, y) {          // a planet of one's own, and a star to go on it
+      dab(c, 0.19, 0.18, 0.19, 0xff8ac0, 0, y + 0.13, 0, { k: 'gloss' });
+      c.ring(0.28, 0.022, 0, 0xffe08a, 0, y + 0.14, 0, { rx: 1.25, ry: 0.25, k: 'gloss' });
+      set(c, cut('star5', 0.34, STAR5), 0xffe45a, 0, y + 0.4, 0, 0.13, { glow: true });
+      return 0.54;
+    }
+  };
+  /* Stands it at y; says how high it came out. */
+  function snack(c, id, spot, y) {
+    var B = SNACKS[id], lay = B.lay[spot], R = 0.4 + Math.min(0.08, lay.length * 0.0045), k = 0, n = 0, seen = Math.min(1, 1.33 - lay.length * 0.0275), H;      // the tallest are squashed down a little
+    function put(g, hex, h, s, kind, ry) { set(c, g, hex, 0, y, 0, [R * s, h, R * s], { k: kind, ry: ry || 0 }); }
+    put(slabGeo(B.bun[0], B.bun[1]), 0xffffff, 0.11, 1, 'plain'); y += 0.105;
+    lay.split('').forEach(function (q) {
+      var t = n++ * 2.1 + spot;
+      if (q === 'c') { put(cutletGeo(k % 3), 0xffffff, 0.12 * seen, 1.04, 'plain', t); k++; y += 0.11 * seen; }
+      if (q === 'm') { put(slabGeo(B.bun[0], B.bun[1]), 0xffffff, 0.07 * seen, 0.99, 'plain'); y += 0.066 * seen; }
+      if (q === 'l') { put(leafGeo(), 0xffffff, 0.8, 1, 'gloss', t); y += 0.03; }
+      if (q === 'h') { put(cheeseGeo(), id === 'galaxy' ? 0xffe45a : 0xffc02e, R, 1, 'gloss', 0.6 + t); y += 0.014; }
+      if (q === 's') { put(oozeGeo(), B.sauce, R, 1, 'gloss', t); y += 0.014; }
+      if (q === 't') { round(5, R * 0.68, function (x, z) { rod(c, R * 0.43, 0.034, 0xe2402e, x, y + 0.016, z, lite(14, 10), { k: 'gloss' }); }, t); y += 0.032; }
+      if (q === 'p') { round(7, R * 0.86, function (x, z, a, i) { rod(c, R * 0.24, 0.03, i % 2 ? 0x7aa82e : 0x94c040, x, y + 0.014, z, 10, { k: 'gloss', rx: 0.12 }); }, t); y += 0.026; }
+      if (q === 'o') { c.ring(R * 0.97, 0.042 * seen, 0, 0xe0a040, 0, y + 0.036 * seen, 0, { rx: 1.5708, k: 'plain' }); y += 0.07 * seen; }
+      if (q === 'b') { [0.35, 1.9].forEach(function (d) { put(baconGeo(), 0xffffff, R, 1, 'gloss', d + t); }); y += 0.024; }
+      if (q === 'e') { dab(c, R * 1.1, 0.03, R * 1.06, 0xfffdf4, 0, y + 0.012, 0.02, { k: 'gloss' }); dab(c, 0.115, 0.07, 0.115, 0xffb422, 0.06, y + 0.03, R * 0.93, { k: 'gloss' }); y += 0.03; }
+    });
+    H = 0.23; var base = y;
+    put(crustGeo(id, B), 0xffffff, H, 1, 'plain');
+    if (B.ice) put(glazeGeo(), B.ice, H, 1.02, 'gloss');
+    for (var i = 0, many = 7 + spot * 4; i < many; i++) {       // seeds, or sprinkles
+      var a = i * 2.4, r = Math.sqrt((i + 1.2) / (many + 1)) * 0.82;
+      set(c, geo('seed', function () { return new THREE.SphereGeometry(1, 6, 4); }), B.seed[i % B.seed.length], Math.sin(a) * r * R, base + H * (Math.pow(1 - Math.pow(r, 2.3), 0.5) + (B.ice ? 0.15 : 0.02)), Math.cos(a) * r * R, B.ice ? [0.016, 0.016, 0.034] : [0.016, 0.01, 0.026], B.glow ? { glow: true } : { k: 'plain', ry: i * 1.3, rx: 0 });
+    }
+    y = base + H * (B.ice ? 1.05 : 1);
+    if (spot === 2) {
+      rod(c, 0.013, 0.34, 0xf0d8a8, 0, y + 0.13, 0, 6, { k: 'plain' });
+      set(c, cut('pennon', 0.06, [[0, 1], [0, 0], [1.7, 0.5]]), B.flag, 0.01, y + 0.13, 0, 0.16, { k: 'plain' });
+      y += 0.3;
+    }
+    if (spot === 3) y += TOPPERS[id](c, y);
+    return y;
+  }
+  /* A chocolate waterfall at the back of a pool R across, pouring down three
+     giant biscuits towards +z; y = 0 is the top of the chocolate. `rim(a)`
+     says how far off, and how high, the bank is in direction a. */
+  var POUR = [[0.74, 1.78, -0.12], [0.73, 1.72, 0.1], [0.71, 1.63, 0.5], [0.67, 1.55, 0.79], [0.61, 1.28, 0.86], [0.56, 1.16, 1.02], [0.53, 1.1, 1.44], [0.49, 1.02, 1.71], [0.44, 0.8, 1.78], [0.41, 0.69, 1.95], [0.38, 0.63, 2.4], [0.36, 0.52, 2.64], [0.34, 0.1, 2.7], [0.3, -0.3, 2.68]];      // half as wide, how far out, how high
+  function pour(R) {
+    return geo('pour' + R, function () {
+      return skin(lite(14, 8), POUR.length - 1, false, function (u, v, i, j) {
+        var p = POUR[j], x = u * 2 - 1, round = Math.sqrt(Math.max(0, 1 - x * x * 0.96));
+        return [x * p[0] * (1 + Math.sin(j * 1.7 + x * 2) * 0.05), p[2] - (1 - round) * 0.07, p[1] - R + 0.16 * round - 0.06 - x * x * p[0] * p[0] * 0.42 - Math.pow(x, 8) * 0.12];      // wrapped round the biscuit, and tucked in at the sides
+      });
+    });
+  }
+  function cocoaFall(c, R, rim) {
+    [[1.42, 0.78, -0.9, 0.2], [1.1, 1.7, 0.7, 0], [0.84, 2.62, 1.6, -0.22]].forEach(function (t, k) {      // giant biscuits
+      var h = t[1] - t[2], z = t[3] - R;
+      rod(c, t[0], h, [0xe2a654, 0xecb765, 0xe2a654][k], 0, t[1] - h / 2, z, 30, { k: 'snow' });
+      round(Math.round(t[0] * 13), t[0] * 0.95, function (x, dz, a, n) {        // iced round the edge, but for where it pours
+        if (near(a, 0) < 0.62) return;
+        kiss(c, x, t[1] - 0.06, z + dz, 0.19 + hash(n + k) * 0.05, CREAM, true);
+        if (n % 4 === 1) fruit(c, of(['straw', 'rasp', 'blue'], n), x, t[1] + 0.1, z + dz, 0.17);
+      });
+      dab(c, 0.1, 0.08, 0.05, CHOC, Math.sin(0.95) * t[0], t[1] - 0.3, z + Math.cos(0.95) * t[0], { ry: 0.95, k: 'gloss' }); dab(c, 0.09, 0.08, 0.05, CHOC, -Math.sin(1.05) * t[0], t[1] - 0.42, z + Math.cos(1.05) * t[0], { ry: -1.05, k: 'gloss' });
+    });
+    kiss(c, 0, 2.66, -R - 0.45, 0.42, CREAM, true); fruit(c, 'straw', 0, 3.0, -R - 0.45, 0.32);
+    [-1, 1].forEach(function (s) { rod(c, 0.1, 1.5, s > 0 ? 0xf0c078 : 0xffb3cf, s * 0.52, 3.0, -R - 0.62, 12, { rz: -s * 0.22, k: 'gloss' }); });      // wafer rolls
+    for (var k = 0; k < 30; k++) {                  // a piped bank, with fruit
+      var a = k / 30 * TAU, q = rim(a), x = Math.sin(a) * q[0], z = Math.cos(a) * q[0];
+      if (near(a, Math.PI) < 0.66) continue;
+      kiss(c, x, q[1] - 0.05, z, 0.25 + hash(k) * 0.05, k % 3 === 2 ? 0xffb3cf : CREAM, true);
+      if (k % 5 === 2) fruit(c, of(['straw', 'rasp', 'straw', 'blue'], k), x * 1.13, q[2] - 0.02, z * 1.13, 0.2);
+    }
+    [[-0.9, 0.5, 0], [0.75, 0.95, 2], [0.1, 1.25, 4]].forEach(function (m) {      // marshmallows, afloat
+      c.move(m[0], 0.03, m[1], function (b) { b.cyl(0.15, 0.15, 0.2, m[2] === 2 ? 0xffc4da : 0xffffff, 0, 0, 0, { seg: 14 }); }, function (o, t) { o.position.y = Math.sin(t * 1.6 + m[2]) * 0.03; o.rotation.set(0.35 + Math.sin(t * 1.1 + m[2]) * 0.12, t * 0.12 + m[2], 0); });
+    });
   }
   K.candy = {
     tree: function (c, i) { if (i % 3 === 2) cane(c, 2.6); else lolly(c, i, 1.8, 0.85); },
@@ -475,12 +945,8 @@ window.CS = window.CS || {};
       else if (i % 3 === 1) { c.ring(0.6, 0.28, 0, 0xe0a860, 0, 0.75, 0); c.ring(0.6, 0.3, 0, 0xff8ab8, 0, 0.75, 0.06, { sz: 0.7 }); }
       else lolly(c, i, 1.0, 0.5);
     },
-    landmark: function (c) {         // the gingerbread palace, iced
-      c.box(9, 6, 6, 0xb8743a, 0, 3, 0); c.cone(7, 5, 0xfff4f8, 0, 8.4, 0, { seg: 4, ry: 0.785, k: 'scales' }); for (var e = 0; e < 16; e++) c.cone(0.28, 0.8 + hash(e) * 0.9, 0xffffff, -4.5 + e * 0.6, 5.6, 3.15, { rx: 3.1416, k: 'icing' });
-      c.box(1.8, 3, 0.3, 0x7a4424, 0, 1.5, 3); c.ball(1.0, 1.0, 0.2, 0xffe070, 0, 4.4, 3, { glow: true });
-      [-3, 3].forEach(function (x) { c.box(1.4, 1.4, 0.2, 0xffe070, x, 3.2, 3.02, { glow: true }); });
-      for (var k = 0; k < 9; k++) c.ball(0.4, 0.4, 0.4, of(SWEETS, k), -4.4 + k * 1.1, 6.1, 3.1);
-      [-6, 6].forEach(function (x, i) { c.cyl(1.4, 1.6, 9, 0xffb8d8, x, 4.5, -1, { seg: 14 }); c.cone(2.1, 4, of(SWEETS, i + 3), x, 11, -1, { seg: 20, k: 'scales' }); c.plant('flag', of(SWEETS, i), x, 14.2, -1, [2.2, 1.2, 1], { point: true }); c.cyl(0.07, 0.07, 1.6, 0xffffff, x, 13.8, -1); c.ball(0.5, 0.5, 0.5, 0xffffff, x, 13.1, -1); });
+    landmark: function (c) {         // the castle cake, between two lollies
+      c.at(0, -1, 1, 0, castleCake, 1.3);
       c.at(-10.5, 1, 2.4, 0, function () { lolly(c, 0, 2.6, 1.1); }); c.at(10.5, 1, 2.2, 0, function () { lolly(c, 3, 2.4, 1.2); });
     }
   };
@@ -922,7 +1388,16 @@ window.CS = window.CS || {};
     candy: function (x, W, H, u, b, q) {
       hills(x, W, H, b, u * 4, q('#ffb8dc'), 2.4);
       [[0.16, 16, '#ff6a9a'], [0.34, 11, '#7ac8ff'], [0.82, 18, '#ffc83a'], [0.66, 10, '#a88aff']].forEach(function (l) { rect(x, W * l[0] - u * 0.5, b - u * l[1], u, u * l[1] + u * 3, q('#ffffff')); dot(x, W * l[0], b - u * l[1], u * 4.4, q(l[2])); x.strokeStyle = q('#ffffff'); x.lineWidth = u * 0.8; x.beginPath(); x.arc(W * l[0], b - u * l[1], u * 2.4, 0, 5); x.stroke(); });
-      rect(x, W * 0.46, b - u * 8, u * 11, u * 9, q('#b8743a')); tri(x, W * 0.46 + u * 5.5, b - u * 8, u * 7.5, u * 7, q('#fff4f8')); rect(x, W * 0.46 + u * 4, b - u * 4, u * 3, u * 5, q('#7a4424'));
+      // the castle cake, on the hill
+      var cx = W * 0.46 + u * 5.5;
+      [[7, 0, 6, '#ffedc4', '#6a3416'], [5.2, 6, 5, '#f0c47a', '#e0315e'], [3.6, 11, 4.4, '#ff86b2', '#fffaf0'], [2.1, 15.4, 3.6, '#ffedc4', '#e0315e']].forEach(function (t, k) {
+        rect(x, cx - u * t[0], b - u * (t[1] + t[2]), u * t[0] * 2, u * (t[2] + (k ? 0 : 3)), q(t[3]));
+        rect(x, cx - u * t[0], b - u * (t[1] + t[2]), u * t[0] * 2, u * 0.9, q(t[4]));
+        for (var d = 0, n = Math.round(t[0] * 1.6); d < n; d++) { var dx = cx - u * t[0] + u * t[0] * 2 * (d + 0.5) / n; dot(x, dx, b - u * (t[1] + t[2] - 1 - hash(d + k) * 0.7), u * 0.62, q(t[4])); dot(x, dx, b - u * (t[1] + t[2] + 0.4), u * 0.75, q('#ffffff')); if (d % 2) dot(x, dx, b - u * (t[1] + t[2] + 1.3), u * 0.5, q(d % 4 === 1 ? '#e02038' : '#46509c')); }
+      });
+      tri(x, cx, b - u * 19, u * 2.4, u * 6, q('#dc9a48')); dot(x, cx, b - u * 25, u * 0.8, q('#e02038'));
+      [-1, 1].forEach(function (s) { rect(x, cx + s * u * 6.4 - u, b - u * 11, u * 2, u * 13, q('#fffaf0')); tri(x, cx + s * u * 6.4, b - u * 11, u * 1.7, u * 4.4, q('#dc9a48')); });
+      rect(x, cx - u * 1.4, b - u * 3, u * 2.8, u * 5, q('#6a3416')); dot(x, cx, b - u * 3, u * 1.4, q('#6a3416'));
       hills(x, W, H, b + u * 5, u * 2, q('#fff0f6'), 3.4);
       for (var i = 0; i < 9; i++) { dot(x, W * (i + 0.5) / 9, b + u * 8 + hash(i) * u * 4, u * 1.6, q(of(['#ff6a9a', '#ffc83a', '#7ad87a', '#6ac0ff', '#c08aff'], i))); }
     },
@@ -1026,7 +1501,7 @@ window.CS = window.CS || {};
     Bag: Bag,
     kit: function (id) { return K[id] || K.farm; },
     hash: hash,
-    planet: planet, puff: puff,
+    planet: planet, puff: puff, cocoaFall: cocoaFall, pour: pour, snack: snack,
     /* The colour of the ground seen from a long way off: on the map, and on
        the story cards, where there is no grass texture to do the work. */
     turf: function (id) { return TURF[id] || TURF.farm; },

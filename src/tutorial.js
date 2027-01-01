@@ -70,10 +70,12 @@ window.CS = window.CS || {};
       sc.add(c.group); c.group.rotation.y = 0.25;
       var b = new THREE.Box3().setFromObject(c.group), h = b.max.y - b.min.y, y = b.min.y + h * 0.68;
       cam.position.set(0, y + h * 0.05, h * 1.75); cam.lookAt(0, y, 0);
-      r.render(sc, cam);
-      face.style.backgroundImage = 'url(' + r.domElement.toDataURL('image/png') + ')';
-    } catch (e) { face.textContent = '\uD83D\uDC14'; }
-    if (r) { r.dispose(); if (r.forceContextLoss) r.forceContextLoss(); }
+      CS.pace.warm(r, sc, cam, function () {          // the words can go up before the picture is ready
+        r.render(sc, cam);
+        face.style.backgroundImage = 'url(' + r.domElement.toDataURL('image/png') + ')';
+        r.dispose(); if (r.forceContextLoss) r.forceContextLoss();
+      });
+    } catch (e) { face.textContent = '\uD83D\uDC14'; if (r) r.dispose(); }
   }
 
   /* what: {id, text, btn, skip, el (selector) | st (station), card} */

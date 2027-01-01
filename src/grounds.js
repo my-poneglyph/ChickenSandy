@@ -143,7 +143,7 @@ window.CS = window.CS || {};
     var keep = B, g = new THREE.Group();
     B = new CS.scenery.Bag();
     dress();
-    B.bake(g, false);
+    B.bake(g, false, 14);
     root.add(g);
     plots.push({ mesh: g, test: test });
     B = keep;
@@ -505,7 +505,7 @@ window.CS = window.CS || {};
       put('landmark', 0, CS.DOOR_X, PN - 14, 1.15);
 
       buildPlots();
-      B.bake(root, !lowSpec);
+      B.bake(root, !lowSpec, 14);
       B = null;
       buildWeather(lowSpec);
 

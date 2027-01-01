@@ -1060,9 +1060,13 @@ window.CS = window.CS || {};
     if (!CS.worldmap.ready()) {          // the first look at it takes a moment to draw up
       S.phase = 'story';
       CS.ui.hideScreen();
-      curtain('UNROLLING THE MAP', function () { CS.worldmap.warm(); openMap(); });
+      CS.ui.showLoading('UNROLLING THE MAP');
+      CS.worldmap.warm(openMap);
       return;
     }
+    curtain('UNROLLING THE MAP', showMap);
+  }
+  function showMap() {
     S.phase = 'map';
     CS.pace.stale();
     CS.tutorial.stop();
@@ -1096,13 +1100,24 @@ window.CS = window.CS || {};
   function leaveMap() { CS.worldmap.hide(); S.phase = 'story'; }
 
   /* Do something slow behind the loading screen: put it up, let it be seen,
-     do the work, and lift it once the first frame of the result is drawn. */
+     do the work, get the graphics card ready for whatever is on stage now, and
+     lift it once the first frame of the result is drawn. Nothing is drawn in
+     the meantime, or the page would stop dead waiting for the card. */
+  var veiled = false;
   function curtain(label, work) {
     CS.touch.release();
+    veiled = true;
     CS.ui.showLoading(label);
     nextPaint(function () {
-      try { work(); } finally { nextPaint(function () { CS.ui.hideLoading(); }); }
+      try { work(); } catch (err) { veiled = false; CS.ui.hideLoading(); throw err; }
+      var map = S.phase === 'map';
+      if (S.phase === 'story') { lift(); return; }        // the films look after themselves
+      CS.pace.warm(renderer, map ? CS.worldmap.scene() : scene, map ? CS.worldmap.camera() : camera, lift);
     });
+  }
+  function lift() {
+    veiled = false;
+    nextPaint(function () { if (!veiled && !CS.story.loading()) CS.ui.hideLoading(); });
   }
   /* After the browser has had a chance to paint. A hidden tab never gets an
      animation frame, so do not wait on one for ever. */
@@ -1147,7 +1162,7 @@ window.CS = window.CS || {};
     // the first time Biscuit reaches a boss, their tale comes first
     var w = S.level.world, seen = CS.econ.state.seen;
     if (S.level.boss && seen.indexOf('m' + w.index) < 0 && w.meet && w.meet.length) {
-      tell('meet', w.index, function () { seen.push('m' + w.index); CS.econ.save(); showIntro(n); });
+      tell('meet', w.index, function () { seen.push('m' + w.index); CS.econ.save(); curtain('SOMEBODY IS HUNGRY', function () { showIntro(n); }); });
       return;
     }
     S.phase = 'intro';
@@ -1563,6 +1578,7 @@ window.CS = window.CS || {};
     // half speed behind a card; and a 120Hz phone is only made hot by 120
     if (gap < (CALM[S.phase] ? 29 : CS.platform.mobile ? 10 : 0)) return;
     lastFrame = now;
+    if (veiled) { clock.getDelta(); return; }
     if (S.phase === 'play' || S.phase === 'map') CS.pace.note(gap);
     // Self-healing viewport: Telegram expands the webview after load, and a
     // backgrounded tab reports 0x0, so re-fit whenever the size really changes.
@@ -1638,20 +1654,49 @@ window.CS = window.CS || {};
       [0.55, 'BUILDING THE KITCHEN', setKitchen],
       [0.72, 'PLANTING THE ISLAND', setIsland],
       [0.88, 'WAKING BISCUIT', setChef],
-      [0.96, 'TYING APRON STRINGS', firstLook]
+      [0.9, 'TYING APRON STRINGS', null],
+      [1, 'NEARLY READY', firstLook]
     ];
     (function next() {
       var s = stages.shift();
       if (!s) { opened(); return; }
       CS.ui.progress(s[0], s[1]);
-      nextPaint(function () { try { s[2](); next(); } catch (err) { failed(err); } });
+      if (!s[2]) {          // the graphics card has been at it since the kitchen went up: wait for it to finish
+        CS.pace.settled(renderer, next, function (k) { CS.ui.progress(s[0] + k * 0.08); });
+        return;
+      }
+      nextPaint(function () { try { s[2](); if (s[2] === setChef) tasting(); else if (scene.children.length) CS.pace.ask(renderer, scene, camera); } catch (err) { failed(err); return; } next(); });
     })();
+  }
+
+  /* One of everything that turns up later -- food, a guest, a helper, a wisp of
+     steam -- put on stage just long enough for the graphics card to learn how
+     to draw it, so that none of it makes the game catch its breath mid-shift. */
+  function tasting() {
+    var all = new THREE.Group();
+    ['rawChicken', 'friedChicken', 'burntChicken', 'rawFries', 'cookedFries', 'burntFries', 'cup'].forEach(function (k) {
+      all.add(CS.models.item({ k: k, sauce: 'ketchup' }));
+    });
+    var dinner = CS.newPlate();
+    dinner.sandwich = { chicken: true, toppings: ['lettuce', 'tomato', 'cheese'].filter(function (t) { return CS.ING[t]; }), sauces: ['ketchup'] };
+    all.add(CS.models.item(dinner), CS.models.customer(CS.folkOf(CS.here())[0], 3).group, CS.models.thoughtBubble().group);
+    var wisp = new THREE.Sprite(new THREE.SpriteMaterial({ map: CS.models.puffTexture(), transparent: true, depthWrite: false }));
+    all.add(wisp);
+    scene.add(all);
+    CS.pace.ask(renderer, scene, camera);
+    scene.remove(all);
+    all.remove(wisp);
+    inspect.scene.add(all);            // and the same again for the picture of what he is holding
+    CS.pace.ask(renderer, inspect.scene, inspect.cam);
+    inspect.scene.remove(all);
+    CS.dispose(all);           // the shapes can go; the wisp's material stays, or its shader would go with it
   }
 
   var lowSpec = false;
   function setStage() {
     var host = document.getElementById('app');
     renderer = new THREE.WebGLRenderer({ antialias: !CS.platform.mobile, powerPreference: 'high-performance' });
+    renderer.debug.checkShaderErrors = false;
     // Colour-managed and tone-mapped: every colour is authored in sRGB and
     // converted to linear on the way in (CS.linear), lit in linear light, then
     // filmic-tone-mapped back out -- which is what gives the soft, warm light.
@@ -1747,6 +1792,10 @@ window.CS = window.CS || {};
 
   function opened() {
     CS.ui.hideLoading();
+    // while the front page is being read, draw up the map ready for when it is wanted
+    setTimeout(function () {
+      CS.worldmap.warm(function () { if (!veiled) CS.pace.ask(renderer, CS.worldmap.scene(), CS.worldmap.camera()); });
+    }, 600);
     // a shop worth carrying on is one that has actually traded
     var saved = CS.econ.state.career.days > 0 ? CS.econ.state : null;
     CS.ui.showStart(begin, freshStart, saved, function () { CS.tutorial.replay(); moveTo(0); rebuildKitchen(); S.n = 1; S.level = CS.levelFor(1); startDay(); });
@@ -1799,7 +1848,10 @@ window.CS = window.CS || {};
     rebuildKitchen: function () { rebuildKitchen(); },
     openMap: function () { openMap(); },
     /* straight to a level, for trying things out: CS.game.jump(37) */
-    jump: function (n) { CS.tryLevel = n; CS.worldmap.hide(); moveTo(CS.worldIndexOf(n)); rebuildKitchen(); showIntro(n); },
+    jump: function (n) {
+      CS.tryLevel = n; CS.worldmap.hide();
+      curtain('SETTING UP THE KITCHEN', function () { moveTo(CS.worldIndexOf(n)); rebuildKitchen(); showIntro(n); });
+    },
     debug: function () { return { scene: scene, camera: camera, chef: chef, player: P, cams: CAMS, view: V }; }
   };
 

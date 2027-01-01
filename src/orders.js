@@ -86,7 +86,7 @@ window.CS = window.CS || {};
      and eats it: the sandwich goes bite by bite, the fries and the dips along
      with it, and a little bar over their head fills up as they get through
      it. The plate rides in the customer's own group, so it leaves when they do. */
-  var IN_ARMS = { y: 0.52, z: 0.46 }, ON_TABLE = { y: 0.66, z: 0.56 };
+  var IN_ARMS = { y: 0.4, z: 0.46 }, ON_TABLE = { y: 0.5, z: 0.6 };
 
   function serveMeal(c, o) {
     var s = o.sandwich;
@@ -485,7 +485,7 @@ window.CS = window.CS || {};
           var sp = lc.sitAt;
           var sd = ((sp.face - lg.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
           lg.rotation.y += sd * Math.min(1, dt * 8);
-          lg.position.y = 0.2;
+          lg.position.y = 0.36;                         // short legs, so up on a cushion
           if (lc.meal) eatMeal(lc, dt);
           lc.parts.legL.rotation.x = lc.parts.legR.rotation.x = -1.3;
           lc.parts.armR.rotation.x = -0.9 - Math.abs(Math.sin(lc.t * 5)) * 0.6;   // a bite

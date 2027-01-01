@@ -35,7 +35,7 @@ window.CS = window.CS || {};
     city: { x: -35, z: 24, y: 0.5, hill: 3.0 },
     swamp: { x: -16, z: 7, y: -0.25, hill: 0.4, pool: 0x5a7a3a, pools: 3 },
     beach: { x: 27, z: 9, y: -0.1, hill: 0.8, by: 'boat', r: 10 },
-    candy: { x: 46, z: 25, y: 0.2, hill: 1.3, pool: 0x7a4020 },
+    candy: { x: 46, z: 25, y: 0.2, hill: 1.3, pool: 0x7a4020, cocoa: true },
     forest: { x: 52, z: 0, y: 0.6, hill: 1.7, pool: 0x7ad0e8 },
     desert: { x: 38, z: -42, y: 0.5, hill: 1.9, by: 'boat', pool: 0x4ab8b0 },
     ice: { x: 15, z: -55, y: 1.1, hill: 3.2, pool: 0xb8e4f8 },
@@ -227,7 +227,7 @@ window.CS = window.CS || {};
      and the road, cobble by cobble. */
   var X0 = -76, Z0 = -78, WW = 152, DD = 124, MINI = 1.4;
   function css(h, a) { return 'rgba(' + (h >> 16 & 255) + ',' + (h >> 8 & 255) + ',' + (h & 255) + ',' + a + ')'; }
-  function paintLand() {
+  function paintLand(steps, done) {
     var px = CS.platform.mobile ? 13 : 26, c = document.createElement('canvas'), x = c.getContext('2d');
     c.width = WW * px; c.height = DD * px;
     function tile(ctx, id, size) {
@@ -235,9 +235,16 @@ window.CS = window.CS || {};
       m.width = m.height = n; m.getContext('2d').drawImage(im, 0, 0, n, n);
       return ctx.createPattern(m, 'repeat');
     }
+    var spots;
+    steps.push(function () {
     x.fillStyle = tile(x, 'beach', 9); x.fillRect(0, 0, c.width, c.height);
-    var spots = isles.map(function () { return []; });
-    for (var gz = Z0; gz < Z0 + DD; gz += 1.3) for (var gx = X0; gx < X0 + WW; gx += 1.3) {
+    spots = isles.map(function () { return []; });
+    });
+    // row by row, a handful of rows to a step
+    var rows = [];
+    for (var gz = Z0; gz < Z0 + DD; gz += 1.3) rows.push(gz);
+    while (rows.length) (function (some) { steps.push(function () { some.forEach(sow); }); })(rows.splice(0, 16));
+    function sow(gz) { for (var gx = X0; gx < X0 + WW; gx += 1.3) {
       var qx = gx + (rnd(gx, gz) - 0.5) * 1.1, qz = gz + (rnd(gz, gx) - 0.5) * 1.1;
       var sd = shoreGap(qx, qz, roadGap(qx, qz)), it = isletGap(qx, qz);
       if (it.d < -0.7 && it.d < sd) { var like = ISLETS[it.k][3]; spots[isles.filter(function (s) { return s.id === like; })[0].i].push([qx, qz, 1.3 + rnd(qx, qz) * 0.7]); continue; }
@@ -245,10 +252,10 @@ window.CS = window.CS || {};
       var wx = qx + (fbm(qx * 0.25, qz * 0.25) - 0.5) * 9, wz = qz + (fbm(qx * 0.25 + 40, qz * 0.25) - 0.5) * 9, bi = 0, bd = 1e9;
       isles.forEach(function (s) { var e = s.sky ? 1e9 : Math.hypot(wx - s.x, wz - s.z); if (e < bd) { bd = e; bi = s.i; } });
       spots[bi].push([qx, qz, 1.75 + rnd(qx, qz) * 0.9]);
-    }
+    } }
     var cut = document.createElement('canvas'), y = cut.getContext('2d');
-    isles.forEach(function (s) {
-      var l = spots[s.i]; if (!l.length || s.w.id === 'beach') return;
+    CS.WORLDS.forEach(function (_, si) { steps.push(function () {
+      var s = isles[si], l = spots[s.i]; if (!l.length || s.w.id === 'beach') return;
       var ax = 1e9, az = 1e9, bx = -1e9, bz = -1e9;
       l.forEach(function (p) { ax = Math.min(ax, p[0] - 3); az = Math.min(az, p[1] - 3); bx = Math.max(bx, p[0] + 3); bz = Math.max(bz, p[1] + 3); });
       ax = Math.floor((ax - X0) * px); az = Math.floor((az - Z0) * px);
@@ -259,8 +266,9 @@ window.CS = window.CS || {};
       });
       y.globalCompositeOperation = 'source-in'; y.fillStyle = tile(y, s.w.id, 6.5); y.fillRect(0, 0, cut.width, cut.height);
       x.drawImage(cut, ax, az);
-    });
+    }); });
     // the road
+    steps.push(function () {
     var P = new THREE.Vector3(), way = [], n = 0;
     for (var k = 1; k <= isles[10].w.first - 0.01; k += 0.02) {
       var i = Math.floor((k - 1) / CS.SPOTS), f = k - i * CS.SPOTS - 1;
@@ -285,21 +293,27 @@ window.CS = window.CS || {};
     var mc = mini.getContext('2d'); mc.fillStyle = '#4aa4c4'; mc.fillRect(0, 0, mini.width, mini.height); mc.drawImage(c, 0, 0, mini.width, mini.height);
     for (var my = 0; my < mini.height; my++) for (var mx = 0; mx < mini.width; mx++) { var mg = ground(X0 + mx / MINI, Z0 + my / MINI); if (mg < SEA) { mc.fillStyle = mg > -2.3 ? '#7ad4d6' : mg > -4.5 ? '#3f9fc4' : '#2f7fb0'; mc.fillRect(mx, my, 1, 1); } }
     var tx = CS.srgb(new THREE.CanvasTexture(c)); tx.anisotropy = 16;
-    return tx;
+    done(tx);
+    });
   }
   function mesh(pos, uv, idx, mat) {
     var g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
     return new THREE.Mesh(g, mat);
   }
-  function buildLand() {
-    dig();
+  function planLand(steps) {
     var st = CS.platform.mobile ? 1.15 : 0.82, A = Math.round(WW / st), B = Math.round(DD / st), pos = [], uv = [], idx = [], i, j, H = [];
-    for (j = 0; j <= B; j++) for (i = 0; i <= A; i++) {
-      var x = X0 + i / A * WW, z = Z0 + j / B * DD, y = land(x, z);
-      H.push(y); pos.push(x, y, z); uv.push(i / A, 1 - j / B);
-    }
-    GX = A; GZ = B; GH = H;
+    steps.push(dig);
+    for (j = 0; j <= B; j += 20) (function (from, to) {
+      steps.push(function () {
+        for (var j = from; j < to; j++) for (var i = 0; i <= A; i++) {
+          var x = X0 + i / A * WW, z = Z0 + j / B * DD, y = land(x, z);
+          H.push(y); pos.push(x, y, z); uv.push(i / A, 1 - j / B);
+        }
+      });
+    })(j, Math.min(B + 1, j + 20));
+    steps.push(function () { GX = A; GZ = B; GH = H; });
+    paintLand(steps, function (painted) {
     // and, over the edges of it, the shallows: a skin of water that knows how deep it is and how far out, for the light to go down into and the surf to run up
     var sp = [], su = [], si = [], map = {};
     function v(q) { if (map[q] == null) { map[q] = sp.length / 3; sp.push(pos[q * 3], SEA + 0.03, pos[q * 3 + 2]); su.push(offshore(pos[q * 3], pos[q * 3 + 2]), SEA - H[q]); } return map[q]; }
@@ -308,9 +322,10 @@ window.CS = window.CS || {};
       if (hi > -2.6) idx.push(a, c, b, b, c, d);
       if (hi > -6.2 && lo < SEA + 0.1) si.push(v(a), v(c), v(b), v(b), v(c), v(d));
     }
-    var m = mesh(pos, uv, idx, N.terrain(paintLand()));
+    var m = mesh(pos, uv, idx, N.terrain(painted));
     m.receiveShadow = true; scene.add(m);
     var w = mesh(sp, su, si, N.shallows()); w.renderOrder = 1; scene.add(w);
+    });
   }
   /* The two places with no country under them: a raft of cloud, and a rock. */
   function buildFloat(s) {
@@ -383,11 +398,33 @@ window.CS = window.CS || {};
       return gap(x, z) < 0.95 || Math.hypot(x - mx, z - mz) < 1.6 || !mine(x, z) ? null : [x, ground(x, z) - 0.03, z];
     });
     if (s.i) approach(s, b);
-    b.bake(g, true).forEach(function (m) { if (!low) m.castShadow = true; });
+    if (s.L.cocoa) s.ponds.forEach(function (p) {          // poured in from whichever side has most room, of those that face the road
+      var best = -99, x = p.x - s.x, z = p.z - s.z, top = p.y - 0.2, from = b.paint.length;
+      for (k = -4; k <= 4; k++) {
+        var t = k * 0.2, sx = p.x - Math.sin(t) * (p.r + 0.3), sz = p.z - Math.cos(t) * (p.r + 0.3), room = Math.min(clear(s, sx, sz) - 2, Math.hypot(sx - s.mark.x, sz - s.mark.z) - 3.8, 1) - Math.abs(t) * 0.2;
+        if (room > best) { best = room; p.turn = t; }
+      }
+      b.at(x, z, 1, p.turn, function () {
+        CS.scenery.cocoaFall(b, p.r, p.rim = function (a) {
+          function bank(w) { for (var d = p.r * 0.6; d < p.r + 1 && ground(x + Math.sin(w) * d, z + Math.cos(w) * d) < top + 0.02;) d += 0.05; return d; }
+          for (var w = a + p.turn, d = bank(w), j = -2; j < 3; j++) d = Math.min(d, bank(w + j * 0.2) + Math.abs(j) * 0.14);      // straight across any little gully
+          return [d, 0, ground(x + Math.sin(w) * d * 1.13, z + Math.cos(w) * d * 1.13) - top];
+        });
+      }, top);
+      outline(s, b, from);
+    });
+    b.bake(g, true, 8).forEach(function (m) { if (!low) m.castShadow = true; });
     s.ponds.forEach(function (p, n) {
-      var lava = s.L.pool === 'lava', m = lava ? N.lava(0xff6a1a) : N.sea({ foam: 0.2 });
-      if (!lava) { m.color.copy(CS.linear(s.L.pool)); m.roughness = w.id === 'ice' ? 0.12 : 0.22; }
-      var d = new THREE.Mesh(new THREE.CircleGeometry(p.r + 1.1, 26), m);
+      var lava = s.L.pool === 'lava', T = p.turn || 0, m = lava ? N.lava(0xff6a1a) : s.L.cocoa ? N.cocoa([p.x - Math.sin(T) * (p.r - 1.8), p.z - Math.cos(T) * (p.r - 1.8)]) : N.sea({ foam: 0.2 });
+      if (s.L.cocoa) {
+        var fall = new THREE.Mesh(CS.scenery.pour(p.r), N.cocoa());
+        fall.position.set(p.x - s.x, p.y - 0.2, p.z - s.z); fall.rotation.y = T; fall.receiveShadow = true; g.add(fall);
+      } else if (!lava) { m.color.copy(CS.linear(s.L.pool)); m.roughness = w.id === 'ice' ? 0.12 : 0.22; }
+      var d = new THREE.Mesh(new THREE.CircleGeometry(p.r + 1.1, p.rim ? 60 : 26), m);
+      if (p.rim) for (var e = d.geometry.attributes.position, v = 1; v < e.count; v++) {      // no further than its bank of cream
+        var ea = Math.atan2(e.getX(v), -e.getY(v)), er = p.rim(ea - T)[0] + 0.08;
+        e.setXY(v, Math.sin(ea) * er, -Math.cos(ea) * er);
+      }
       d.rotation.x = -Math.PI / 2; d.position.set(p.x - s.x, p.y - 0.2, p.z - s.z); g.add(d);
       if (lava) g.add(N.plumeOf(p.x - s.x, p.y, p.z - s.z, 0.8, 4, { lit: 0xc88a70, dim: 0x3a2028, alpha: 0.45, n: 7, seed: n }));
     });
@@ -440,7 +477,7 @@ window.CS = window.CS || {};
         return y < SEA + 0.6 ? null : [x, y - 0.03, z];
       });
     });
-    b.bake(g, true).forEach(function (m) { if (!low) m.castShadow = true; });
+    b.bake(g, true, 14).forEach(function (m) { if (!low) m.castShadow = true; });
     scene.add(g);
   }
   function stand(b, fn, x, y, z, size, n) {
@@ -585,10 +622,8 @@ window.CS = window.CS || {};
           b.cone(0.16, 0.42, hex, cx, 0.7, cz, { seg: 6 });
           b.ball(0.09, 0.09, 0.09, open ? 0xfff2b0 : 0xc0c0cc, cx, 0.95, cz);
         }
-      } else if (open) {                           // a sandwich
-        b.cyl(0.4, 0.38, 0.12, 0xc98f42, 0, 0.2, 0, { seg: 16 });
-        b.cyl(0.46, 0.46, 0.06, 0x6fbf3a, 0, 0.27, 0, { seg: 10 });
-        b.ball(0.4, 0.2, 0.4, 0xd9a35a, 0, 0.36, 0);
+      } else if (open) {                           // a sandwich, grander at every stop
+        p.tall = CS.scenery.snack(b, CS.worldOf(n).id, CS.spotOf(n), 0.145);
       } else {                                     // a padlock
         b.box(0.46, 0.36, 0.2, 0x6a6a78, 0, 0.34, 0);
         b.ring(0.15, 0.05, Math.PI, 0x6a6a78, 0, 0.5, 0);
@@ -603,9 +638,20 @@ window.CS = window.CS || {};
   }
 
   /* --------------------------------------------------------------- build */
-  function build() {
-    if (built) return;
-    built = true;
+  /* It is a big drawing, so it is made in a dozen or two short steps: a few
+     at a time behind the front page, or all at once if somebody cannot wait. */
+  var steps = null, waiters = [];
+  function step() { var f = steps.shift(); if (f) f(); if (!steps.length) built = true; }
+  function build() { if (built) return; if (!steps) plan(); while (steps.length) step(); }
+  function plan() {
+    steps = [setUp, lay];
+    // each kind of ground is a picture of its own, painted once and kept
+    CS.WORLDS.forEach(function (w) { steps.push(function () { N.groundMap(w.id, CS.scenery.turf(w.id)); }); });
+    planLand(steps);
+    CS.WORLDS.forEach(function (w, i) { steps.push(function () { buildIsle(isles[i], i); }); });
+    steps.push(buildIslets, buildRides, finish);
+  }
+  function setUp() {
     hash = CS.scenery.hash; N = CS.nature;
     scene = new THREE.Scene();
     scene.environment = N.sky || null;
@@ -632,11 +678,8 @@ window.CS = window.CS || {};
     for (k in skyU) su[k] = skyU[k];
     sky.material = new THREE.ShaderMaterial({ uniforms: su, vertexShader: sm.vertexShader, fragmentShader: sm.fragmentShader.replace('#include <tonemapping_fragment>', '').replace('#include <encodings_fragment>', ''), side: THREE.BackSide, depthWrite: false });
     scene.add(sky);
-    lay();
-    buildLand();
-    isles.forEach(buildIsle);
-    buildIslets();
-    buildRides();
+  }
+  function finish() {
     for (var n = 1; n <= CS.LEVEL_COUNT; n++) {
       plates[n] = { at: curve(n, new THREE.Vector3()) };
       plates[n].at.y -= 0.04;
@@ -1532,7 +1575,17 @@ window.CS = window.CS || {};
     /* a: { cook(n), shop(), menu(), story(i), arrive(i) } */
     /* It is a big drawing, so it is made the first time it is wanted. */
     ready: function () { return built; },
-    warm: function () { build(); },
+    /* Draw it up bit by bit and call done() when it is ready to be seen. */
+    warm: function (done) {
+      if (done) waiters.push(done);
+      if (waiters.busy) return;
+      if (!steps) plan();
+      waiters.busy = true;
+      (function next() {
+        if (built) { waiters.busy = false; waiters.splice(0).forEach(function (f) { f(); }); return; }
+        step(); setTimeout(next, 12);
+      })();
+    },
     show: function (a) {
       build(); dom();
       act = a;
@@ -1593,10 +1646,13 @@ window.CS = window.CS || {};
       // a tall light stands on the newest plate, and a pin bounces over it
       var rp = plates[st.reached].at, off = Math.hypot(rp.x - P.x, rp.z - P.z);
       pin.visible = !reveal && off > 1.2;
-      pin.position.set(rp.x, rp.y + 1.9 + Math.abs(Math.sin(t * 3)) * 0.35, rp.z); pin.rotation.y = t * 2; pin.scale.setScalar(CS.lerp(0.62, 2.6, ease(zoomK)));
+      pin.position.set(rp.x, rp.y + Math.max(1.9, (plates[st.reached].tall || 0) + 0.75) + Math.abs(Math.sin(t * 3)) * 0.35, rp.z); pin.rotation.y = t * 2; pin.scale.setScalar(CS.lerp(0.62, 2.6, ease(zoomK)));
       beam.visible = pin.visible && zoomK < 0.5; beam.position.set(rp.x, rp.y, rp.z); beam.rotation.y = camYaw; beam.material.opacity = (0.72 + Math.sin(t * 2.4) * 0.12) * CS.clamp((off - 1) / 4, 0, 1);
-      for (n = 1; n <= CS.LEVEL_COUNT; n++) plates[n].top.visible = zoomK > 0.3 || Math.hypot(plates[n].at.x - P.x, plates[n].at.z - P.z) > 1.1 || P.y - plates[n].at.y > 1.4;
-      for (n = 1; n <= CS.LEVEL_COUNT; n++) if (plates[n].star) { var sk = CS.lerp(0.5, 1, zoomK); plates[n].star.scale.set(1.8 * sk, 0.6 * sk, 1); plates[n].star.position.y = (CS.isBossLevel(n) ? 1.45 : 0.75) + zoomK * 0.35; }
+      for (n = 1; n <= CS.LEVEL_COUNT; n++) {
+        var pd = Math.hypot(plates[n].at.x - P.x, plates[n].at.z - P.z);      // off the plate for Biscuit, and not drawn once the haze has it
+        plates[n].top.visible = zoomK > 0.02 || !!reveal || !!trip || pd < 75 && (pd > 1.1 || P.y - plates[n].at.y > 1.4);
+      }
+      for (n = 1; n <= CS.LEVEL_COUNT; n++) if (plates[n].star) { var sk = CS.lerp(0.5, 1, zoomK); plates[n].star.scale.set(1.8 * sk, 0.6 * sk, 1); plates[n].star.position.y = (CS.isBossLevel(n) ? 1.45 : plates[n].tall + 0.2) + zoomK * 0.35; }
       folk.forEach(function (f) { stroll(f, dt); });
       gather(dt);
 
