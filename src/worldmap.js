@@ -398,7 +398,7 @@ window.CS = window.CS || {};
       return gap(x, z) < 0.95 || Math.hypot(x - mx, z - mz) < 1.6 || !mine(x, z) ? null : [x, ground(x, z) - 0.03, z];
     });
     if (s.i) approach(s, b);
-    b.bake(g, true).forEach(function (m) { if (!low) m.castShadow = true; });
+    b.bake(g, true, 8).forEach(function (m) { if (!low) m.castShadow = true; });
     s.ponds.forEach(function (p, n) {
       var lava = s.L.pool === 'lava', m = lava ? N.lava(0xff6a1a) : N.sea({ foam: 0.2 });
       if (!lava) { m.color.copy(CS.linear(s.L.pool)); m.roughness = w.id === 'ice' ? 0.12 : 0.22; }
@@ -455,7 +455,7 @@ window.CS = window.CS || {};
         return y < SEA + 0.6 ? null : [x, y - 0.03, z];
       });
     });
-    b.bake(g, true).forEach(function (m) { if (!low) m.castShadow = true; });
+    b.bake(g, true, 14).forEach(function (m) { if (!low) m.castShadow = true; });
     scene.add(g);
   }
   function stand(b, fn, x, y, z, size, n) {

@@ -37,9 +37,9 @@ window.CS = window.CS || {};
   function geo(key, make) { return geos[key] || (geos[key] = make()); }
   function wob(x, y, z, s) { return Math.sin(x * 3.1 + s) * Math.sin(y * 2.7 + s * 1.7) * 0.5 + Math.sin(z * 3.7 + x * 1.9 + s * 2.3) * 0.32 + Math.sin(x * 7.3 + y * 6.1 + z * 5.7 + s) * 0.18; }
   /* A boulder: a ball with its sides knocked off and its surface roughed up. */
-  function lumpGeo(v) {
-    return geo('lump' + v, function () {
-      var g = new THREE.SphereGeometry(1, 26, 18), p = g.attributes.position, q = new THREE.Vector3(), cuts = [];
+  function lumpGeo(v, small) {
+    return geo('lump' + v + (small ? 's' : ''), function () {
+      var g = small ? new THREE.SphereGeometry(1, 15, 10) : new THREE.SphereGeometry(1, 26, 18), p = g.attributes.position, q = new THREE.Vector3(), cuts = [];
       for (var k = 0; k < 9; k++) cuts.push(new THREE.Vector3(hash(v * 9 + k) - 0.5, hash(v * 5 + k * 3) - 0.35, hash(v * 7 + k * 5) - 0.5).normalize());
       for (var i = 0; i < p.count; i++) {
         q.fromBufferAttribute(p, i);
@@ -160,12 +160,20 @@ window.CS = window.CS || {};
     this.push(m, hex, o);
     m.scale.set(rx, ry, rz);
     if (m.userData.ls) m.userData.ls.set(rx, ry, rz);
+    m.userData.lod = { ball: 1 };
+    return m;
+  };
+  /* A ball that is mostly buried in something. */
+  Bag.prototype.pearl = function (rx, ry, rz, hex, x, y, z, o) {
+    var m = this.ball(rx, ry, rz, hex, x, y, z, o);
+    m.geometry = geo('ball11', function () { return new THREE.SphereGeometry(1, 11, 7); }); m.userData.lod = null;
     return m;
   };
   Bag.prototype.lump = function (rx, ry, rz, hex, x, y, z, v, o) {
     var q = o || {}; q.stone = !q.k;
     var m = this.ball(rx, ry, rz, hex, x, y, z, q);
-    m.geometry = lumpGeo(Math.floor(hash(v || 0) * 5));
+    var n = Math.floor(hash(v || 0) * 5);
+    m.geometry = lumpGeo(n); m.userData.lod = { lump: n };
     return m;
   };
   Bag.prototype.peak = function (r, h, hex, cap, capHex, x, y, z, v, flat) {
@@ -181,7 +189,9 @@ window.CS = window.CS || {};
     return m;
   };
   Bag.prototype.cyl = function (rt, rb, h, hex, x, y, z, o) {
-    return this.push(CS.cyl(rt, rb, h, {}, x, y, z, (o && o.seg) || 14), hex, o);
+    var m = this.push(CS.cyl(rt, rb, h, {}, x, y, z, (o && o.seg) || 14), hex, o);
+    m.userData.lod = { rt: rt, rb: rb, h: h };
+    return m;
   };
   Bag.prototype.gem = function (r, h, hex, x, y, z, v, rz) {
     var m = new THREE.Mesh(gemGeo(Math.floor(hash(v) * 6)));
@@ -195,6 +205,7 @@ window.CS = window.CS || {};
   Bag.prototype.ring = function (R, tube, arc, hex, x, y, z, o) {
     var m = this.push(CS.torus(R, tube, arc, {}, x, y, z), hex, o);
     m.userData.warp = 0;                  // a hoop bent out of true just looks broken
+    m.userData.lod = { R: R, tube: tube, arc: arc || 6.2832 };
     return m;
   };
   /* Anything with leaves, or a flag: see GROW in nature.js. */
@@ -267,19 +278,53 @@ window.CS = window.CS || {};
     mesh.customDepthMaterial = N.leafDepth();
     return mesh;
   }
+  /* A pearl does not need as many corners as a boulder. Now that everything
+     has its final size (`k` is the scale of whatever it will hang on), swap
+     what is small for a plainer shape: nobody can count the sides. */
+  function lighten(m, k) {
+    var L = m.userData.lod, s = m.scale, r = Math.max(s.x, s.y, s.z) * k, n;
+    if (!L) return;
+    if (L.ball) {
+      n = r < 0.06 ? 8 : r < 0.16 ? 11 : 0;
+      if (n) m.geometry = geo('ball' + n, function () { return new THREE.SphereGeometry(1, n, n === 8 ? 5 : 7); });
+    } else if (L.lump != null) {
+      if (r < 0.3) m.geometry = lumpGeo(L.lump, true);
+    } else if (L.h) {
+      var R = Math.max(L.rt, L.rb) * Math.max(s.x, s.z) * k;
+      n = R < 0.05 ? 7 : R < 0.1 ? 10 : 0;
+      if (n) m.geometry = geo(['rod', L.rt, L.rb, L.h, n].join(), function () { return new THREE.CylinderGeometry(L.rt, L.rb, L.h, n); });
+    } else if (L.tube * r < 0.07) m.geometry = geo(['hoop', L.R, L.tube, L.arc].join(), function () { return new THREE.TorusGeometry(L.R, L.tube, 6, Math.max(5, Math.round(L.arc * 3.6)), L.arc); });
+  }
+  /* Sort pieces into squares `cell` across, each to be a mesh of its own, so
+     that what the camera cannot see need not be drawn. Squares with hardly
+     anything in them are lumped together. */
+  function tiles(list, cell) {
+    if (!cell) return [list];
+    var by = {}, out = [], rest = [];
+    list.forEach(function (m) { var k = Math.floor(m.position.x / cell) + ',' + Math.floor(m.position.z / cell); (by[k] = by[k] || []).push(m); });
+    for (var k in by) {
+      if (by[k].reduce(function (n, m) { return n + m.geometry.attributes.position.count; }, 0) > 2500) out.push(by[k]); else rest = rest.concat(by[k]);
+    }
+    if (rest.length) out.push(rest);
+    return out;
+  }
   /* Bake it all down and hang it on `root`. Anything that moves is listed in
      root.userData.movers, for CS.scenery.animate(). */
-  Bag.prototype.bake = function (root, receive) {
+  Bag.prototype.bake = function (root, receive, cell, k) {
+    k = k || 1;
     var M = mats(), out = [], self = this, movers = root.userData.movers = root.userData.movers || [];
-    function hang(m, rec) { m.castShadow = false; m.receiveShadow = rec; m.geometry.userData.baked = true; root.add(m); out.push(m); }   // baked: so CS.dispose() frees it
-    ['paint', 'glow'].forEach(function (n) { if (self[n].length) hang(CS.merge(self[n], M[n]), !!receive && n !== 'glow'); });
-    if (this.leaf.length) hang(mergeLeaves(this.leaf), !!receive);
+    function hang(m, rec) { m.castShadow = false; m.receiveShadow = rec; m.geometry.userData.baked = true; m.userData.tile = !!cell; root.add(m); out.push(m); }   // baked: so CS.dispose() frees it
+    ['paint', 'glow'].forEach(function (n) {
+      self[n].forEach(function (m) { lighten(m, k); });
+      if (self[n].length) tiles(self[n], n === 'paint' && cell).forEach(function (l) { hang(CS.merge(l, M[n]), !!receive && n !== 'glow'); });
+    });
+    if (this.leaf.length) tiles(this.leaf, cell).forEach(function (l) { hang(mergeLeaves(l), !!receive); });
     if (this.fogs.length) root.add(N.fog(this.fogs.map(function (m) { return [m.position.x, m.position.y, m.position.z, m.scale.x, m.userData.d]; }), this.air));
     this.smokes.forEach(function (m) { var s = m.scale.x; root.add(N.plumeOf(m.position.x, m.position.y, m.position.z, s, s * m.userData.h, m.userData.o)); });
     this.mover.forEach(function (m, k) {
       var g = new THREE.Group(), q = new THREE.Group();
       g.position.copy(m.position); g.quaternion.copy(m.quaternion); g.scale.copy(m.scale); g.add(q); root.add(g);
-      m.userData.bag.bake(q, receive).forEach(function (x) { out.push(x); });
+      m.userData.bag.bake(q, receive, 0, k * m.scale.x).forEach(function (x) { out.push(x); });
       movers.push({ o: q, f: m.userData.anim, k: k + m.position.x });
     });
     this.clear();
@@ -437,7 +482,7 @@ window.CS = window.CS || {};
     c.cyl(0.09, 0.09, h, 0xffffff, 0, h / 2, 0, { seg: 8 });
     c.move(0, h + r * 0.7, 0, function (b) {       // a swirl, slowly turning
       b.cyl(r, r, r * 0.34, of(SWEETS, i), 0, 0, 0, { rx: 1.5708, seg: 28, k: 'gloss' }); b.ring(r, r * 0.17, 0, CS.shade(of(SWEETS, i), -16), 0, 0, 0, { k: 'gloss' });
-      for (var s = 0; s < 26; s++) { var a = s * 0.5, q = r * (0.08 + s * 0.034); [-1, 1].forEach(function (f) { b.ball(r * 0.13, r * 0.1, r * 0.05, 0xffffff, Math.cos(a) * q, Math.sin(a) * q, f * r * 0.17, { rz: a + 1.57, k: 'gloss' }); }); }
+      for (var s = 0; s < 26; s++) { var a = s * 0.5, q = r * (0.08 + s * 0.034); [-1, 1].forEach(function (f) { b.pearl(r * 0.13, r * 0.1, r * 0.05, 0xffffff, Math.cos(a) * q, Math.sin(a) * q, f * r * 0.17, { rz: a + 1.57, k: 'gloss' }); }); }
     }, SPIN.z(0.25));
     c.plant('flag', CS.shade(of(SWEETS, i + 2), 20), 0, h * 0.8, 0.08, [0.7, 0.3, 1]);
   }
@@ -476,7 +521,7 @@ window.CS = window.CS || {};
   /* A squeeze of whipped cream from a star nozzle, one unit across and up. */
   function kissGeo(small) {            // the little ones get by on less
     return geo('kiss' + small, function () {
-      return skin(small ? 15 : lite(25, 15), small ? 5 : lite(8, 6), true, function (u, v) {
+      return skin(15, small ? 5 : 6, true, function (u, v) {
         var r = v < 0.12 ? 0.8 + v * 1.7 : Math.pow(1 - (v - 0.12) / 0.88, 0.72), a = u * TAU, k = 1 + 0.15 * Math.cos(5 * (a + v * 2.4)) * Math.min(1, (1 - v) * 3);
         return [Math.sin(a) * r * k + v * v * 0.06, v * 1.12, Math.cos(a) * r * k];
       });
@@ -512,7 +557,7 @@ window.CS = window.CS || {};
   /* An ice-cream cone the wrong way up: crossed ridges, toasted between. */
   function waffleGeo(small) {
     return geo('waffle' + small, function () {
-      return skin(small ? 32 : 48, small ? lite(16, 11) : 22, true, function (u, v) {
+      return skin(small ? 32 : 48, small ? lite(14, 11) : 20, true, function (u, v) {
         var a = u * TAU, t = Math.max(0, v), k = Math.max(Math.pow(Math.abs(Math.cos(a * 4 + v * 9)), 7), Math.pow(Math.abs(Math.cos(a * 4 - v * 9)), 7)), r = (1 - t * 0.97) * (1 + k * 0.05);
         return [Math.sin(a) * r, v, Math.cos(a) * r, tinted(0xc47a2c, 0xf6c470, k)];
       });
