@@ -35,7 +35,7 @@ window.CS = window.CS || {};
     city: { x: -35, z: 24, y: 0.5, hill: 3.0 },
     swamp: { x: -16, z: 7, y: -0.25, hill: 0.4, pool: 0x5a7a3a, pools: 3 },
     beach: { x: 27, z: 9, y: -0.1, hill: 0.8, by: 'boat', r: 10 },
-    candy: { x: 46, z: 25, y: 0.2, hill: 1.3, pool: 0x7a4020 },
+    candy: { x: 46, z: 25, y: 0.2, hill: 1.3, pool: 0x7a4020, cocoa: true },
     forest: { x: 52, z: 0, y: 0.6, hill: 1.7, pool: 0x7ad0e8 },
     desert: { x: 38, z: -42, y: 0.5, hill: 1.9, by: 'boat', pool: 0x4ab8b0 },
     ice: { x: 15, z: -55, y: 1.1, hill: 3.2, pool: 0xb8e4f8 },
@@ -398,11 +398,33 @@ window.CS = window.CS || {};
       return gap(x, z) < 0.95 || Math.hypot(x - mx, z - mz) < 1.6 || !mine(x, z) ? null : [x, ground(x, z) - 0.03, z];
     });
     if (s.i) approach(s, b);
+    if (s.L.cocoa) s.ponds.forEach(function (p) {          // poured in from whichever side has most room, of those that face the road
+      var best = -99, x = p.x - s.x, z = p.z - s.z, top = p.y - 0.2, from = b.paint.length;
+      for (k = -4; k <= 4; k++) {
+        var t = k * 0.2, sx = p.x - Math.sin(t) * (p.r + 0.3), sz = p.z - Math.cos(t) * (p.r + 0.3), room = Math.min(clear(s, sx, sz) - 2, Math.hypot(sx - s.mark.x, sz - s.mark.z) - 3.8, 1) - Math.abs(t) * 0.2;
+        if (room > best) { best = room; p.turn = t; }
+      }
+      b.at(x, z, 1, p.turn, function () {
+        CS.scenery.cocoaFall(b, p.r, p.rim = function (a) {
+          function bank(w) { for (var d = p.r * 0.6; d < p.r + 1 && ground(x + Math.sin(w) * d, z + Math.cos(w) * d) < top + 0.02;) d += 0.05; return d; }
+          for (var w = a + p.turn, d = bank(w), j = -2; j < 3; j++) d = Math.min(d, bank(w + j * 0.2) + Math.abs(j) * 0.14);      // straight across any little gully
+          return [d, 0, ground(x + Math.sin(w) * d * 1.13, z + Math.cos(w) * d * 1.13) - top];
+        });
+      }, top);
+      outline(s, b, from);
+    });
     b.bake(g, true, 8).forEach(function (m) { if (!low) m.castShadow = true; });
     s.ponds.forEach(function (p, n) {
-      var lava = s.L.pool === 'lava', m = lava ? N.lava(0xff6a1a) : N.sea({ foam: 0.2 });
-      if (!lava) { m.color.copy(CS.linear(s.L.pool)); m.roughness = w.id === 'ice' ? 0.12 : 0.22; }
-      var d = new THREE.Mesh(new THREE.CircleGeometry(p.r + 1.1, 26), m);
+      var lava = s.L.pool === 'lava', T = p.turn || 0, m = lava ? N.lava(0xff6a1a) : s.L.cocoa ? N.cocoa([p.x - Math.sin(T) * (p.r - 1.8), p.z - Math.cos(T) * (p.r - 1.8)]) : N.sea({ foam: 0.2 });
+      if (s.L.cocoa) {
+        var fall = new THREE.Mesh(CS.scenery.pour(p.r), N.cocoa());
+        fall.position.set(p.x - s.x, p.y - 0.2, p.z - s.z); fall.rotation.y = T; fall.receiveShadow = true; g.add(fall);
+      } else if (!lava) { m.color.copy(CS.linear(s.L.pool)); m.roughness = w.id === 'ice' ? 0.12 : 0.22; }
+      var d = new THREE.Mesh(new THREE.CircleGeometry(p.r + 1.1, p.rim ? 60 : 26), m);
+      if (p.rim) for (var e = d.geometry.attributes.position, v = 1; v < e.count; v++) {      // no further than its bank of cream
+        var ea = Math.atan2(e.getX(v), -e.getY(v)), er = p.rim(ea - T)[0] + 0.08;
+        e.setXY(v, Math.sin(ea) * er, -Math.cos(ea) * er);
+      }
       d.rotation.x = -Math.PI / 2; d.position.set(p.x - s.x, p.y - 0.2, p.z - s.z); g.add(d);
       if (lava) g.add(N.plumeOf(p.x - s.x, p.y, p.z - s.z, 0.8, 4, { lit: 0xc88a70, dim: 0x3a2028, alpha: 0.45, n: 7, seed: n }));
     });

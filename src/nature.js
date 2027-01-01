@@ -510,6 +510,30 @@ window.CS = window.CS || {};
     };
     return m;
   }
+  /* Melted chocolate, thick and shiny. In a pool it turns slowly, with rings
+     spreading from wherever it is being poured in (`from`, a world x and z);
+     with no `from` it is the pouring itself, running down the piece's v. */
+  function cocoa(from) {
+    var m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: from ? 0.2 : 0.3, metalness: 0, side: from ? THREE.FrontSide : THREE.DoubleSide });
+    m.envMapIntensity = 0.9;
+    m.customProgramCacheKey = function () { return 'cscocoa' + (from ? 'p' : 'f'); };
+    m.onBeforeCompile = function (s) {
+      s.uniforms.csNoise = noise(); s.uniforms.csTime = U.time; s.uniforms.csFrom = { value: new THREE.Vector2(from ? from[0] : 0, from ? from[1] : 0) };
+      s.vertexShader = 'varying vec3 vW; varying vec2 vF;\n' + splice(s.vertexShader, 'begin_vertex', WORLD_V + ' vF = uv;');
+      var f = 'uniform vec2 csFrom; varying vec3 vW; varying vec2 vF;\n' + HEAD.replace('varying vec4 vL;', '') + s.fragmentShader;
+      f = splice(f, 'color_fragment', [
+        'vec3 dark = vec3(0.04, 0.011, 0.005), milk = vec3(0.17, 0.058, 0.021), cream = vec3(0.72, 0.46, 0.26);', from ? [
+          'vec2 d = vW.xz - csFrom; float r = length(d), a = texture2D(csNoise, vW.xz * 0.035 + csTime * vec2(0.002, 0.0014)).r, b = texture2D(csNoise, vW.xz * 0.06 - csTime * 0.0016 + a * 0.12).r;',
+          'float ring = sin(r * 8.0 - csTime * 3.4 + a * 3.0) * exp(-r * 0.62), q = fract(b * 3.2 + r * 0.2 - csTime * 0.035), swirl = smoothstep(0.1, 0.0, abs(q - 0.5)) * smoothstep(0.35, 0.6, a);',
+          'vec3 cc = mix(dark, milk, smoothstep(0.25, 0.75, b) * 0.75 + ring * 0.3 + 0.12); cc = mix(cc, cream, swirl * 0.6 + smoothstep(1.1, 0.3, r + (a - 0.5)) * 0.22);',
+          'csH = b * 0.35 + ring * 0.5;'].join('\n') : [
+          'float s1 = texture2D(csNoise, vec2(vF.x * 0.42, vF.y * 0.07 + csTime * 0.1)).r, s2 = texture2D(csNoise, vec2(vF.x * 1.1 + 0.3, vF.y * 0.11 + csTime * 0.16)).g;',
+          'float st = s1 * 0.6 + s2 * 0.4; vec3 cc = mix(dark, milk, smoothstep(0.3, 0.68, st)); cc = mix(cc, cream, smoothstep(0.62, 0.76, st) * 0.3); csH = st * 0.8;'].join('\n'),
+        'diffuseColor.rgb = cc;'].join('\n'));
+      s.fragmentShader = splice(f, 'normal_fragment_maps', 'normal = csBump(normal, -vViewPosition, csH, ' + (from ? '0.2' : '0.06') + ');');
+    };
+    return m;
+  }
   var OUT = '\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n#include <fog_fragment>\n';
   /* A material that lights itself: lava, outer space, surf, aurora... */
   function shader(uniforms, vert, frag, o) {
@@ -740,7 +764,7 @@ window.CS = window.CS || {};
       if (kind === 'flag') return plant('f' + (a ? 1 : 0), function () { return GROW.flag(a); });
       return plant(kind + v % 4, function () { return GROW[kind](v % 4, LOW()); });
     },
-    ground: ground, groundMap: groundMap, terrain: terrain, shallows: shallows, nebula: nebula, sea: sea, lava: lava, space: space, surf: surf, annulus: annulus, shader: shader,
+    ground: ground, groundMap: groundMap, terrain: terrain, shallows: shallows, nebula: nebula, sea: sea, cocoa: cocoa, lava: lava, space: space, surf: surf, annulus: annulus, shader: shader,
     fog: fog, bank: bank, plumeOf: plumeOf, drift: drift, rain: rain, aurora: aurora, dome: dome, domeU: domeU, env: env,
     tick: function (dt) { U.time.value += dt; }
   };

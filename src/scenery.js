@@ -519,9 +519,11 @@ window.CS = window.CS || {};
   function lite(a, b) { return CS.platform && CS.platform.mobile ? b : a; }
   function tinted(a, b, t) { return CS.linear(a).clone().lerp(CS.linear(b), CS.clamp(t, 0, 1)); }
   /* A squeeze of whipped cream from a star nozzle, one unit across and up. */
-  function kissGeo(small) {            // the little ones get by on less
+  function kissGeo(small) {            // the little ones get by on less; 2 is for those you can walk right up to
+    var A = 15, J = small ? 5 : 6;
     return geo('kiss' + small, function () {
-      return skin(15, small ? 5 : 6, true, function (u, v) {
+      if (small === 2) { A = lite(24, 15); J = lite(8, 5); }
+      return skin(A, J, true, function (u, v) {
         var r = v < 0.12 ? 0.8 + v * 1.7 : Math.pow(1 - (v - 0.12) / 0.88, 0.72), a = u * TAU, k = 1 + 0.15 * Math.cos(5 * (a + v * 2.4)) * Math.min(1, (1 - v) * 3);
         return [Math.sin(a) * r * k + v * v * 0.06, v * 1.12, Math.cos(a) * r * k];
       });
@@ -593,7 +595,7 @@ window.CS = window.CS || {};
   function rod(c, r, h, hex, x, y, z, seg, o) { return set(c, geo('rod' + seg, function () { return new THREE.CylinderGeometry(1, 1, 1, seg); }), hex, x, y, z, [r, h, r], o); }
   function dab(c, rx, ry, rz, hex, x, y, z, o) { return set(c, geo('dab', function () { return new THREE.SphereGeometry(1, lite(14, 10), lite(8, 6)); }), hex, x, y, z, [rx, ry, rz], o); }
   var CREAM = 0xfffaf0, VANILLA = 0xffedc4, CHOC = 0x54290f, BERRY = 0xe0315e;
-  function kiss(c, x, y, z, r, hex) { set(c, kissGeo(r < 0.55), hex || CREAM, x, y, z, [r, r * 1.15, r], { k: 'gloss', ry: x * 5 + z }); }
+  function kiss(c, x, y, z, r, hex, near) { set(c, kissGeo(near ? 2 : r < 0.55), hex || CREAM, x, y, z, [r, r * 1.15, r], { k: 'gloss', ry: x * 5 + z }); }
   function fruit(c, kind, x, y, z, s) {
     var t = hash(x * 3 + z * 7 + y);
     if (kind === 'straw') set(c, strawberryGeo(), 0xffffff, x, y, z, s, { k: 'gloss', ry: t * 6, rx: (t - 0.5) * 0.3, rz: (hash(t * 9) - 0.5) * 0.3 });
@@ -682,6 +684,41 @@ window.CS = window.CS || {};
     [[-3.9, 5.2, 'straw', 0.6], [-3.2, 5.9, 'blue', 0.5], [3.7, 5.4, 'straw', 0.62], [4.5, 5.0, 'rasp', 0.6], [5.1, 4.2, 'blue', 0.5], [-5.0, 4.5, 'rasp', 0.6], [6.4, 1.6, 'straw', 0.6], [-6.5, 1.4, 'straw', 0.6]].forEach(function (f) { fruit(c, f[2], f[0], 0.32, f[1], f[3]); });
   }
 
+  /* A chocolate waterfall at the back of a pool R across, pouring down three
+     giant biscuits towards +z; y = 0 is the top of the chocolate. `rim(a)`
+     says how far off, and how high, the bank is in direction a. */
+  var POUR = [[0.74, 1.78, -0.12], [0.73, 1.72, 0.1], [0.71, 1.63, 0.5], [0.67, 1.55, 0.79], [0.61, 1.28, 0.86], [0.56, 1.16, 1.02], [0.53, 1.1, 1.44], [0.49, 1.02, 1.71], [0.44, 0.8, 1.78], [0.41, 0.69, 1.95], [0.38, 0.63, 2.4], [0.36, 0.52, 2.64], [0.34, 0.1, 2.7], [0.3, -0.3, 2.68]];      // half as wide, how far out, how high
+  function pour(R) {
+    return geo('pour' + R, function () {
+      return skin(lite(14, 8), POUR.length - 1, false, function (u, v, i, j) {
+        var p = POUR[j], x = u * 2 - 1, round = Math.sqrt(Math.max(0, 1 - x * x * 0.96));
+        return [x * p[0] * (1 + Math.sin(j * 1.7 + x * 2) * 0.05), p[2] - (1 - round) * 0.07, p[1] - R + 0.16 * round - 0.06 - x * x * p[0] * p[0] * 0.42 - Math.pow(x, 8) * 0.12];      // wrapped round the biscuit, and tucked in at the sides
+      });
+    });
+  }
+  function cocoaFall(c, R, rim) {
+    [[1.42, 0.78, -0.9, 0.2], [1.1, 1.7, 0.7, 0], [0.84, 2.62, 1.6, -0.22]].forEach(function (t, k) {      // giant biscuits
+      var h = t[1] - t[2], z = t[3] - R;
+      rod(c, t[0], h, [0xe2a654, 0xecb765, 0xe2a654][k], 0, t[1] - h / 2, z, 30, { k: 'snow' });
+      round(Math.round(t[0] * 13), t[0] * 0.95, function (x, dz, a, n) {        // iced round the edge, but for where it pours
+        if (near(a, 0) < 0.62) return;
+        kiss(c, x, t[1] - 0.06, z + dz, 0.19 + hash(n + k) * 0.05, CREAM, true);
+        if (n % 4 === 1) fruit(c, of(['straw', 'rasp', 'blue'], n), x, t[1] + 0.1, z + dz, 0.17);
+      });
+      dab(c, 0.1, 0.08, 0.05, CHOC, Math.sin(0.95) * t[0], t[1] - 0.3, z + Math.cos(0.95) * t[0], { ry: 0.95, k: 'gloss' }); dab(c, 0.09, 0.08, 0.05, CHOC, -Math.sin(1.05) * t[0], t[1] - 0.42, z + Math.cos(1.05) * t[0], { ry: -1.05, k: 'gloss' });
+    });
+    kiss(c, 0, 2.66, -R - 0.45, 0.42, CREAM, true); fruit(c, 'straw', 0, 3.0, -R - 0.45, 0.32);
+    [-1, 1].forEach(function (s) { rod(c, 0.1, 1.5, s > 0 ? 0xf0c078 : 0xffb3cf, s * 0.52, 3.0, -R - 0.62, 12, { rz: -s * 0.22, k: 'gloss' }); });      // wafer rolls
+    for (var k = 0; k < 30; k++) {                  // a piped bank, with fruit
+      var a = k / 30 * TAU, q = rim(a), x = Math.sin(a) * q[0], z = Math.cos(a) * q[0];
+      if (near(a, Math.PI) < 0.66) continue;
+      kiss(c, x, q[1] - 0.05, z, 0.25 + hash(k) * 0.05, k % 3 === 2 ? 0xffb3cf : CREAM, true);
+      if (k % 5 === 2) fruit(c, of(['straw', 'rasp', 'straw', 'blue'], k), x * 1.13, q[2] - 0.02, z * 1.13, 0.2);
+    }
+    [[-0.9, 0.5, 0], [0.75, 0.95, 2], [0.1, 1.25, 4]].forEach(function (m) {      // marshmallows, afloat
+      c.move(m[0], 0.03, m[1], function (b) { b.cyl(0.15, 0.15, 0.2, m[2] === 2 ? 0xffc4da : 0xffffff, 0, 0, 0, { seg: 14 }); }, function (o, t) { o.position.y = Math.sin(t * 1.6 + m[2]) * 0.03; o.rotation.set(0.35 + Math.sin(t * 1.1 + m[2]) * 0.12, t * 0.12 + m[2], 0); });
+    });
+  }
   K.candy = {
     tree: function (c, i) { if (i % 3 === 2) cane(c, 2.6); else lolly(c, i, 1.8, 0.85); },
     tall: function (c, i) {          // cotton-candy trees
@@ -1267,7 +1304,7 @@ window.CS = window.CS || {};
     Bag: Bag,
     kit: function (id) { return K[id] || K.farm; },
     hash: hash,
-    planet: planet, puff: puff,
+    planet: planet, puff: puff, cocoaFall: cocoaFall, pour: pour,
     /* The colour of the ground seen from a long way off: on the map, and on
        the story cards, where there is no grass texture to do the work. */
     turf: function (id) { return TURF[id] || TURF.farm; },
